@@ -1,0 +1,1788 @@
+{
+ "cast": {
+  "dunn": "teacher",
+  "leo": "red",
+  "mia": "mia",
+  "mom": "mom",
+  "gale": "principal"
+ },
+ "beats": [
+  {
+   "text": "In this town, HUSS three times and your teacher's a pigeon.",
+   "set": "classroom",
+   "place": {
+    "dunn": [
+     -9,
+     -1.5,
+     -90
+    ],
+    "leo": [
+     -7,
+     2.5,
+     0
+    ],
+    "mia": [
+     7,
+     2.5,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "dunn",
+     "do": "run",
+     "to": [
+      3,
+      -1.5
+     ],
+     "at": 0
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w3"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w3+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w3+0.2"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "worried",
+     "at": "w3"
+    },
+    {
+     "who": "dunn",
+     "do": "turkey",
+     "id": "pg",
+     "at": "w9"
+    },
+    {
+     "who": "leo",
+     "do": "shock",
+     "at": "w9"
+    },
+    {
+     "who": "mia",
+     "do": "shock",
+     "at": "w9+0.05"
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": "dunn",
+     "style": "pigeon",
+     "scale": 0.65,
+     "walk": [
+      [
+       "w9+0.4",
+       7,
+       -1.5
+      ]
+     ],
+     "pecks": [
+      "w10"
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "huss",
+     "w3",
+     0.8
+    ]
+   ],
+   "life": [
+    0,
+    2
+   ],
+   "shots": [
+    {
+     "on": "dunn",
+     "size": "medium",
+     "height": "ground",
+     "az": 25,
+     "at": 0,
+     "follow": true
+    },
+    {
+     "on": {
+      "x": 3,
+      "y": -1.5,
+      "yaw": 0
+     },
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": "w8"
+    }
+   ]
+  },
+  {
+   "text": "Mr. Dunn found out during math.",
+   "set": "classroom",
+   "place": {
+    "dunn": [
+     0,
+     -1.5,
+     0
+    ],
+    "leo": [
+     -6,
+     3,
+     0
+    ],
+    "mia": [
+     6,
+     3,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "dunn",
+     "do": "pose",
+     "pose": "hold_forward",
+     "face": "happy",
+     "at": 0
+    },
+    {
+     "who": "dunn",
+     "do": "nod",
+     "at": "w3"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "sus",
+     "at": 0
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": 0
+    }
+   ],
+   "life": [
+    0,
+    2
+   ],
+   "shots": [
+    {
+     "on": "dunn",
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    }
+   ]
+  },
+  {
+   "text": "Huss. Huss. Huss. Poof.",
+   "set": "classroom",
+   "place": {
+    "dunn": [
+     0,
+     -1.5,
+     0
+    ],
+    "leo": [
+     -6,
+     3,
+     0
+    ],
+    "mia": [
+     6,
+     3,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w0"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w0+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w0+0.2"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w1"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w1+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w1+0.2"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w2"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w2+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w2+0.2"
+    },
+    {
+     "who": "dunn",
+     "do": "face",
+     "face": "worried",
+     "at": "w2"
+    },
+    {
+     "who": "dunn",
+     "do": "turkey",
+     "id": "pg",
+     "at": "w3"
+    },
+    {
+     "who": "leo",
+     "do": "shock",
+     "at": "w3+0.05"
+    },
+    {
+     "who": "mia",
+     "do": "shock",
+     "at": "w3+0.1"
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": "dunn",
+     "style": "pigeon",
+     "scale": 0.65,
+     "pecks": [
+      "w3+0.6"
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "huss",
+     "w0",
+     0.8
+    ]
+   ],
+   "life": [
+    0,
+    2
+   ],
+   "shots": [
+    {
+     "on": "mia",
+     "size": "close",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": {
+      "x": 0,
+      "y": -1.5,
+      "yaw": 0
+     },
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": "w2+0.3"
+    }
+   ]
+  },
+  {
+   "text": "He flapped out the window.",
+   "set": "classroom",
+   "place": {
+    "leo": [
+     -4,
+     3,
+     15
+    ],
+    "mia": [
+     4,
+     3,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "shock",
+     "at": 0
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "shock",
+     "at": 0
+    },
+    {
+     "who": "leo",
+     "do": "look",
+     "turn": 40,
+     "at": "w1"
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": [
+      2,
+      -1.5,
+      90
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "walk": [
+      [
+       "w0",
+       -15,
+       -1
+      ]
+     ],
+     "speed": 9.0,
+     "z_keys": [
+      [
+       "w1+0.3",
+       0
+      ],
+      [
+       "w4",
+       5.5
+      ]
+     ],
+     "scale_keys": [
+      [
+       "w4",
+       1
+      ],
+      [
+       "w4+0.5",
+       0.05
+      ]
+     ]
+    }
+   ],
+   "life": [
+    0,
+    2
+   ]
+  },
+  {
+   "text": "Now every kid in school says it.",
+   "set": "school_hall",
+   "place": {
+    "mia": [
+     0,
+     0.5,
+     0
+    ],
+    "leo": [
+     -5,
+     2.5,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w5"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w5+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w5+0.2"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "worried",
+     "at": 0
+    }
+   ],
+   "sfx": [
+    [
+     "huss",
+     "w5",
+     0.55
+    ]
+   ],
+   "life": [
+    3,
+    1
+   ],
+   "shots": [
+    {
+     "on": "mia",
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    }
+   ]
+  },
+  {
+   "text": "Before tests. Before homework. Before Mondays.",
+   "set": "school_hall",
+   "place": {
+    "mia": [
+     0,
+     0.5,
+     0
+    ],
+    "leo": [
+     -5,
+     2.5,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "mia",
+     "do": "hold",
+     "item": "homework",
+     "at": "w2",
+     "until": "w5"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w0"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w0+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w0+0.2"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w2"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w2+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w2+0.2"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w4"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w4+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w4+0.2"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "worried",
+     "at": 0
+    }
+   ],
+   "life": [
+    2,
+    1
+   ],
+   "shots": [
+    {
+     "on": "mia",
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    }
+   ]
+  },
+  {
+   "text": "Teachers were vanishing everywhere.",
+   "set": "school_hall",
+   "place": {
+    "leo": [
+     0,
+     3,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "shock",
+     "at": 0
+    },
+    {
+     "who": "leo",
+     "do": "look",
+     "turn": -30,
+     "at": "w2"
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "p1",
+     "at": [
+      -5,
+      0.5,
+      60
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "pecks": [
+      "w0",
+      "w2"
+     ]
+    },
+    {
+     "id": "p2",
+     "at": [
+      3.5,
+      1,
+      -120
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "walk": [
+      [
+       "w1",
+       8,
+       0.5
+      ]
+     ]
+    },
+    {
+     "id": "p3",
+     "at": [
+      9,
+      -1,
+      200
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "pecks": [
+      "w1"
+     ]
+    }
+   ],
+   "life": [
+    1,
+    1
+   ]
+  },
+  {
+   "text": "I'm Leo, the one kid who can't say it.",
+   "set": "school_hall",
+   "place": {
+    "leo": [
+     0,
+     0.5,
+     0
+    ],
+    "mia": [
+     5,
+     -0.5,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "sad",
+     "at": 0
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w4"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w4+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w4+0.2"
+    }
+   ],
+   "sfx": [
+    [
+     "huss",
+     "w4",
+     0.45
+    ]
+   ],
+   "life": [
+    0,
+    1
+   ],
+   "shots": [
+    {
+     "on": "leo",
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    }
+   ]
+  },
+  {
+   "text": "My mouth always comes out hush.",
+   "set": "school_hall",
+   "place": {
+    "leo": [
+     0,
+     0.5,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "talk",
+     "at": "w1"
+    },
+    {
+     "who": "leo",
+     "do": "nod",
+     "at": "w2"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "worried",
+     "at": "w5"
+    }
+   ],
+   "life": [
+    3,
+    1
+   ]
+  },
+  {
+   "text": "My mom teaches third grade. My best friend Mia dared her whole class.",
+   "set": "classroom",
+   "place": {
+    "mom": [
+     0,
+     -1.5,
+     0
+    ],
+    "mia": [
+     -5,
+     3,
+     30
+    ],
+    "leo": [
+     4,
+     3,
+     -20
+    ]
+   },
+   "do": [
+    {
+     "who": "mom",
+     "do": "pose",
+     "pose": "hold_forward",
+     "face": "happy",
+     "at": 0
+    },
+    {
+     "who": "mom",
+     "do": "nod",
+     "at": "w2"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "worried",
+     "at": 0
+    },
+    {
+     "who": "mia",
+     "do": "point",
+     "xy": [
+      0,
+      -1.5
+     ],
+     "at": "w9"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "evil",
+     "at": "w8"
+    }
+   ],
+   "life": [
+    0,
+    2
+   ]
+  },
+  {
+   "text": "Huss. Huss. Huss. Poof.",
+   "set": "classroom",
+   "place": {
+    "mom": [
+     0,
+     -1.5,
+     0
+    ],
+    "mia": [
+     -5,
+     3,
+     30
+    ],
+    "leo": [
+     4,
+     3,
+     -20
+    ]
+   },
+   "do": [
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w0"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w0+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w0+0.2"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w1"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w1+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w1+0.2"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w2"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w2+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w2+0.2"
+    },
+    {
+     "who": "mom",
+     "do": "face",
+     "face": "worried",
+     "at": "w2"
+    },
+    {
+     "who": "mom",
+     "do": "turkey",
+     "id": "pg",
+     "at": "w3"
+    },
+    {
+     "who": "leo",
+     "do": "shock",
+     "at": "w3+0.05"
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": "mom",
+     "style": "pigeon",
+     "scale": 0.65,
+     "pecks": [
+      "w3+0.7"
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "huss",
+     "w0",
+     0.8
+    ]
+   ],
+   "life": [
+    0,
+    2
+   ],
+   "shots": [
+    {
+     "on": "mia",
+     "size": "close",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": {
+      "x": 0,
+      "y": -1.5,
+      "yaw": 0
+     },
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": "w2+0.3"
+    }
+   ]
+  },
+  {
+   "text": "My mom was a pigeon.",
+   "set": "classroom",
+   "place": {
+    "mia": [
+     -6,
+     3,
+     0
+    ],
+    "leo": [
+     6,
+     3,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "shock",
+     "at": 0
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "shock",
+     "at": 0
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": [
+      0,
+      -1.5,
+      0
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "walk": [
+      [
+       "w1",
+       1.5,
+       0.5
+      ]
+     ],
+     "pecks": [
+      "w3"
+     ]
+    }
+   ],
+   "life": [
+    0,
+    2
+   ],
+   "shots": [
+    {
+     "on": "leo",
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": {
+      "x": 0,
+      "y": -1.5,
+      "yaw": 0
+     },
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": "w1"
+    }
+   ]
+  },
+  {
+   "text": "Principal Gale saw it and screamed, round up every pigeon!",
+   "set": "school_hall",
+   "place": {
+    "gale": [
+     9,
+     0.5,
+     20
+    ],
+    "leo": [
+     -3,
+     2,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "gale",
+     "do": "shock",
+     "at": "w2"
+    },
+    {
+     "who": "gale",
+     "do": "face",
+     "face": "scream",
+     "at": "w5"
+    },
+    {
+     "who": "gale",
+     "do": "point",
+     "xy": [
+      0,
+      -0.5
+     ],
+     "at": "w6"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "worried",
+     "at": 0
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": [
+      0,
+      -0.5,
+      -60
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "pecks": [
+      "w5"
+     ]
+    }
+   ],
+   "life": [
+    2,
+    1
+   ],
+   "shots": [
+    {
+     "on": "gale",
+     "size": "medium",
+     "height": "chest",
+     "az": 15,
+     "at": 0
+    },
+    {
+     "on": "leo",
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": "w6"
+    }
+   ]
+  },
+  {
+   "text": "She grabbed a net and a very big cage.",
+   "set": "school_hall",
+   "place": {
+    "gale": [
+     8,
+     1,
+     20
+    ],
+    "leo": [
+     -3,
+     2,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "gale",
+     "do": "hold",
+     "item": "net",
+     "at": "w1"
+    },
+    {
+     "who": "gale",
+     "do": "face",
+     "face": "evil",
+     "at": "w1"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "shock",
+     "at": "w6"
+    }
+   ],
+   "props": [
+    {
+     "prop": "cage",
+     "name": "cage",
+     "pos": [
+      -6.5,
+      -1.5,
+      0
+     ],
+     "yaw": 25
+    }
+   ],
+   "life": [
+    2,
+    1
+   ],
+   "shots": [
+    {
+     "on": "gale",
+     "size": "medium",
+     "height": "chest",
+     "az": 10,
+     "at": 0
+    },
+    {
+     "on": "prop:cage",
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": "w6"
+    }
+   ]
+  },
+  {
+   "text": "I tried bread. Pigeons love bread. Mom just pecked my hand.",
+   "set": "school_hall",
+   "place": {
+    "leo": [
+     -3.2,
+     2.5,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "leo",
+     "do": "hold",
+     "item": "bread",
+     "at": "w0",
+     "until": "w10"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "happy",
+     "at": 0
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "pain",
+     "at": "w9"
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": [
+      4,
+      0,
+      100
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "walk": [
+      [
+       "w3",
+       -0.6,
+       2.0
+      ]
+     ],
+     "pecks": [
+      "w8"
+     ],
+     "speed": 4.0
+    }
+   ],
+   "life": [
+    2,
+    1
+   ]
+  },
+  {
+   "text": "Mia tried singing. Mom pecked her ear.",
+   "set": "school_hall",
+   "place": {
+    "mia": [
+     -2,
+     1.5,
+     20
+    ]
+   },
+   "do": [
+    {
+     "who": "mia",
+     "do": "pose",
+     "pose": {
+      "arms.swing": [
+       110,
+       110
+      ],
+      "arms.raise": [
+       14,
+       14
+      ]
+     },
+     "face": "joy",
+     "at": "w1"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w2"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w2+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w2+0.2"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "pain",
+     "at": "w5"
+    },
+    {
+     "who": "mia",
+     "do": "shock",
+     "at": "w5+0.05"
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": [
+      3.5,
+      0.5,
+      100
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "walk": [
+      [
+       "w2",
+       0.3,
+       1.5
+      ]
+     ],
+     "pecks": [
+      "w4"
+     ],
+     "speed": 4.0
+    }
+   ],
+   "life": [
+    2,
+    1
+   ]
+  },
+  {
+   "text": "The net swung down.",
+   "set": "school_hall",
+   "place": {
+    "gale": [
+     6,
+     0.5,
+     110
+    ],
+    "leo": [
+     -4,
+     2.5,
+     -60
+    ]
+   },
+   "do": [
+    {
+     "who": "gale",
+     "do": "hold",
+     "item": "net",
+     "at": 0
+    },
+    {
+     "who": "gale",
+     "do": "face",
+     "face": "evil",
+     "at": 0
+    },
+    {
+     "who": "gale",
+     "do": "pose",
+     "pose": {
+      "rarm.swing": 150,
+      "rarm.raise": -4
+     },
+     "at": "w1+0.3"
+    },
+    {
+     "who": "gale",
+     "do": "pose",
+     "pose": {
+      "rarm.swing": 25,
+      "rarm.raise": -4
+     },
+     "at": "w2"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "worried",
+     "at": 0
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": [
+      0,
+      0,
+      90
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "z_keys": [
+      [
+       "w2",
+       0
+      ],
+      [
+       "w3",
+       3
+      ]
+     ],
+     "hover": 0.2
+    }
+   ],
+   "sfx": [
+    [
+     "whoosh",
+     "w2",
+     0.5
+    ]
+   ],
+   "life": [
+    2,
+    1
+   ]
+  },
+  {
+   "text": "Mom flew straight up to the ceiling.",
+   "set": "school_hall",
+   "place": {
+    "gale": [
+     6,
+     0.5,
+     110
+    ],
+    "leo": [
+     -4,
+     2.5,
+     -60
+    ]
+   },
+   "do": [
+    {
+     "who": "leo",
+     "do": "look",
+     "nod": -18,
+     "at": "w1"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "shock",
+     "at": "w1"
+    },
+    {
+     "who": "gale",
+     "do": "look",
+     "nod": -18,
+     "at": "w1"
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": [
+      0,
+      0,
+      90
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "z_keys": [
+      [
+       "w0",
+       3
+      ],
+      [
+       "w5",
+       9.5
+      ]
+     ],
+     "hover": 0.3
+    }
+   ],
+   "life": [
+    2,
+    1
+   ],
+   "shots": [
+    {
+     "on": {
+      "x": 0,
+      "y": 0,
+      "yaw": 0
+     },
+     "size": "wide",
+     "height": "ground",
+     "az": 0,
+     "at": 0
+    }
+   ]
+  },
+  {
+   "text": "That's when I remembered the other rule. Nobody reads it. A hug turns a pigeon back.",
+   "set": "school_hall",
+   "place": {
+    "leo": [
+     0,
+     0.5,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "leo",
+     "do": "look",
+     "nod": -12,
+     "at": "w1"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "sus",
+     "at": "w1"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "love",
+     "at": "w11"
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": [
+      2.5,
+      -1,
+      0
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "z": 8.5,
+     "hover": 0.35
+    }
+   ],
+   "sfx": [
+    [
+     "ding",
+     "w3",
+     0.6
+    ]
+   ],
+   "not_shown": {
+    "hug": "rule being explained; the hug is shown in the next beats"
+   },
+   "life": [
+    2,
+    1
+   ],
+   "shots": [
+    {
+     "on": "leo",
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": {
+      "x": 2.5,
+      "y": -1,
+      "yaw": 0
+     },
+     "size": "medium",
+     "height": "ground",
+     "az": 0,
+     "at": "w13"
+    }
+   ]
+  },
+  {
+   "text": "I ran down the hall. I jumped.",
+   "set": "school_hall",
+   "place": {
+    "leo": [
+     -12,
+     0.5,
+     -90
+    ]
+   },
+   "do": [
+    {
+     "who": "leo",
+     "do": "run",
+     "to": [
+      -2.5,
+      0.5
+     ],
+     "at": 0
+    },
+    {
+     "who": "leo",
+     "do": "jump",
+     "dx": 2.5,
+     "height": 4.5,
+     "at": "w5+0.1"
+    },
+    {
+     "who": "leo",
+     "do": "face",
+     "face": "scream",
+     "at": "w5"
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": [
+      2.5,
+      0.5,
+      0
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "z": 8.5,
+     "hover": 0.35
+    }
+   ],
+   "life": [
+    2,
+    0
+   ]
+  },
+  {
+   "text": "I hugged my mom in midair. Poof.",
+   "set": "school_hall",
+   "place": {
+    "leo": [
+     -1.5,
+     0.5,
+     -60
+    ],
+    "mom": [
+     1.3,
+     0.5,
+     90
+    ]
+   },
+   "do": [
+    {
+     "who": "leo",
+     "do": "jump",
+     "dx": 1.0,
+     "height": 4.5,
+     "at": 0
+    },
+    {
+     "who": "mom",
+     "do": "unturkey",
+     "id": "pg",
+     "at": "w3"
+    },
+    {
+     "who": "leo",
+     "do": "hug",
+     "to": "mom",
+     "at": "w3+0.15",
+     "face": "love"
+    }
+   ],
+   "turkeys": [
+    {
+     "id": "pg",
+     "at": [
+      1.3,
+      0.5,
+      0
+     ],
+     "style": "pigeon",
+     "scale": 0.65,
+     "z": 6.0,
+     "hover": 0.3
+    }
+   ],
+   "life": [
+    2,
+    0
+   ]
+  },
+  {
+   "text": "She landed in my arms, holding a red pen.",
+   "set": "school_hall",
+   "place": {
+    "leo": [
+     -0.7,
+     0.5,
+     -60
+    ],
+    "mom": [
+     0.8,
+     0.5,
+     90
+    ]
+   },
+   "do": [
+    {
+     "who": "leo",
+     "do": "hug",
+     "to": "mom",
+     "at": 0,
+     "face": "love"
+    },
+    {
+     "who": "mom",
+     "do": "hold",
+     "item": "marker",
+     "at": "w5",
+     "arm": "down"
+    }
+   ],
+   "life": [
+    2,
+    0
+   ],
+   "not_shown": {
+    "landed": "she is already in his arms when the beat starts (the hug shows it)"
+   }
+  },
+  {
+   "text": "Now when kids say HUSS three times, my mom opens her arms.",
+   "set": "classroom",
+   "place": {
+    "mom": [
+     0,
+     -1,
+     0
+    ],
+    "mia": [
+     7,
+     3,
+     0
+    ],
+    "leo": [
+     -4.5,
+     1.5,
+     0
+    ]
+   },
+   "do": [
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "talk",
+     "at": "w4"
+    },
+    {
+     "who": "mia",
+     "do": "nod",
+     "at": "w4+0.03"
+    },
+    {
+     "who": "mia",
+     "do": "face",
+     "face": "happy",
+     "at": "w4+0.2"
+    },
+    {
+     "who": "mom",
+     "do": "pose",
+     "pose": {
+      "arms.swing": [
+       8,
+       8
+      ],
+      "arms.raise": [
+       58,
+       58
+      ]
+     },
+     "face": "happy",
+     "at": "w8"
+    },
+    {
+     "who": "leo",
+     "do": "walk",
+     "to": [
+      -4.1,
+      -0.5
+     ],
+     "at": "w5"
+    },
+    {
+     "who": "leo",
+     "do": "hug",
+     "to": "mom",
+     "at": "w9",
+     "face": "love"
+    }
+   ],
+   "sfx": [
+    [
+     "huss",
+     "w4",
+     0.7
+    ]
+   ],
+   "life": [
+    0,
+    2
+   ],
+   "shots": [
+    {
+     "on": "mom",
+     "size": "medium",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": [
+      "mom",
+      "leo"
+     ],
+     "size": "medium",
+     "height": "chest",
+     "az": -15,
+     "at": "w8"
+    }
+   ]
+  }
+ ]
+}

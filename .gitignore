@@ -1,0 +1,34 @@
+# your private stuff
+keys.env
+settings.json
+# made while rendering
+__pycache__/
+bounce/clips/*/
+!bounce/clips/.keep
+bounce/out/
+cast_lineup.png
+*.log
+
+# your own recording notes
+FILMING_NOTES.md
+my-notes/what-works.md
+
+# local environment and OS junk
+.venv/
+.DS_Store
+*.pyc
+out/
+.claude/settings.local.json
+
+# unlicensed sound (no licence on the source clip): kept on this computer, not published
+assets/sfx/huss_*.wav
+
+# ---------------------------------------------------------------------------------------------------------------
+# AFTER THE FIRST COMMIT: delete the "# " at the start of the 4 lines below, so anything you add or download later
+# stays on your computer. Git keeps tracking files that are already committed, so this only affects NEW files
+# (the starter set stays in the repo). Do NOT enable them before the first commit, or the starter set is skipped.
+# assets/**
+# avatars/*
+# avatars_classic/*
+# bounce/render/setlib/*
+# ---------------------------------------------------------------------------------------------------------------

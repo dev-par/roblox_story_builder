@@ -81,8 +81,11 @@ def cmd_voice(a):
     have = glob.glob(os.path.join(d, "audio", "vo_raw.*"))
     if not have or a.redo:
         make_voice(d)
+    sys.path.insert(0, ROOT)
+    import settings
+    pitch = float(settings.load()["voice"].get("pitch", 0) or 0)      # semitones up (settings.json: voice.pitch)
     subprocess.run([sys.executable, os.path.join(B, "tools", "vo_prep.py"), d, os.path.join(d, "script.txt"),
-                    str(a.target)], check=True)
+                    str(a.target), "0.22", str(pitch)], check=True)
 
 
 def cmd_dub(a):

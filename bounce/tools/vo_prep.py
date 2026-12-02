@@ -47,7 +47,15 @@ speed = min(1.25, max(1.0, d0 / target))
 tight = os.path.join(A, "_tight.wav")
 write(tight, a, SR)
 out48 = os.path.join(A, "vo.wav")
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tight, "-filter:a", "atempo=%.4f" % speed, "-ar", "48000",
+# pitch (semitones, default 0): raises the voice like the viral "In This Town" narrator. Resampling raises pitch AND
+# speed together (factor p), then atempo takes the extra speed back out, so the length is still set by `speed` alone.
+pitch = float(sys.argv[5]) if len(sys.argv) > 5 else 0.0
+if abs(pitch) > 1e-6:
+    p = 2 ** (pitch / 12.0)
+    flt = "asetrate=%.2f,aresample=48000,atempo=%.4f" % (SR * p, speed / p)
+else:
+    flt = "atempo=%.4f" % speed
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tight, "-filter:a", flt, "-ar", "48000",
                 "-ac", "1", out48], check=True)
 a = read(out48, SR)
 dur = len(a) / SR

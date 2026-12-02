@@ -93,7 +93,7 @@ beat(set="school_hall", place={"leo": [-3, 2.5, -40]},
 beat(set="school_hall", place={"mia": [-2, 1.5, 20]},
      do=[{"who": "mia", "do": "pose", "pose": {"arms.swing": (110, 110), "arms.raise": (14, 14)}, "face": "joy", "at": "w1"},
          *talk_burst("mia", [2]), f("mia", "pain", "w5"), {"who": "mia", "do": "shock", "at": "w5+0.05"}],
-     turkeys=[pig("pg", [3.5, 0.5, 100], walk=[["w2", 0.3, 1.5]], pecks=["w4"], speed=4.0)], life=[2, 1])
+     turkeys=[pig("pg", [3.5, 0.5, 100], walk=[["w2", 0.9, 1.5]], pecks=["w4"], speed=4.0)], life=[2, 1])
 # 16 The net swung down
 beat(set="school_hall", place={"gale": [6, 0.5, 110], "leo": [-4, 2.5, -60]},
      do=[{"who": "gale", "do": "hold", "item": "net", "at": 0}, f("gale", "evil", 0),
@@ -159,7 +159,7 @@ OV = {
               {"who": "mom", "do": "pose", "pose": {"arms.swing": (8, 8), "arms.raise": (58, 58)}, "face": "happy", "at": "w8"},
               {"who": "leo", "do": "walk", "to": [-4.1, -0.5], "at": "w5"},
               {"who": "leo", "do": "hug", "to": "mom", "at": "w9", "face": "love"}],
-          shots=[shot("mom"), shot(["mom", "leo"], az=-15, at="w8")]),
+          shots=[shot("mom"), shot(["mom", "leo"], az=-10, at="w8")]),
 }
 for i, o in OV.items():
     B[i].update(o)

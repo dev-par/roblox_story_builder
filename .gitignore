@@ -24,11 +24,11 @@ out/
 assets/sfx/huss_*.wav
 
 # ---------------------------------------------------------------------------------------------------------------
-# AFTER THE FIRST COMMIT: delete the "# " at the start of the 4 lines below, so anything you add or download later
-# stays on your computer. Git keeps tracking files that are already committed, so this only affects NEW files
-# (the starter set stays in the repo). Do NOT enable them before the first commit, or the starter set is skipped.
-# assets/**
-# avatars/*
-# avatars_classic/*
-# bounce/render/setlib/*
+# The starter set is already committed. These rules keep anything you add or download LATER on your computer only.
+# Git keeps tracking files that are already committed, so this only affects NEW files in these folders.
+# (To publish a new file on purpose, add it with: git add -f <path>)
+assets/**
+avatars/*
+avatars_classic/*
+bounce/render/setlib/*
 # ---------------------------------------------------------------------------------------------------------------

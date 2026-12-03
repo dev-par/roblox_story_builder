@@ -1034,6 +1034,45 @@
     "held:marker",
     "prop:marker"
    ]
+  },
+  {
+   "words": [
+    "cat",
+    "cats",
+    "kitten"
+   ],
+   "need": [
+    "creature:cat"
+   ]
+  },
+  {
+   "words": [
+    "teddy",
+    "bear"
+   ],
+   "need": [
+    "prop:teddy"
+   ]
+  },
+  {
+   "words": [
+    "console",
+    "cinco"
+   ],
+   "need": [
+    "prop:console_tower",
+    "prop:console"
+   ]
+  },
+  {
+   "words": [
+    "pet",
+    "petted",
+    "petting"
+   ],
+   "need": [
+    "verb:pet"
+   ]
   }
  ]
 }

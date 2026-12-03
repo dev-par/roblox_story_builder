@@ -23,6 +23,11 @@ out/
 # unlicensed sound (no licence on the source clip): kept on this computer, not published
 assets/sfx/huss_*.wav
 
+# your own videos: scripts, staging plans and narration are your content, kept private (not in this public repo)
+my-videos/
+scripts/*.md
+!scripts/README.md
+
 # ---------------------------------------------------------------------------------------------------------------
 # The starter set is already committed. These rules keep anything you add or download LATER on your computer only.
 # Git keeps tracking files that are already committed, so this only affects NEW files in these folders.

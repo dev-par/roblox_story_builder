@@ -16,7 +16,7 @@ import math
 
 import proplib
 
-STYLES = ("beetle", "ladybug", "firefly", "cootie", "queen", "dog", "gatekeeper")
+STYLES = ("beetle", "ladybug", "firefly", "cootie", "queen", "dog", "gatekeeper", "cat")
 
 
 def _eyes(k, x0, y, z, r=0.32, angry=False):
@@ -143,6 +143,47 @@ def dog(k, coat="#c58a50"):
     k.box((1.2, 0.2, 0.25), (0, 1.0, 2.0), "#ef4444", bevel=0.06)                          # collar
 
 
+def cat(k, sit=False, fur="#f0a24a"):
+    """Biscuit: a smug orange cat (half-lidded eyes, little smirk). ~2.7 studs tall running, ~3.2 sitting.
+    Styles: "cat" (on all fours, for running/walking), "cat:sit" (upright, tail curled round the paws)."""
+    dark, cream, pink = "#c9741f", "#fff1d6", "#f7a8b8"
+    if not sit:
+        k.box((1.1, 2.1, 1.0), (0, 0, 1.45), fur, bevel=0.28)                              # body
+        for i, y in enumerate((-0.6, 0.0, 0.6)):
+            k.box((1.12, 0.22, 0.08), (0, y, 1.97), dark, bevel=0.03)                      # stripes
+        hy, hz = 1.45, 2.05
+        for sx in (-1, 1):
+            for y in (0.7, -0.7):
+                k.box((0.32, 0.32, 1.0), (sx * 0.38, y, 0.55), fur, bevel=0.09)            # legs
+                k.box((0.36, 0.5, 0.16), (sx * 0.38, y + 0.08, 0.09), cream, bevel=0.06)   # paws
+        k.box((0.24, 0.24, 1.0), (0, -1.2, 2.0), fur, rot=(-22, 0, 0), bevel=0.08)         # tail up
+        k.box((0.24, 0.24, 0.55), (0, -1.45, 2.65), dark, rot=(-50, 0, 0), bevel=0.08)     # tail tip
+    else:
+        k.box((1.15, 1.35, 1.1), (0, -0.35, 0.62), fur, bevel=0.3)                         # haunches
+        k.box((0.95, 0.9, 1.5), (0, 0.2, 1.45), fur, bevel=0.25)                           # chest
+        k.box((0.6, 0.12, 1.1), (0, 0.66, 1.2), cream, bevel=0.05)                         # white bib
+        for sx in (-1, 1):
+            k.box((0.3, 0.3, 1.05), (sx * 0.28, 0.62, 0.55), fur, bevel=0.08)              # front legs
+            k.box((0.34, 0.5, 0.16), (sx * 0.28, 0.7, 0.09), cream, bevel=0.06)            # paws
+        k.box((0.22, 1.5, 0.22), (0.75, 0.15, 0.15), fur, rot=(0, 0, 22), bevel=0.08)      # tail curled round
+        k.box((0.22, 0.5, 0.22), (0.55, 0.95, 0.15), dark, rot=(0, 0, 55), bevel=0.08)
+        hy, hz = 0.62, 2.65
+    k.box((1.2, 1.0, 1.0), (0, hy, hz), fur, bevel=0.3)                                    # head
+    k.box((0.55, 0.32, 0.34), (0, hy + 0.55, hz - 0.18), cream, bevel=0.12)                # muzzle
+    k.box((0.2, 0.1, 0.14), (0, hy + 0.72, hz - 0.02), pink, bevel=0.04)                   # nose
+    k.box((0.34, 0.04, 0.07), (-0.11, hy + 0.7, hz - 0.28), "#7f1d1d", rot=(0, 0, 12), bevel=0.01)   # smirk
+    k.box((0.34, 0.04, 0.07), (0.11, hy + 0.7, hz - 0.28), "#7f1d1d", rot=(0, 0, -12), bevel=0.01)
+    for sx in (-1, 1):
+        k.box((0.36, 0.28, 0.5), (sx * 0.42, hy - 0.05, hz + 0.62), fur, rot=(0, sx * -14, 0), bevel=0.08)   # ears
+        k.box((0.2, 0.06, 0.32), (sx * 0.42, hy + 0.1, hz + 0.58), pink, rot=(0, sx * -14, 0), bevel=0.02)
+        k.sphere(0.2, (sx * 0.3, hy + 0.5, hz + 0.1), "#ffffff", scale=(1, 0.5, 1.0), rough=0.3)             # eyes
+        k.sphere(0.1, (sx * 0.3, hy + 0.6, hz + 0.06), "#111111", scale=(1, 0.5, 1.2), rough=0.2)
+        k.box((0.46, 0.14, 0.2), (sx * 0.3, hy + 0.58, hz + 0.2), fur, bevel=0.04)                          # lazy lid
+        for j in (-1, 0, 1):
+            k.box((0.8, 0.025, 0.025), (sx * 0.78, hy + 0.55, hz - 0.2 + j * 0.1), "#ffffff",
+                  rot=(0, 0, sx * (-8 + j * 10)), bevel=0.0)                                                # whiskers
+
+
 def gatekeeper(k, pose="down", red=False):
     """The maze's Gatekeeper (2026-11-20): a hunched stone giant, mossy, heavy brow, glowing eyes (cyan, or red when
     it hunts), a big nose (it sniffs) and arms so long the fists hang by its ankles. Kid-sized like the other
@@ -209,7 +250,9 @@ def build(style_spec, loc=(0, 0, 0), yaw=0.0, scale=1.0):
         queen(k)
     elif style == "dog":
         dog(k)
-    elif style == "gatekeeper":                      # "gatekeeper", "gatekeeper:reach", "gatekeeper:wide:red"
+    elif style == "cat":                             # "cat" (all fours) or "cat:sit"
+        cat(k, sit=(arg == "sit"))
+    elif style == "gatekeeper":                     # "gatekeeper", "gatekeeper:reach", "gatekeeper:wide:red"
         opts = arg.split(":") if arg else []
         gatekeeper(k, pose=next((o for o in opts if o in ("down", "reach", "wide")), "down"), red="red" in opts)
     else:

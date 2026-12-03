@@ -280,7 +280,8 @@ def add_turkeys(S, b, at, actors):
                      base * _lerp(sk, t, 1.0))
                     for (t, x_, y_, yw, z, pt) in keys]
         S.props.append(dict(kind="turkey", pos=(x, y, 0.0), yaw=yaw, scale=tk.get("scale", 1.0), path=keys,
-                            vis=vis, style=tk.get("style", "turkey")))
+                            vis=vis, style=tk.get("style", "turkey"), cid=tk["id"],
+                            petted_by=tk.get("petted_by", [])))
         out[tk["id"]] = (x, y)
     return out
 
@@ -753,6 +754,20 @@ def build_beat(plan, i):
             a.show(t, False)
             S.effect(t, "sparkle", pos=(a.value("root.x", t), a.value("root.y", t), 2.5), n=6, area=1.6)
             S.effect(t, "sfx", name="ui_pop", gain=0.5)
+        elif verb == "pet":                          # {"xy": [x, y] of the cat, "until"}: lean in, stroke the head, purr
+            t_end = at(d["until"]) if "until" in d else min(dur, t + 1.2)
+            px_, py_ = d["xy"]
+            W.face(a, t - 0.2, px_, py_, scene=S)
+            A.pose(a, t, {"torso.pitch": 18, "head.nod": 18, "rarm.swing": 62, "rarm.raise": 0},
+                   face=d.get("face", "happy"))
+            tt, up = t + 0.15, True
+            while tt < t_end - 0.1:                  # little strokes: the hand rocks forward and back
+                a.move(tt, 0.1, {"rarm.swing": 48 if up else 74}, ease="smooth")
+                up, tt = not up, tt + 0.22
+            A.pose(a, t_end, "neutral")
+            S.effect(t + 0.1, "sparkle", pos=(px_, py_, 3.4), n=3, area=1.0)
+            S.effect(t + 0.2, "sfx", name="purr", gain=d.get("purr", 0.7))
+            reactions.append((t, a))
         elif verb == "show":
             a.visible = [(0.0, False), (t, True)]
         else:
@@ -819,6 +834,22 @@ def build_beat(plan, i):
                 for k_ in range(len(lp["path"])):    # pad z with the prop's own height so 4-value keys keep it
                     if len(lp["path"][k_]) == 4:
                         lp["path"][k_] = lp["path"][k_] + (pz,)
+            if pr.get("carried_by"):    # {"carried_by": "cat1", "off": [x right, y forward, z up], "yaw": 0, "pitch": 0}:
+                # the prop rides along with that creature (the cat's mouth, or dragged behind it), key for key
+                cr = next((q for q in S.props if q.get("cid") == pr["carried_by"]), None)
+                if cr is not None:
+                    ox, oy, oz = (list(pr.get("off", [0.0, 1.8, 1.2])) + [0.0, 0.0, 0.0])[:3]
+                    sc_ = cr.get("scale", 1.0)
+                    path_ = []
+                    for k_ in cr["path"]:
+                        yr = math.radians(k_[3])
+                        cz = k_[4] if len(k_) > 4 else 0.0
+                        cp = k_[5] if len(k_) > 5 else 0.0
+                        path_.append((k_[0], k_[1] + (ox * math.cos(yr) - oy * math.sin(yr)) * sc_,
+                                      k_[2] + (ox * math.sin(yr) + oy * math.cos(yr)) * sc_, k_[3] + pr.get("yaw", 0),
+                                      cz + oz * sc_ + pz, cp + pr.get("pitch", 0)))
+                    lp["path"] = path_
+                    lp["pos"] = (path_[0][1], path_[0][2], path_[0][4])
             if pr.get("show") is not None or pr.get("hide") is not None:      # {"show": "w3", "hide": "w9"}
                 sh = at(pr["show"]) if pr.get("show") is not None else 0.0
                 lp["vis"] = [[0.0, sh <= 0.0]] + ([[sh, True]] if sh > 0 else [])
@@ -831,6 +862,9 @@ def build_beat(plan, i):
         said = bool(nm) and any(re.search(r"\b%s" % re.escape(w), b["text"].lower()) for w in nm.lower().split())
         S.props.append(dict(kind="box", pos=tuple(pr["pos"]), size=tuple(pr["size"]), color=pr.get("color", "#a3a2a5"),
                             yaw=pr.get("yaw", 0), name=nm, said=said))
+    for fx in b.get("fx", []):                       # {"kind": "flash"|"dust"|"sparkle"|"impact", "at": "w9", ...effect args}
+        args = {k_: (tuple(v_) if isinstance(v_, list) else v_) for k_, v_ in fx.items() if k_ not in ("kind", "at")}
+        S.effect(at(fx["at"]), fx["kind"], **args)
     # extras
     info = setinfo.get(S.set)
     life = b.get("life", [4, 2] if info.get("lanes") else [0, 0])
@@ -856,7 +890,11 @@ def build_beat(plan, i):
                 px = S.actor("_spot%d" % len(S.actors), avatar="red", x=on["x"], y=on["y"], yaw=on.get("yaw", 0))
                 px.visible = [(0.0, False)]
                 px.extra = False
-                SI.hold(px, 0.0, dur, kind="dead")
+                if on.get("to"):                     # a MOVING stand-in ("to": [x, y], "gait": "run"): the camera can
+                    W.walk(px, at(on.get("start", 0.0)), on["to"][0], on["to"][1], scene=S,   # follow a chase point
+                           gait=on.get("gait", "run"), stop_at_end=False)
+                else:
+                    SI.hold(px, 0.0, dur, kind="dead")
                 subj = px
                 # a spot is usually a small creature: frame it wide from chest height (never inside it)
                 sh = dict(sh, size="medium" if sh.get("size") in ("close", None) else sh["size"],

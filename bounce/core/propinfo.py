@@ -75,6 +75,11 @@ PROPS = {
     "net":          dict(size=(2.0, 2.0, 5.4), hand=True),
     "cage":         dict(size=(3.4, 3.4, 4.7)),
     "bread":        dict(size=(1.0, 0.6, 0.6), hand=True),
+    # "Skip a Cat" video (2026-12-02)
+    "console_tower": dict(size=(1.6, 3.0, 3.4)),
+    "teddy":        dict(size=(1.2, 0.9, 1.9)),
+    "fireball":     dict(size=(2.0, 2.0, 2.0)),
+    "ember":        dict(size=(0.4, 0.4, 0.4)),
 }
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 

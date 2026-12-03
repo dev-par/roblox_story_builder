@@ -27,6 +27,8 @@ SFX = {
     'rise': lambda: np.sin(2 * np.pi * np.cumsum(300 + 900 * (t_(0.5) / 0.5) ** 2) / SR) * np.sin(np.pi * t_(0.5) / 0.5) * 0.6,   # floating up, growing
     'fall': lambda: np.sin(2 * np.pi * np.cumsum(1100 - 800 * (t_(0.5) / 0.5)) / SR) * np.sin(np.pi * t_(0.5) / 0.5) * 0.6,
     'tick': lambda: tone(2400, 0.04, 0.001, (1,)) * 0.5,
+    'boom': lambda: np.sin(2 * np.pi * np.cumsum(120 * np.exp(-t_(1.1) * 5) + 34) / SR) * np.exp(-t_(1.1) * 3.2) * 1.2 + smooth(noise(1.1), 14) * np.exp(-t_(1.1) * 5.5) * 3.0,   # cartoon explosion
+    'purr': lambda: smooth(noise(1.7), 55) * (0.45 + 0.55 * np.sin(2 * np.pi * 25 * t_(1.7))) ** 2 * np.sin(np.pi * t_(1.7) / 1.7) ** 0.6 * 12.0,   # a cat purring (a low 25 Hz rumble)
 }
 def bed(d):  # 112 bpm, C major I-V-vi-IV, marimba plucks + soft bass + shaker. Deliberately simple and quiet.
     out = np.zeros(int(d * SR) + SR); beat = 60 / 112; chords = [[261.6, 329.6, 392.0], [196.0, 246.9, 293.7], [220.0, 261.6, 329.6], [174.6, 220.0, 261.6]]

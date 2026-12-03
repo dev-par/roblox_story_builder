@@ -639,12 +639,51 @@ def bread(k):
         k.box((0.06, 0.4, 0.04), (0.28 * i, 0, 0.44), "#e7b05a", rot=(0, 0, 25), bevel=0.0)
 
 
+def console_tower(k):
+    # "El Cinco": a generic white tower game console (two white fins round a black core, a glowing blue strip, a power
+    # cord trailing behind). No logos or brand marks.
+    k.box((1.0, 1.0, 3.0), (0, 0, 1.7), "#16181d", bevel=0.08)                          # black core
+    for sx in (-1, 1):
+        k.box((0.42, 1.5, 3.2), (sx * 0.62, 0, 1.75), "#f6f7fb", rot=(0, sx * 3, 0), bevel=0.16, rough=0.35)   # white fins
+    k.box((1.5, 1.1, 0.22), (0, 0, 0.14), "#e5e7eb", bevel=0.07)                        # stand
+    k.box((0.07, 0.1, 2.3), (0, 0.55, 1.75), "#38bdf8", emit=3.0, bevel=0.0)            # blue light strip
+    k.box((0.1, 1.6, 0.1), (0.15, -1.5, 0.12), "#111111", rot=(0, 0, 8), bevel=0.0)      # cord
+    k.box((0.1, 0.7, 0.1), (0.35, -2.2, 0.12), "#111111", rot=(0, 0, 25), bevel=0.0)
+
+
+def teddy(k):
+    brown, tan = "#a9713b", "#e7c08a"
+    k.sphere(0.5, (0, 0, 0.62), brown, scale=(0.95, 0.8, 1.1))                          # tummy
+    k.sphere(0.4, (0, 0.02, 1.32), brown)                                               # head
+    k.sphere(0.2, (0, 0.28, 1.25), tan, scale=(1.1, 0.8, 0.8))                          # snout
+    k.sphere(0.07, (0, 0.44, 1.31), "#111111")                                          # nose
+    for sx in (-1, 1):
+        k.sphere(0.16, (sx * 0.32, 0.0, 1.66), brown)                                   # ears
+        k.sphere(0.06, (sx * 0.16, 0.34, 1.42), "#111111")                              # eyes
+        k.sphere(0.18, (sx * 0.58, 0.05, 0.85), brown, scale=(0.8, 0.8, 1.2))           # arms
+        k.sphere(0.2, (sx * 0.26, 0.15, 0.1), brown, scale=(0.9, 1.1, 0.8))             # feet
+    k.box((0.42, 0.1, 0.16), (0, 0.38, 0.98), "#ef4444", bevel=0.03)                    # bow tie
+
+
+def fireball(k):
+    # a cartoon explosion ball: glowing orange shell, yellow-white core. Animate it with a path whose 7th value is the
+    # scale (it grows fast, then the prop is hidden).
+    k.sphere(1.0, (0, 0, 0.0), "#ff4d00", emit=2.2)      # red-orange outer shell (kept dim so the colour shows)
+    k.sphere(0.78, (0, 0, 0.0), "#ff9a1a", emit=3.0)
+    k.sphere(0.5, (0, 0, 0.0), "#ffd966", emit=3.8)
+    k.sphere(0.25, (0, 0, 0.0), "#fff3c4", emit=4.6)
+
+
+def ember(k):
+    k.box((0.42, 0.42, 0.42), (0, 0, 0.21), "#ffb02e", rot=(25, 40, 15), emit=6.0, bevel=0.04)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
-    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread").split()}
+    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember").split()}
 
 
 def build(name, parent=None):

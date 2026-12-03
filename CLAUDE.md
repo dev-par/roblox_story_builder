@@ -44,7 +44,8 @@ python new_character.py ...                          make a character (see CHARA
 
 ## Rules for every video (the house style)
 
-Full rules: **bounce/STORY_PIPELINE.md**. Read it before staging a video. The main ones:
+Full rules: **bounce/STORY_PIPELINE.md**. Read it, and **bounce/LESSONS.md** (shortcuts that save hours), before
+staging a video. The main ones:
 
 - **Hook:** the rule is visible and something big moves in the first second.
 - **Places:** every line plays in the place it names; backgrounds have extras (`life`); no shot over 3 s.

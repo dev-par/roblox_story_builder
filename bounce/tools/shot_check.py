@@ -119,7 +119,8 @@ def _creatures(S, t):
         z = cur[4] if len(cur) > 4 else 0.0
         sc = p.get("scale", 1.0)
         h = (1.1 * sc, 1.1 * sc, 3.2 * sc)
-        out.append((p.get("style", "turkey"), [x - h[0], y - h[1], z], [x + h[0], y + h[1], z + h[2]]))
+        out.append((p.get("style", "turkey"), [x - h[0], y - h[1], z], [x + h[0], y + h[1], z + h[2]],
+                    p.get("petted_by", [])))          # petted_by: actors allowed to touch it (a hand on a cat's head)
     return out
 
 
@@ -264,7 +265,9 @@ def check(S, fps=12):
                 continue
             bb = a.bounds(t, hair=0.0)
             lo, hi = [v + 0.35 for v in bb["min"]], [v - 0.35 for v in bb["max"]]
-            for name, clo, chi in crs:
+            for name, clo, chi, petters in crs:
+                if a.name in petters:
+                    continue
                 ov = min(min(hi[q], chi[q]) - max(lo[q], clo[q]) for q in range(3))
                 if ov > 0.25 and ov > worst.get((a.name, name), (0, 0))[1]:
                     worst[(a.name, name)] = (t, ov)

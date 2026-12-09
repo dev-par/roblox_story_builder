@@ -1,0 +1,9 @@
+{
+  "use": "hospital room, sickroom, someone in a hospital bed, a visitor, a nursery, a baby in a bassinet, maternity ward",
+  "look": "room",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-10, -7, 10, 4],
+  "lanes": [],
+  "spots": [[-2.2, -4.0, 100], [-5.2, -4.5, 90], [5.0, -2.5, 60], [9.0, -2.5, -60]]
+}

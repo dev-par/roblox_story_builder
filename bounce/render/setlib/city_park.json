@@ -1,0 +1,10 @@
+{
+  "use": "a big lawn in a city park with leafy trees, a tall grey tower and the skyline behind: gatherings, a crowd on chairs, picnics, a ceremony, someone collapsing in the park, a park in a big city (day by default; a beat's look can be dusk or city_night)",
+  "look": "day",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [-20, -7, 20, 10],
+  "regions": [[[-150, -11.5, 150, -6.5], "concrete"], [[13.5, -9, 18.5, 70], "concrete"]],
+  "lanes": [[-80, -9.0, 80, -9.0], [16.0, 60, 16.0, -9]],
+  "spots": [[-22, -4, 30], [24, -3, -30], [-30, -12, 0]]
+}

@@ -11,6 +11,7 @@
                                                                 camera (back of head, blocked, tiny, edge, inside)
     python make_video.py preview <name>                         540x960 render + contact sheets (fast)
     python make_video.py final <name>                           1080x1920 final -> bounce/clips/<name>/out.mp4
+    python make_video.py final <name> --res 900x1600 --samples 16   faster final (about half the time)
     python make_video.py cast                                   list the characters you can use
     python make_video.py demo [--final]                         make the built-in test video (checks everything works)
     python make_video.py post <name>                            redo grade / captions / sound mix only
@@ -84,8 +85,16 @@ def cmd_voice(a):
     sys.path.insert(0, ROOT)
     import settings
     pitch = float(settings.load()["voice"].get("pitch", 0) or 0)      # semitones up (settings.json: voice.pitch)
+    env = dict(os.environ)
+    if getattr(a, "min_speed", None):
+        env["VO_MIN_SPEED"] = str(a.min_speed)       # e.g. 0.85 = slower read
+    if settings.load()["voice"].get("tape"):
+        env["VO_TAPE"] = "1"                         # speed and pitch rise together, natural pauses kept
+    if getattr(a, "pauses", None):
+        env["VO_PAUSES"] = a.pauses                  # e.g. "11:0.5,18:0.4" = silence (s) after those word numbers
     subprocess.run([sys.executable, os.path.join(B, "tools", "vo_prep.py"), d, os.path.join(d, "script.txt"),
-                    str(a.target), "0.22", str(pitch)], check=True)
+                    str(a.target), str(getattr(a, "pause", None) or (1.2 if env.get("VO_TAPE") else 0.22)), str(pitch)],
+                   check=True, env=env)
 
 
 def cmd_dub(a):
@@ -241,7 +250,12 @@ def main():
     ap.add_argument("--target", type=float, default=89.0)
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
+    ap.add_argument("--min-speed", type=float, default=None, help="voice: slowest speed (0.85 = slow, ominous)")
+    ap.add_argument("--pause", type=float, default=None, help="voice: longest natural pause kept, seconds (default 0.22, or 1.2 with the tape voice)")
+    ap.add_argument("--pauses", default=None, help='voice: extra silence after words, e.g. "11:0.5,18:0.4"')
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
+    ap.add_argument("--res", default="1080x1920", help="final: picture size, e.g. 900x1600 (faster, a bit softer)")
+    ap.add_argument("--samples", default="24", help="final: render samples (16 is faster, still clean)")
     a = ap.parse_args()
     if a.cmd == "cast":
         return cmd_cast()
@@ -263,7 +277,7 @@ def main():
         _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
     elif a.cmd == "final":
-        _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
+        _render(a, ["--res", a.res, "--samples", str(a.samples), "--quality", "final", "--jobs", a.jobs])
     elif a.cmd == "dub":
         cmd_dub(a)
     elif a.cmd == "post":

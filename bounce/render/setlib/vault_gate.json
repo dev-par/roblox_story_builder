@@ -1,0 +1,9 @@
+{
+  "use": "the Vault, a super-prison entrance, high-security vault door in a concrete cliff, guards at a gate, tunnel",
+  "look": "day",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-8, -10, 8, 10],
+  "lanes": [[0, 30, 0, -10]],
+  "spots": [[-4, -10, 0], [4, -10, 0]]
+}

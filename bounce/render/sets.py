@@ -19,6 +19,12 @@ Effects (keyed per frame at build time, see build_effects):
     sparkle  t, pos, size=0.8, hold=3 (frames), n=1, area=0 (studs), every=4.5 (frames between stars)
     impact   t, pos, radius=1.6, n=7, style="burst" (radial strokes facing camera) | "ground" (arcs on floor), frames=2
     flash    handled in tools/post.py (t, color="#ffffff", half=3 frames, peak=1.0)
+  power / magic (any "color", optional "light" = watts of coloured light; full arguments in each fx_ function):
+    streaks  glowing bars rain down around pos (area, n, height, dur, length, speed)
+    ring     spinning spiral ring spreads on the ground and fades (radius, dur, arms, turns, spin)
+    arcs     jagged electric bolts crackle around pos, new every 2 frames (radius, n, dur, jag, ground)
+    bubble   see-through glowing sphere swells, pulses, pops into sparks (radius, grow, dur, pop)
+    sparks   glowing bits burst out, fall and fade (n, speed, dur, size, up)
 """
 import math
 import os
@@ -74,12 +80,39 @@ LOOKS["hall_night"] = dict(    # same rooms after hours: lights off, moonlight t
     dof=((16.0, 1.5), (10.0, 5.0), (5.5, 8.0)),
     sun=dict(energy=0.0, elev=40.0, az=40.0, color="#9fb4ff", angle=4.0, shadow=False),
     ambient=dict(color="#5a6cc0", strength=0.9), lights=0.4, night=True)
+LOOKS["dark_home"] = dict(     # a house at night: one warm lamp, cold light through the door glass and window, deep shadows
+    # 2026-12-08: ambient was a strong navy (#4a5a9c) that soaked every shadow (HSV sat ~200 vs the references' ~95);
+    # now a cool blue-grey, a touch brighter, with the saturation pulled under 1.
+    exposure=0.45, sat=0.85, contrast=0.1, lift=(0.0, 0.003, 0.008),
+    bloom=0.75, bloom_threshold=0.8, bloom_size=0.65, haze=None,
+    dof=((16.0, 1.5), (10.0, 5.0), (5.5, 9.0)),
+    sun=dict(energy=0.0, elev=40.0, az=40.0, color="#9fb4ff", angle=4.0, shadow=False),
+    ambient=dict(color="#5d6680", strength=0.85), lights=1.0, night=True)
 LOOKS["room"] = dict(          # bedroom: warm lamp + window daylight
     exposure=0.3, sat=1.05, contrast=0.04, lift=(0.01, 0.0, 0.0),
     bloom=0.4, bloom_threshold=0.9, bloom_size=0.5, haze=None,
     dof=((16.0, 0.0), (10.0, 3.0), (5.5, 5.5)),
     sun=dict(energy=0.0, elev=40.0, az=-30.0, color="#fff1dc", angle=4.0, shadow=False),
     ambient=dict(color="#f6ecf0", strength=0.6), lights=1.0)
+LOOKS["room_night"] = dict(    # a bedroom at night: cool blue moonlight through the window, soft fill, warm small lamps
+    exposure=0.25, sat=1.0, contrast=0.06, lift=(0.0, 0.004, 0.012),
+    bloom=0.6, bloom_threshold=0.85, bloom_size=0.6, haze=None,
+    dof=((16.0, 0.0), (10.0, 3.0), (5.5, 5.5)),
+    sun=dict(energy=0.0, elev=40.0, az=-30.0, color="#b9c8ff", angle=4.0, shadow=False),
+    ambient=dict(color="#7d8fb8", strength=0.55), lights=1.0, night=True)
+LOOKS["dream"] = dict(         # memories / dreams at night: everything washed in soft purple-pink, glowy
+    exposure=0.45, sat=1.15, contrast=0.02, lift=(0.012, 0.0, 0.03),
+    bloom=0.9, bloom_threshold=0.7, bloom_size=0.75, haze=None,
+    dof=((16.0, 0.0), (10.0, 3.0), (5.5, 5.5)),
+    sun=dict(energy=0.6, elev=45.0, az=-30.0, color="#d9c2ff", angle=6.0, shadow=False),
+    ambient=dict(color="#a68ae6", strength=0.85), lights=1.0, night=True)
+LOOKS["twilight"] = dict(      # blue hour just after sunset: deep blue sky, cool soft light, warm street lamps on
+    exposure=0.35, sat=1.05, contrast=0.05, lift=(0.0, 0.004, 0.016),
+    bloom=0.6, bloom_threshold=0.85, bloom_size=0.6, haze=None,
+    night_sky=[(0.0, "#6d8fd6"), (0.08, "#3f5fae"), (0.3, "#1d3170"), (1.0, "#0b1538")],
+    dof=((18.0, 0.5), (10.0, 4.0), (5.5, 7.0)),
+    sun=dict(energy=1.2, elev=35.0, az=-30.0, color="#b6c6ff", angle=4.0),
+    ambient=dict(color="#6f83c4", strength=0.75), lights=1.0, night=True)
 LOOKS["dusk"] = dict(          # sunset: orange-pink sky, low warm sun, long shadows (the maze gates closing)
     exposure=0.05, sat=1.15, contrast=0.06, lift=(0.01, 0.0, 0.0),
     bloom=0.45, bloom_threshold=0.85, bloom_size=0.6,
@@ -89,8 +122,20 @@ LOOKS["dusk"] = dict(          # sunset: orange-pink sky, low warm sun, long sha
     ambient=dict(color="#b48ad8", strength=0.55),
     sky=[(0.0, "#ffcf8a"), (0.05, "#ff9a62"), (0.2, "#e2607a"), (0.55, "#6a4aa8"), (1.0, "#2d2a6e")],
     clouds=[(0.5, "#d9879a"), (0.75, "#ffd2a8")])
+LOOKS["city_night"] = dict(    # outdoors at night in a city (streets, rail yards, rooftops, parking lots): dim blue moonlight,
+    # dark blue-grey shadows, the set's own lamps make warm pools; lit windows and signs carry the background
+    exposure=0.2, sat=0.95, contrast=0.1, lift=(0.0, 0.004, 0.012),
+    bloom=0.7, bloom_threshold=0.8, bloom_size=0.65,
+    haze=dict(color="#141d2e", start=60.0, scale=120.0, max=0.6),
+    dof=((18.0, 1.5), (10.0, 6.0), (5.5, 9.0)),
+    sun=dict(energy=0.9, elev=48.0, az=35.0, color="#b9c8ff", angle=2.0),
+    ambient=dict(color="#4f5a78", strength=0.45), lights=1.0, night=True)
 LOOKS["aerial"] = dict(LOOKS["day"], haze=None,
                        dof=((18.0, 0.0), (10.0, 0.0), (5.5, 0.0)))     # high aerials: no haze wash, no blur
+# Every look starts from these (2026-12-08, from the reference-video teardown: the references never clip to white and
+# sit at calm saturation, and their close-ups always have a lit face). "view": "Standard" + "face_fill": 0 in a look
+# (or a plan's "look" override) gives the old Standard-transform render back.
+LOOK_DEFAULTS = dict(view="AgX", view_look="AgX - Medium High Contrast", face_fill=150.0)
 SET_LOOK = {"baseplate": "day", "baseplate_night": "night", "driveway": "day", "interior": "interior",
             "school_hall": "hall", "school_hall_night": "hall_night", "cafeteria": "hall", "bedroom": "room",
             "park": "day", "school_front": "day"}
@@ -105,7 +150,8 @@ def look_for(set_name, override=None):
         base = json.load(open(jp, encoding="utf8")).get("look", base)
     if isinstance(override, str):
         base, override = override, None
-    lk = {k: (dict(v) if isinstance(v, dict) else v) for k, v in LOOKS[base].items()}
+    lk = dict(LOOK_DEFAULTS)
+    lk.update({k: (dict(v) if isinstance(v, dict) else v) for k, v in LOOKS[base].items()})
     lk["name"] = base
     for k, v in (override or {}).items():
         if isinstance(v, dict) and isinstance(lk.get(k), dict):
@@ -235,6 +281,55 @@ class Batch:
                 fs.append((o + k, o + (k + 1) % sides, o + sides))
         fs.append(tuple(o + k for k in reversed(range(sides))))
 
+    def quad(self, pts, material, thick=0.0):
+        """A flat face through 4 corner points (any slope: roofs, ramps, sloped ceilings). thick > 0 makes it a slab
+        that thick, pushed back along the face's normal."""
+        vs, fs = self.parts.setdefault(material, ([], []))
+        o = len(vs)
+        vs.extend(tuple(p) for p in pts)
+        fs.append((o, o + 1, o + 2, o + 3))
+        if thick > 0:
+            ax, ay, az = (pts[1][i] - pts[0][i] for i in range(3))
+            bx, by, bz = (pts[3][i] - pts[0][i] for i in range(3))
+            nx, ny, nz = ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
+            ln = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+            n = (-nx / ln * thick, -ny / ln * thick, -nz / ln * thick)
+            vs.extend(tuple(p[i] + n[i] for i in range(3)) for p in pts)
+            fs.append((o + 7, o + 6, o + 5, o + 4))
+            for k in range(4):
+                k2 = (k + 1) % 4
+                fs.append((o + k2, o + k, o + 4 + k, o + 4 + k2))
+
+    def blob(self, center, r, material, rng=None, jitter=0.12, squash=1.0):
+        """A lumpy ball (subdivided icosahedron, verts pushed in and out): leaf clumps, bushes, rocks, clouds."""
+        cx, cy, cz = center
+        t = (1 + 5 ** 0.5) / 2
+        v = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t),
+             (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+        f = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6),
+             (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10),
+             (8, 6, 7), (9, 8, 1)]
+        mid = {}
+
+        def m(a, b):
+            k = (min(a, b), max(a, b))
+            if k not in mid:
+                mid[k] = len(v)
+                v.append(tuple((p + q) / 2 for p, q in zip(v[a], v[b])))
+            return mid[k]
+        f2 = []
+        for (a, b, c) in f:
+            ab, bc, ca = m(a, b), m(b, c), m(c, a)
+            f2 += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
+        vs, fs = self.parts.setdefault(material, ([], []))
+        o = len(vs)
+        for p in v:
+            n = math.sqrt(sum(q * q for q in p))
+            k = r * (1 + (rng.uniform(-jitter, jitter) if rng else 0.0)) / n
+            vs.append((cx + p[0] * k, cy + p[1] * k, cz + p[2] * k * squash))
+        for tri in f2:
+            fs.append(tuple(o + i for i in tri))
+
     def build(self, shadows=True):
         obs = []
         for m, (vs, fs) in self.parts.items():
@@ -247,6 +342,177 @@ class Batch:
                 ob.visible_shadow = False
             obs.append(ob)
         return obs
+
+
+def city_skyline(rng, night, n=110, r=(150, 280), tall_side=-1, name="city"):
+    """Towers in a ring round the set, each with a grid of windows on the face toward the origin: a city skyline for
+    any outdoor set (lit windows at night). tall_side -1: the tallest towers stand toward -y (behind the actors,
+    in the shot); +1 toward +y; 0 all round."""
+    B = Batch(name)
+    tones = (("#262f40", "#222a38", "#2c3446") if night else ("#7f8c9e", "#9aa3ad", "#a79f92", "#6f7d90"))
+    glasses = [mat(name + "_glass%d" % i, c, 0.5) for i, c in enumerate(tones)]
+    if night:
+        lit, dim = emit_mat(name + "_win", "#ffe2a8", 1.6), emit_mat(name + "_win2", "#9ec5ff", 1.1)
+    else:                                                # daytime: glass that reflects the sky
+        lit, dim = mat(name + "_win", "#5f7896", 0.15, spec=0.8), mat(name + "_win2", "#7a93b0", 0.15, spec=0.8)
+    for i in range(n):
+        a = 2 * math.pi * i / n + rng.uniform(-0.02, 0.02)
+        tall = tall_side == 0 or math.sin(a) * tall_side > 0.3
+        rr = rng.uniform(r[0] + 20, r[1]) if tall else rng.uniform(*r)
+        x, y = math.cos(a) * rr, math.sin(a) * rr
+        w, d = rng.uniform(12, 24), rng.uniform(12, 24)
+        h = rng.uniform(40, 140) if tall else rng.uniform(18, 70)
+        yaw = math.degrees(a) + 90                       # local +y faces the origin
+        B.box((x, y, h / 2), (w, d, h), rng.choice(glasses), yaw=yaw)
+        fx, fy = -math.cos(a), -math.sin(a)
+        cx, cy = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        rows, cols = int(h / 4.5), max(2, int(w / 3.2))
+        for row in range(rows):
+            for c in range(cols):
+                if rng.random() < 0.72:
+                    continue
+                u = -w / 2 + (c + 0.5) * w / cols
+                B.box((x + fx * (d / 2 + 0.15) + cx * u, y + fy * (d / 2 + 0.15) + cy * u, 3.0 + row * 4.5),
+                      (w / cols * 0.55, 0.2, 2.0), lit if rng.random() < 0.7 else dim, yaw=yaw)
+    return B.build(shadows=False)
+
+
+def city_lights_below(rng, z=-90.0, r=(30, 420), n=900, name="citybelow", glow=6.0, cell=24.0):
+    """A night city seen from high up (rooftops, aerials, flying): a street grid of blue-grey blocks whose walls
+    are banded with lit windows, glowing roads between them and lights on the roofs, spread over a wide disc
+    whose ground is at z (below the set). Taller towers near the middle. Leaves a clear hole of radius r[0] under
+    the set. n caps the number of blocks."""
+    B = Batch(name)
+    walls = [mat(name + "_blk%d" % i, c, 0.75) for i, c in enumerate(("#34446e", "#3b4b78", "#2c3a60", "#46557f"))]
+    lw, lc = emit_mat(name + "_w", "#e9f1ff", glow), emit_mat(name + "_c", "#ffd9a0", glow * 0.8)
+    road = emit_mat(name + "_road", "#ffc978", glow * 0.45)
+    B.box((0, 0, z - 1.0), (r[1] * 2.4, r[1] * 2.4, 2.0), mat(name + "_ground", "#141c33", 0.9))
+    k_max = int(r[1] // cell) + 1
+    count = 0
+    for gx in range(-k_max, k_max + 1):
+        for gy in range(-k_max, k_max + 1):
+            x, y = gx * cell, gy * cell
+            rr = math.hypot(x, y)
+            if rr < r[0] or rr > r[1] or count >= max(n, 1200):
+                continue
+            count += 1
+            w, d = rng.uniform(cell * 0.45, cell * 0.72), rng.uniform(cell * 0.45, cell * 0.72)
+            h = rng.uniform(5, 26) * (1.9 if rr < 140 else 1.25 if rr < 260 else 1.0)
+            B.box((x, y, z + h / 2), (w, d, h), rng.choice(walls))
+            lit = rng.random() < 0.85                              # most buildings have their lights on
+            for fz in range(3, int(h) - 1, 4):                     # a band of windows every floor on all 4 sides
+                if not lit or rng.random() < 0.25:
+                    continue
+                m = lw if rng.random() < 0.6 else lc
+                for (ox, oy, sx, sy) in ((0, d / 2, w * 0.84, 0.2), (0, -d / 2, w * 0.84, 0.2),
+                                         (w / 2, 0, 0.2, d * 0.84), (-w / 2, 0, 0.2, d * 0.84)):
+                    B.box((x + ox, y + oy, z + fz), (sx, sy, 1.0), m)
+            for k in range(rng.randint(1, 4)):                     # roof lights
+                B.box((x + rng.uniform(-w / 3, w / 3), y + rng.uniform(-d / 3, d / 3), z + h + 0.2),
+                      (1.2, 1.2, 0.4), lw if rng.random() < 0.6 else lc)
+    for g in range(-k_max, k_max + 1):                             # glowing roads along every grid line
+        u = (g + 0.5) * cell
+        half = math.sqrt(max(0.0, r[1] ** 2 - u ** 2))
+        if half < 1:
+            continue
+        B.box((u, 0, z + 0.15), (1.1, half * 2, 0.3), road)
+        B.box((0, u, z + 0.15), (half * 2, 1.1, 0.3), road)
+    return B.build(shadows=False)
+
+
+def backdrop(axis_pos, side="x", night=True, span=700.0, name="backdrop", rng=None, hills=True, glow=2.4):
+    """A painted sky wall far outside a window: a bright band at the horizon fading up to deep blue (night) or pale
+    blue (day), with soft blue hills along the bottom. Put it beyond the skyline ring (city_skyline r up to 280):
+    side "x" = a wall at x = axis_pos facing the origin, "y" = at y = axis_pos. Rooms need it because the real sky
+    seen through a small window reads black at night."""
+    cols = (("#5d7fc0", 0.0, 25.0), ("#3f62a8", 25.0, 60.0), ("#2a4683", 60.0, 110.0), ("#1b2d5c", 110.0, 260.0)) \
+        if night else (("#d8ecff", 0.0, 30.0), ("#a9d2ff", 30.0, 90.0), ("#7fbaf5", 90.0, 260.0))
+    B = Batch(name)
+    sgn = -1 if axis_pos > 0 else 1
+    for (c, z0, z1) in cols:
+        m = emit_mat(name + c, c, glow * (1.0 if night else 1.4))
+        if side == "x":
+            B.box((axis_pos, 0, (z0 + z1) / 2), (2.0, span, z1 - z0), m)
+        else:
+            B.box((0, axis_pos, (z0 + z1) / 2), (span, 2.0, z1 - z0), m)
+    if hills:
+        r = rng or random.Random(5)
+        hm = emit_mat(name + "_hills", "#33508f" if night else "#8fb2d8", glow * 0.8)
+        for k in range(14):
+            u = -span / 2 + span * k / 13 + r.uniform(-8, 8)
+            c = (axis_pos + sgn * 4, u, 0) if side == "x" else (u, axis_pos + sgn * 4, 0)
+            B.blob(c, r.uniform(18, 34), hm, r, jitter=0.08, squash=0.45)
+    return B.build(shadows=False)
+
+
+def leafy_tree(B, x, y, s, rng, leaves, trunk):
+    """A full, round-topped leafy tree (oak / park tree): a trunk with two branches and a canopy of 9-13 lumpy leaf
+    clumps in mixed greens. s=1 is about 12 studs tall. leaves: a list of leaf materials (2-3 greens)."""
+    B.cone((x, y, 0), 0.75 * s, 0.5 * s, 6.5 * s, trunk, 7)
+    for side in (-1, 1):
+        B.box((x + side * 1.0 * s, y, 5.8 * s), (2.6 * s, 0.6 * s, 0.6 * s), trunk, yaw=rng.uniform(-30, 30))
+    n = rng.randint(9, 13)
+    for k in range(n):
+        a = 2 * math.pi * k / n + rng.uniform(-0.3, 0.3)
+        rr = rng.uniform(1.6, 3.4) * s
+        z = rng.uniform(7.0, 10.5) * s
+        B.blob((x + math.cos(a) * rr, y + math.sin(a) * rr, z), rng.uniform(2.0, 2.9) * s, rng.choice(leaves), rng, squash=0.85)
+    B.blob((x, y, 10.5 * s), 3.0 * s, rng.choice(leaves), rng, squash=0.85)
+
+
+def park_bench(B, x, y, yaw, wood, iron, length=6.0):
+    """A park bench (slatted wooden seat and back on black iron ends), facing +y at yaw 0. Seat top at z 1.6,
+    the height people sit at."""
+    c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+
+    def put(lx, ly, z, size, m):
+        B.box((x + lx * c - ly * s_, y + lx * s_ + ly * c, z), size, m, yaw=yaw)
+
+    for k in range(3):                                            # seat slats
+        put(0, 0.45 - k * 0.45, 1.5, (length, 0.38, 0.18), wood)
+    for k in range(3):                                            # back slats, leaning back a little
+        put(0, -0.75 - k * 0.04, 2.2 + k * 0.5, (length, 0.14, 0.36), wood)
+    for sx in (-1, 1):
+        ex = sx * (length / 2 - 0.35)
+        put(ex, 0.35, 0.75, (0.22, 0.22, 1.5), iron)              # front leg
+        put(ex, -0.7, 1.6, (0.22, 0.22, 3.2), iron)               # back leg up into the back rest
+        put(ex, -0.1, 2.25, (0.2, 1.2, 0.18), iron)               # arm rest
+        put(ex, -0.15, 1.38, (0.2, 1.3, 0.14), iron)              # seat bearer
+
+
+def tower_block(x, y, w=14.0, d=14.0, h=90.0, yaw=0.0, night=False, color="#a9b1bb", name="tower"):
+    """One tall concrete tower (an office block, a tall landmark looming over a park or a street). A grey slab
+    with pale columns at the corners, rows of dark windows on all four faces (lit at night), and a roof crown.
+    Stands on (x, y); yaw turns it."""
+    B = Batch(name)
+    wall = mat(name + "_wall", color, 0.8)
+    trim = mat(name + "_trim", "#d5dae0", 0.7)
+    win = emit_mat(name + "_win", "#ffe2a8", 1.4) if night else mat(name + "_win", "#4d5d72", 0.2, spec=0.7)
+    c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+
+    def put(lx, ly, z, size, m):
+        B.box((x + lx * c - ly * s_, y + lx * s_ + ly * c, z), size, m, yaw=yaw)
+
+    put(0, 0, h / 2, (w, d, h), wall)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            put(sx * (w / 2 - 0.4), sy * (d / 2 - 0.4), h / 2, (1.2, 1.2, h + 0.4), trim)      # corner columns
+    put(0, 0, h + 1.2, (w * 0.7, d * 0.7, 2.4), trim)                                          # roof crown
+    put(0, 0, h + 4.0, (0.4, 0.4, 6.0), trim)                                                  # mast
+    rows = int((h - 6) / 3.6)
+    for face, (fw, n_x, n_y) in enumerate(((w, 0, 1), (w, 0, -1), (d, 1, 0), (d, -1, 0))):
+        cols = max(2, int(fw / 2.6))
+        for r in range(rows):
+            z = 5.0 + r * 3.6
+            for k in range(cols):
+                u = -fw / 2 + 1.6 + (k + 0.5) * (fw - 3.2) / cols
+                if night and (hash((face, r, k, name)) % 10) < 6:
+                    continue
+                if n_y:
+                    put(u, n_y * (d / 2 + 0.06), z, (0.8, 0.12, 2.2), win)
+                else:
+                    put(n_x * (w / 2 + 0.06), u, z, (0.12, 0.8, 2.2), win)
+    return B.build()
 
 
 def plane(name, x0, y0, x1, y1, z, material):
@@ -435,8 +701,68 @@ def tex_mat(name, kind, tile=10.0, tint="#ffffff", tint_mix=0.0, bright=1.0, rou
     return m
 
 
+def plank_mat(name, c1="#9aa8c0", c2="#8292ad", width=1.0, length=8.0, axis="xy", angle=0.0, gap="#5d6478",
+              rough=0.7, grain=0.35):
+    """Wooden planks (procedural, no image): boards `width` studs wide and `length` long, two tones with a little
+    grain and dark gaps. axis = the plane they lie in, in world space ("xy" floor/ceiling, "xz" a wall facing y,
+    "yz" a wall facing x); angle turns the boards within that plane (45 = diagonal wall boards). Batch objects sit at
+    the origin, so object space is world space."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = rough
+    try:
+        b.inputs["Specular IOR Level"].default_value = 0.2
+    except KeyError:
+        pass
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    rx = {"xy": 0.0, "xz": -math.pi / 2, "yz": 0.0}[axis]
+    ry = {"xy": 0.0, "xz": 0.0, "yz": math.pi / 2}[axis]
+    mp.inputs["Rotation"].default_value = (rx, ry, 0.0)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    mp2 = nt.nodes.new("ShaderNodeMapping")                 # in-plane turn, after the plane is chosen
+    mp2.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(angle))
+    nt.links.new(mp.outputs["Vector"], mp2.inputs["Vector"])
+    br = nt.nodes.new("ShaderNodeTexBrick")
+    br.inputs["Color1"].default_value = hexcol(c1)
+    br.inputs["Color2"].default_value = hexcol(c2)
+    br.inputs["Mortar"].default_value = hexcol(gap)
+    br.inputs["Scale"].default_value = 1.0
+    br.inputs["Mortar Size"].default_value = 0.03
+    br.inputs["Brick Width"].default_value = length
+    br.inputs["Row Height"].default_value = width
+    br.offset = 0.37
+    br.squash = 1.0
+    nt.links.new(mp2.outputs["Vector"], br.inputs["Vector"])
+    gr = nt.nodes.new("ShaderNodeTexNoise")                 # grain: stretched noise along the boards
+    gr.inputs["Scale"].default_value = 3.0
+    gr.inputs["Detail"].default_value = 6.0
+    sc = nt.nodes.new("ShaderNodeMapping")
+    sc.inputs["Scale"].default_value = (0.15, 4.0, 1.0)
+    nt.links.new(mp2.outputs["Vector"], sc.inputs["Vector"])
+    nt.links.new(sc.outputs["Vector"], gr.inputs["Vector"])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "OVERLAY"
+    mix.inputs[0].default_value = grain
+    nt.links.new(br.outputs["Color"], mix.inputs[6])
+    nt.links.new(gr.outputs["Fac"], mix.inputs[7])
+    nt.links.new(mix.outputs[2], b.inputs["Base Color"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.25
+    nt.links.new(br.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
 def grass_mat(name="grass"):
-    return tex_mat(name, "grass", tile=9.0, tint="#7fd13b", tint_mix=0.5, bright=1.28, rough=0.95, normal=0.8)
+    # 2026-12-08: the old bright=1.28 ADDS 0.28 to every channel, which washed the lawn out to grey (in Standard and
+    # AgX alike). Keep bright near 1 and get the green from the tint. GRASS_TINT / GRASS_BRIGHT (env) try others.
+    tint = os.environ.get("GRASS_TINT", "#4caf1f")
+    bright = float(os.environ.get("GRASS_BRIGHT", "1.05"))
+    return tex_mat(name, "grass", tile=9.0, tint=tint, tint_mix=0.72, bright=bright, rough=0.95, normal=0.8)
 
 
 def concrete_mat(name="concrete", tint="#c9c5cf"):
@@ -553,8 +879,8 @@ def sky(scene, kind, lk):
     L(py, comb.inputs["Y"])
     dome = comb.outputs[0]
     if kind == "night":
-        col = ramp(z, [(0.0, "#0f2029"), (0.06, "#08141f"), (0.3, "#040c16"), (1.0, "#02060c")])
-        # big sparse grey 4-point stars + a few small dots
+        col = ramp(z, lk.get("night_sky") or [(0.0, "#0f2029"), (0.06, "#08141f"), (0.3, "#040c16"), (1.0, "#02060c")])
+        # (a look's "night_sky" gradient stops recolour it, e.g. twilight's deep blue) big sparse grey 4-point stars + a few small dots
         rot = nt.nodes.new("ShaderNodeVectorRotate")
         rot.rotation_type = "Z_AXIS"
         rot.inputs["Angle"].default_value = math_rad(17)
@@ -1258,6 +1584,11 @@ def prop(p, fps=24):
             r.rotation_euler = (0, 0, math.radians(p.get("yaw", 0)))
             sc = p.get("scale", 1.0)
             r.scale = (sc, sc, sc)
+            if p.get("text") and p["prop"] in getattr(proplib, "LABELS", {}):
+                import sets_school
+                lx, ly, lz, lsz, lcol = proplib.LABELS[p["prop"]]
+                t_ = sets_school.text(str(p["text"]), (lx, ly, lz), lsz, p.get("text_color") or lcol, extrude=0.03)
+                t_.parent = r
         elif p.get("kind") == "bus":
             import sets_school
             r = sets_school.school_bus((x, y, z), p.get("yaw", 0))
@@ -1415,6 +1746,33 @@ def build_effects(data):
                 for j, sc in enumerate(seq):
                     ob.scale = (sz * sc, sz * sc, sz * sc)
                     ob.keyframe_insert("scale", frame=fs + j)
+        elif kind == "confetti":                       # paper bits burst up, flutter and fall
+            n = e.get("n", 24)
+            dur = max(6, int(round(e.get("dur", 1.1) * fps)))
+            cols = ("#ef4444", "#facc15", "#22c55e", "#3b82f6", "#ec4899", "#f97316")
+            cm = [emit_mat("conf%d" % i, c, 2.2) for i, c in enumerate(cols)]
+            for i in range(n):
+                bpy.ops.mesh.primitive_cube_add(size=1)
+                ob = bpy.context.object
+                ob.data.materials.append(cm[i % len(cm)])
+                ob.visible_shadow = False
+                a = rng.uniform(0, 2 * math.pi)
+                sp = rng.uniform(1.2, 3.4)
+                v = Vector((math.cos(a) * sp, math.sin(a) * sp, rng.uniform(2.5, 6.0)))
+                p0 = Vector(e["pos"])
+                spin = rng.uniform(-9, 9)
+                s0 = rng.uniform(0.45, 0.8)
+                _key_life(ob, f0, f0 + dur)
+                for f in range(f0, f0 + dur + 1):
+                    u = (f - f0) / fps
+                    ob.location = p0 + v * u * (1.0 - 0.35 * min(1.0, u)) + Vector((0, 0, -4.0 * u * u))
+                    ob.location.z = max(0.1, ob.location.z)
+                    ob.rotation_euler = (spin * u, spin * 0.7 * u, spin * 0.4 * u)
+                    fade = 1.0 if (f - f0) < dur * 0.7 else max(0.0, 1 - ((f - f0) - dur * 0.7) / (dur * 0.3))
+                    ob.scale = (s0 * fade, s0 * 0.6 * fade, 0.03)
+                    ob.keyframe_insert("location", frame=f)
+                    ob.keyframe_insert("rotation_euler", frame=f)
+                    ob.keyframe_insert("scale", frame=f)
         elif kind == "impact":
             nlines = e.get("n", 7)
             rad = e.get("radius", 1.6)
@@ -1454,6 +1812,402 @@ def build_effects(data):
                     sc = rad * (1.0 + 0.45 * j / max(1, frames - 1))
                     ob.scale = (sc, sc, sc)
                     ob.keyframe_insert("scale", frame=f0 + j)
+        elif kind in POWER_FX:
+            POWER_FX[kind](e, f0, fps, rng)
+
+
+# ------------------------------------------------------------------ power / magic effects
+# All take a "color" (any hex), a "pos" [x, y, z] and a start time, so any story can use them: a superpower, a
+# spell, a ghost leaving a body, a portal, a shield, a short circuit. Brightness follows the look (bloom makes them
+# glow). Optional "light": watts of a coloured point light that lights the people and ground around the effect.
+
+
+def _ground_z(x, y, z=0.0):
+    """Height of the floor under (x, y) (sets have raised paths, stages, grass), so ground effects sit on it."""
+    sc = bpy.context.scene
+    dg = bpy.context.evaluated_depsgraph_get()
+    ok, loc, _n, _i, _ob, _m = sc.ray_cast(dg, (x, y, z + 3.0), (0, 0, -1), distance=6.0)
+    return loc[2] if ok else z
+
+
+def _fx_mat(name, color, strength):
+    """Own emission material whose strength can be keyed (fades)."""
+    m = emit_mat(name, color, strength)
+    em = next(n for n in m.node_tree.nodes if n.type == "EMISSION")
+    return m, em.inputs["Strength"]
+
+
+def _key_strength(sock, frames_vals):
+    for f, v in frames_vals:
+        sock.default_value = v
+        sock.keyframe_insert("default_value", frame=f)
+
+
+def _fx_light(e, pos, f0, f1, flicker=False, rng=None):
+    watts = e.get("light", 0)
+    if not watts:
+        return
+    ld = bpy.data.lights.new("fx_light", "POINT")
+    ld.color = hexcol(e.get("color", "#ffffff"))[:3]
+    ld.shadow_soft_size = 1.0
+    ob = _link(bpy.data.objects.new("fx_light", ld))
+    ob.location = Vector(pos) + Vector((0, 0, e.get("light_z", 1.0)))
+    fade = max(1, (f1 - f0) // 4)
+    keys = [(f0 - 1, 0.0), (f0 + 2, watts), (f1 - fade, watts), (f1 + 1, 0.0)]
+    if flicker:
+        keys = [(f0 - 1, 0.0)] + [(f, watts * rng.uniform(0.35, 1.0)) for f in range(f0, f1 + 1, 2)] + [(f1 + 1, 0.0)]
+    for f, v in keys:
+        ld.energy = v
+        ld.keyframe_insert("energy", frame=f)
+
+
+def fx_streaks(e, f0, fps, rng):
+    """Light rain: thin glowing bars fall from the sky around pos (a power raining down, magic, meteors).
+    t, pos, color, n=30, area=6 (radius, studs), height=16, dur=1.5 (s), length=2.4, width=0.12, speed=28 (studs/s)."""
+    n, area, h = e.get("n", 30), e.get("area", 6.0), e.get("height", 16.0)
+    dur = max(2, int(round(e.get("dur", 1.5) * fps)))
+    ln, w, sp = e.get("length", 2.4), e.get("width", 0.16), e.get("speed", 28.0)
+    m = emit_mat("streak", e.get("color", "#ff8fd0"), e.get("strength", 4.0))
+    pos = Vector(e["pos"])
+    fall = max(2, int(round((h / sp) * fps)))
+    for i in range(n):
+        fs = f0 + int(rng.uniform(0, max(1, dur - fall)))
+        a, r = rng.uniform(0, 2 * math.pi), area * math.sqrt(rng.random())
+        x, y = pos.x + math.cos(a) * r, pos.y + math.sin(a) * r
+        bpy.ops.mesh.primitive_cube_add(size=1)
+        ob = bpy.context.object
+        ob.data.materials.append(m)
+        ob.visible_shadow = False
+        ob.scale = (w, w, ln)
+        _key_life(ob, fs, fs + fall)
+        for f in range(fs, fs + fall + 1):                  # every frame: a straight, even fall
+            u = (f - fs) / fall
+            ob.location = (x, y, pos.z + h * (1 - u) + ln / 2)
+            ob.keyframe_insert("location", frame=f)
+        # a short ground glint where it lands
+        bpy.ops.mesh.primitive_circle_add(vertices=12, radius=1, fill_type="NGON")
+        g = bpy.context.object
+        g.data.materials.append(m)
+        g.visible_shadow = False
+        g.location = (x, y, _ground_z(x, y, pos.z) + 0.04)
+        _key_life(g, fs + fall, fs + fall + 3)
+        for j, sc in enumerate((0.5, 0.35, 0.2, 0.08)):
+            g.scale = (sc, sc, 1)
+            g.keyframe_insert("scale", frame=fs + fall + j)
+    _fx_light(e, pos + Vector((0, 0, 2)), f0, f0 + dur)
+
+
+def fx_ring(e, f0, fps, rng):
+    """Swirl ring on the ground: spiral arms that spin and spread out, then fade (a landing, a summoning, a portal).
+    t, pos, color, radius=3, dur=0.9, arms=3, turns=0.6, width=0.18, spin=1.5 (turns over dur), light=0."""
+    rad, arms, turns, wid = e.get("radius", 3.0), e.get("arms", 3), e.get("turns", 0.6), e.get("width", 0.3)
+    dur = max(4, int(round(e.get("dur", 0.9) * fps)))
+    m, sock = _fx_mat("ring", e.get("color", "#ff8fd0"), e.get("strength", 5.0))
+    vs, fs_ = [], []
+    seg = 24
+    for k in range(arms):
+        base = len(vs)
+        for j in range(seg + 1):
+            u = j / seg
+            th = 2 * math.pi * (k / arms + turns * u)
+            rr = 0.25 + 0.75 * u
+            ww = wid * math.sin(math.pi * min(1.0, u * 1.15)) + 0.01
+            for d in (-ww / 2, ww / 2):
+                vs.append((math.cos(th) * (rr + d), math.sin(th) * (rr + d), 0.0))
+        for j in range(seg):
+            a0 = base + 2 * j
+            fs_.append((a0, a0 + 1, a0 + 3, a0 + 2))
+    base = len(vs)                                  # the thin outer circle
+    for j in range(64 + 1):
+        th = 2 * math.pi * j / 64
+        for rr in (0.97, 1.0):
+            vs.append((math.cos(th) * rr, math.sin(th) * rr, 0.0))
+    for j in range(64):
+        a0 = base + 2 * j
+        fs_.append((a0, a0 + 1, a0 + 3, a0 + 2))
+    me = bpy.data.meshes.new("ring")
+    me.from_pydata(vs, [], fs_)
+    me.materials.append(m)
+    ob = _link(bpy.data.objects.new("ring", me))
+    ob.visible_shadow = False
+    pos = Vector(e["pos"])
+    ob.location = (pos.x, pos.y, _ground_z(pos.x, pos.y, pos.z) + 0.05)
+    _key_life(ob, f0, f0 + dur)
+    spin = e.get("spin", 1.5) * 2 * math.pi
+    for f in range(f0, f0 + dur + 1):
+        u = (f - f0) / dur
+        sc = rad * (0.2 + 0.8 * _ease_out(min(1.0, u / 0.6)) + 0.15 * max(0.0, u - 0.6))
+        ob.scale = (sc, sc, 1)
+        ob.rotation_euler = (0, 0, spin * _ease_out(u))
+        ob.keyframe_insert("scale", frame=f)
+        ob.keyframe_insert("rotation_euler", frame=f)
+    st = e.get("strength", 5.0)
+    _key_strength(sock, [(f0, st), (f0 + int(dur * 0.55), st), (f0 + dur, 0.0)])
+    _fx_light(e, pos, f0, f0 + dur)
+
+
+def _bolt(name, a, b, rng, jag, depth, mat_):
+    """A jagged glowing line from a to b (a lightning bolt), as a curve with a round bevel."""
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = depth
+    cu.bevel_resolution = 1
+    pts = [a]
+    n = 10
+    d = (b - a)
+    side = d.orthogonal().normalized()
+    up = d.cross(side).normalized()
+    for k in range(1, n):
+        u = k / n
+        zig = 1 if k % 2 else -1                     # alternate sides: sharp zigzag, not a smooth worm
+        off = (side * zig * rng.uniform(0.4, 1) + up * rng.uniform(-0.6, 0.6)) * jag * d.length * min(1.0, 2.5 * math.sin(math.pi * u))
+        pts.append(a + d * u + off)
+    pts.append(b)
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(pts) - 1)
+    for p, q in zip(sp.points, pts):
+        p.co = (q.x, q.y, q.z, 1)
+    cu.materials.append(mat_)
+    ob = _link(bpy.data.objects.new(name, cu))
+    ob.visible_shadow = False
+    return ob
+
+
+def fx_arcs(e, f0, fps, rng):
+    """Electric arcs crackling around pos: new jagged bolts every 2 frames (a power surging, a short circuit, a
+    villain's aura). t, pos, color, radius=3, n=4 (bolts at once), dur=1.2, jag=0.16, thick=0.03, light=0.
+    "ground": true makes bolts jump from the body to the floor."""
+    rad, n = e.get("radius", 3.0), e.get("n", 4)
+    dur = max(2, int(round(e.get("dur", 1.2) * fps)))
+    m = emit_mat("arc", e.get("color", "#b46bff"), e.get("strength", 7.0))
+    core = emit_mat("arc_core", e.get("core", "#f4e8ff"), 2.5)
+    pos = Vector(e["pos"])
+    step = e.get("every", 2)
+    for f in range(f0, f0 + dur, step):
+        for i in range(n):
+            a = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.5, 1))).normalized()
+            b = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.6, 1))).normalized()
+            p0 = pos + a * rad * rng.uniform(0.15, 0.45)
+            p1 = pos + b * rad * rng.uniform(0.8, 1.1)
+            if e.get("ground") and i == 0:
+                p1 = Vector((p0.x + rng.uniform(-rad, rad), p0.y + rng.uniform(-rad, rad), pos.z - e.get("ground_drop", 0.0)))
+            for mt, th in ((m, e.get("thick", 0.03) * 2.2), (core, e.get("thick", 0.03) * 0.7)):
+                ob = _bolt("arc", p0, p1, random.Random(f * 97 + i), e.get("jag", 0.16), th, mt)
+                _key_life(ob, f, f + step - 1)
+    _fx_light(e, pos, f0, f0 + dur, flicker=True, rng=rng)
+
+
+def fx_bubble(e, f0, fps, rng):
+    """A glowing see-through bubble that swells around pos, pulses, then pops (a shield, a power charging, a
+    force field). t, pos, color, radius=2.5, grow=0.35 (s), dur=1.5 (s, total), pulse=0.05, pop=true, light=0."""
+    rad = e.get("radius", 2.5)
+    dur = max(4, int(round(e.get("dur", 1.5) * fps)))
+    grow = max(2, int(round(e.get("grow", 0.35) * fps)))
+    col = hexcol(e.get("color", "#b46bff"))
+    m = bpy.data.materials.new("bubble")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.35
+    rim = nt.nodes.new("ShaderNodeMath")
+    rim.operation = "MULTIPLY_ADD"
+    rim.inputs[1].default_value = 1.0
+    rim.inputs[2].default_value = 0.03               # a faint film over the middle, a bright edge
+    nt.links.new(lw.outputs["Facing"], rim.inputs[0])
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = col
+    st = e.get("strength", 3.0)
+    em.inputs["Strength"].default_value = st
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(rim.outputs[0], mix.inputs[0])
+    nt.links.new(tr.outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    try:
+        m.surface_render_method = "BLENDED"
+        m.use_transparency_overlap = False
+    except Exception:
+        pass
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1)
+    ob = bpy.context.object
+    bpy.ops.object.shade_smooth()
+    ob.data.materials.append(m)
+    ob.visible_shadow = False
+    pos = Vector(e["pos"])
+    ob.location = pos
+    pop = e.get("pop", True)
+    end = f0 + dur
+    _key_life(ob, f0, end)
+    pulse = e.get("pulse", 0.05)
+    for f in range(f0, end + 1):
+        j = f - f0
+        if j < grow:
+            u = j / grow
+            sc = rad * (1 + 0.12 * math.sin(math.pi * u)) * _ease_out(u)        # overshoot a little
+        elif pop and f > end - 3:
+            sc = rad * (1.0 + 0.12 * (f - (end - 3)))
+        else:
+            sc = rad * (1 + pulse * math.sin(2 * math.pi * 3.0 * j / fps))
+        ob.scale = (sc, sc, sc)
+        ob.keyframe_insert("scale", frame=f)
+    sock = em.inputs["Strength"]
+    _key_strength(sock, [(f0, st * 1.6), (f0 + grow, st), (end - 3, st), (end, 0.0 if pop else st * 0.5)])
+    _fx_light(e, pos, f0, end)
+    if pop and e.get("sparks", True):
+        fx_sparks(dict(e, n=e.get("pop_sparks", 16), speed=rad * 3.0, pos=tuple(pos)), end - 2, fps, rng)
+
+
+def fx_flicker(e, f0, fps, rng):
+    """Every light the set built stutters (power surges, a ghost, a villain nearby): for dur seconds each light
+    drops to 5-40% on random frames, then comes back. t, dur=1.0 (s), rate=0.5 (share of frames that dip). No pos."""
+    dur = max(2, int(round(e.get("dur", 1.0) * fps)))
+    rate = e.get("rate", 0.5)
+    for ob in list(bpy.data.objects):
+        if ob.type != "LIGHT" or ob.name.startswith("fx_"):
+            continue
+        ld = ob.data
+        base = ld.energy
+        ld.keyframe_insert("energy", frame=f0 - 1)
+        for f in range(f0, f0 + dur, 2):
+            ld.energy = base * (rng.uniform(0.05, 0.4) if rng.random() < rate else 1.0)
+            ld.keyframe_insert("energy", frame=f)
+        ld.energy = base
+        ld.keyframe_insert("energy", frame=f0 + dur)
+        if ld.animation_data and ld.animation_data.action:
+            for fc in getattr(ld.animation_data.action, "fcurves", []):
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "CONSTANT"
+
+
+def fx_portal(e, f0, fps, rng):
+    """A swirling portal hole stands open in the air (a villain's power, a summoning, a way to another place).
+    t, pos (its centre), color, yaw (deg; 0 = faces +y), radius=2.2, open=0.3 (s), dur=1.6 (s), arms=5, light=0;
+    beam_to=[x,y,z] (+ beam_at s after t, beam_dur) shoots a beam from it into someone."""
+    rad = e.get("radius", 2.2)
+    dur = max(6, int(round(e.get("dur", 1.6) * fps)))
+    opn = max(2, int(round(e.get("open", 0.3) * fps)))
+    end = f0 + dur
+    pos = Vector(e["pos"])
+    root = _link(bpy.data.objects.new("portal", None))
+    root.location = pos
+    root.rotation_euler = (math.radians(90), 0, math.radians(e.get("yaw", 0.0)))
+    core_m = mat("portal_core", e.get("core", "#0b0614"), 0.9)
+    bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1.0, fill_type="NGON")
+    core = bpy.context.object
+    core.data.materials.append(core_m)
+    core.parent = root
+    rim_m, rim_s = _fx_mat("portal_rim", e.get("color", "#b46bff"), e.get("strength", 6.0))
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.0, minor_radius=0.07, major_segments=48, minor_segments=8)
+    rim = bpy.context.object
+    rim.data.materials.append(rim_m)
+    rim.parent = root
+    swirl = []
+    sw_m, sw_s = _fx_mat("portal_swirl", e.get("color", "#b46bff"), e.get("strength", 6.0) * 0.6)
+    for k in range(e.get("arms", 5)):                       # glowing spiral arms on the face
+        cu = bpy.data.curves.new("portal_arm", "CURVE")
+        cu.dimensions = "3D"
+        cu.bevel_depth = 0.035
+        sp = cu.splines.new("POLY")
+        pts = 14
+        sp.points.add(pts - 1)
+        a0 = 2 * math.pi * k / e.get("arms", 5)
+        for j in range(pts):
+            u = j / (pts - 1)
+            a = a0 + u * 2.4
+            r = 0.25 + 0.72 * u
+            sp.points[j].co = (r * math.cos(a), r * math.sin(a), 0.02, 1)
+        ob = _link(bpy.data.objects.new("portal_arm", cu))
+        ob.data.materials.append(sw_m)
+        ob.parent = root
+        swirl.append(ob)
+    for ob in [core, rim] + swirl:
+        ob.visible_shadow = False
+        _key_life(ob, f0, end)
+    for f in range(f0, end + 1):
+        j = f - f0
+        if j < opn:
+            sc = rad * _ease_out(j / opn) * (1 + 0.1 * math.sin(math.pi * j / opn))
+        elif f > end - 4:
+            sc = rad * max(0.02, (end - f) / 4)
+        else:
+            sc = rad * (1 + 0.03 * math.sin(2 * math.pi * 2.0 * j / fps))
+        root.scale = (sc, sc, sc)
+        root.keyframe_insert("scale", frame=f)
+        for i, ob in enumerate(swirl):                      # the arms spin
+            ob.rotation_euler = (0, 0, -j * 0.35)
+            ob.keyframe_insert("rotation_euler", frame=f)
+    _fx_light(e, pos, f0, end)
+    if e.get("beam_to"):
+        b0 = f0 + int(round(e.get("beam_at", 0.4) * fps))
+        fx_beam(dict(color=e.get("color", "#b46bff"), pos=tuple(pos), to=e["beam_to"], dur=e.get("beam_dur", 0.8),
+                     width=e.get("beam_width", 0.45), light=e.get("beam_light", 0)), b0, fps, rng)
+
+
+def fx_beam(e, f0, fps, rng):
+    """A thick glowing beam from pos to `to` (a power being fired into someone, a laser, a tractor beam): it shoots
+    out over 3 frames, wobbles, then thins away. t, pos, to=[x,y,z], color, width=0.45, dur=0.8 (s), light=0."""
+    a, b = Vector(e["pos"]), Vector(e["to"])
+    d = b - a
+    ln = d.length
+    dur = max(4, int(round(e.get("dur", 0.8) * fps)))
+    w = e.get("width", 0.45)
+    m_out, s_out = _fx_mat("beam", e.get("color", "#b46bff"), e.get("strength", 5.0))
+    m_in, s_in = _fx_mat("beam_core", e.get("core", "#f4e8ff"), 3.0)
+    obs = []
+    for (mm, ww) in ((m_out, w), (m_in, w * 0.4)):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=1.0, depth=1.0)
+        ob = bpy.context.object
+        ob.data.materials.append(mm)
+        ob.visible_shadow = False
+        ob.rotation_mode = "QUATERNION"
+        ob.rotation_quaternion = d.to_track_quat("Z", "Y")
+        _key_life(ob, f0, f0 + dur)
+        for f in range(f0, f0 + dur + 1):
+            j = f - f0
+            grow = min(1.0, (j + 1) / 3)
+            thin = 1.0 if j < dur - 4 else max(0.05, (f0 + dur - f) / 4)
+            wob = 1 + 0.15 * math.sin(j * 1.9)
+            ob.scale = (ww * thin * wob, ww * thin * wob, ln * grow)
+            ob.location = a + d * (grow / 2)
+            ob.keyframe_insert("scale", frame=f)
+            ob.keyframe_insert("location", frame=f)
+        obs.append(ob)
+    _fx_light(dict(e, light=e.get("light", 0)), b, f0, f0 + dur)
+
+
+def fx_sparks(e, f0, fps, rng):
+    """Glowing sparks burst out of pos, fall and fade (a hit, a short circuit, a power's leftover).
+    t, pos, color, n=24, speed=7 (studs/s), dur=0.8, size=0.16, up=0.6 (how much they go up), gravity=14."""
+    n = e.get("n", 24)
+    dur = max(3, int(round(e.get("dur", 0.8) * fps)))
+    m = emit_mat("spark", e.get("color", "#ffd27a"), e.get("strength", 6.0))
+    pos = Vector(e["pos"])
+    sp, size, up, gr = e.get("speed", 7.0), e.get("size", 0.16), e.get("up", 0.6), e.get("gravity", 14.0)
+    for i in range(n):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1)
+        ob = bpy.context.object
+        ob.data.materials.append(m)
+        ob.visible_shadow = False
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.2, 1) * up + up * 0.5)).normalized()
+        v = d * sp * rng.uniform(0.5, 1.2)
+        life = int(dur * rng.uniform(0.6, 1.0))
+        _key_life(ob, f0, f0 + life)
+        for f in range(f0, f0 + life + 1):
+            u = (f - f0) / fps
+            p = pos + v * u + Vector((0, 0, -0.5 * gr * u * u))
+            p.z = max(pos.z - 50, p.z)
+            ob.location = p
+            sc = size * (1 - (f - f0) / (life + 1)) ** 0.7
+            ob.scale = (sc, sc, sc)
+            ob.keyframe_insert("location", frame=f)
+            ob.keyframe_insert("scale", frame=f)
+
+
+POWER_FX = dict(streaks=fx_streaks, ring=fx_ring, arcs=fx_arcs, bubble=fx_bubble, sparks=fx_sparks, portal=fx_portal, beam=fx_beam,
+                flicker=fx_flicker)
 
 
 def update_effects(frame, data, fr):

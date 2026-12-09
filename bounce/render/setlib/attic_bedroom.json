@@ -1,0 +1,9 @@
+{
+  "use": "attic bedroom, kid's bedroom at night, sloped ceiling, window over a city, hero poster, sleepless night",
+  "look": "room_night",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-6, -6, 8, 6],
+  "lanes": [],
+  "spots": [[-6.5, 3.5, -90], [2, 0, 0], [-8, -3.5, -90], [8.4, -1.6, 90]]
+}

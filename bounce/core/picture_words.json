@@ -1,5 +1,5 @@
 {
- "_doc": "Words a line can name that MUST be visibly staged in that beat (user rule 2026-11-19: the picture shows what the narrator says). Each entry: words (forms that trigger it), need (ANY one of these satisfies it; 'a+b' = both). Evidence: set:<set>, prop:<name> (a plan prop with that name), model:<name> (a prop with a real model, not a box), held:<item> (do hold/selfie/photo), verb:<verb>, creature:<style> (turkeys entry), bus, crowd (followers block or 6+ extras). Add words as new stories need them. A beat may waive one with \"not_shown\": {\"word\": \"why\"}; check prints every waiver for the user.",
+ "_doc": "Words a line can name that MUST be visibly staged in that beat (user rule 2026-11-19: the picture shows what the narrator says). Each entry: words (forms that trigger it), need (ANY one of these satisfies it; 'a+b' = both). Evidence: set:<set>, prop:<name> (a plan prop with that name), model:<name> (a prop with a real model, not a box), held:<item> (do hold/selfie/photo), verb:<verb>, creature:<style> (turkeys entry), fx:<kind> (a beat fx entry, fx:* = any), bus, crowd (followers block or 6+ extras). Add words as new stories need them. A beat may waive one with \"not_shown\": {\"word\": \"why\"}; check prints every waiver for the user.",
  "entries": [
   {
    "words": [
@@ -203,7 +203,8 @@
     "set:bedroom",
     "set:maze_deadend",
     "set:maze_exit",
-    "prop:door_leaf"
+    "prop:door_leaf",
+    "set:home_dark"
    ]
   },
   {
@@ -359,7 +360,9 @@
     "yard"
    ],
    "need": [
-    "set:driveway"
+    "set:driveway",
+    "set:rail_yard",
+    "set:party_yard"
    ]
   },
   {
@@ -400,7 +403,8 @@
    ],
    "need": [
     "set:park",
-    "set:playground"
+    "set:playground",
+    "set:city_park"
    ]
   },
   {
@@ -423,7 +427,10 @@
    "need": [
     "set:driveway",
     "set:bedroom",
-    "set:dining_room"
+    "set:dining_room",
+    "set:attic_bedroom",
+    "set:dream_bedroom",
+    "set:party_yard"
    ]
   },
   {
@@ -433,7 +440,8 @@
    "need": [
     "set:park",
     "set:school_front",
-    "prop:bench"
+    "prop:bench",
+    "set:city_park"
    ]
   },
   {
@@ -809,7 +817,8 @@
    ],
    "need": [
     "set:doctor_office",
-    "verb:scoop"
+    "verb:scoop",
+    "set:hospital_room"
    ]
   },
   {
@@ -947,7 +956,9 @@
     "set:maze_deadend",
     "set:maze_exit",
     "set:maze_aerial",
-    "prop:maze_slab"
+    "prop:maze_slab",
+    "set:attic_bedroom",
+    "set:hospital_room"
    ]
   },
   {
@@ -1072,6 +1083,146 @@
    ],
    "need": [
     "verb:pet"
+   ]
+  },
+  {
+   "words": [
+    "glove"
+   ],
+   "need": [
+    "prop:glove",
+    "held:glove"
+   ]
+  },
+  {
+   "words": [
+    "pie"
+   ],
+   "need": [
+    "prop:pie",
+    "prop:pie_half",
+    "held:pie"
+   ]
+  },
+  {
+   "words": [
+    "snapped",
+    "snap"
+   ],
+   "need": [
+    "verb:snap"
+   ]
+  },
+  {
+   "words": [
+    "poof"
+   ],
+   "need": [
+    "verb:poof",
+    "verb:unpoof"
+   ]
+  },
+  {
+   "words": [
+    "confetti"
+   ],
+   "need": [
+    "verb:poof",
+    "verb:unpoof"
+   ]
+  },
+  {
+   "words": [
+    "lightning",
+    "electric",
+    "electricity",
+    "zap",
+    "zapped",
+    "shock-wave"
+   ],
+   "need": [
+    "fx:arcs"
+   ]
+  },
+  {
+   "words": [
+    "spark",
+    "sparks",
+    "sparked"
+   ],
+   "need": [
+    "fx:sparks",
+    "fx:arcs",
+    "fx:sparkle"
+   ]
+  },
+  {
+   "words": [
+    "shield",
+    "bubble",
+    "forcefield"
+   ],
+   "need": [
+    "fx:bubble"
+   ]
+  },
+  {
+   "words": [
+    "portal",
+    "summon",
+    "summoned"
+   ],
+   "need": [
+    "fx:ring"
+   ]
+  },
+  {
+   "words": [
+    "glow",
+    "glowed",
+    "glowing"
+   ],
+   "need": [
+    "fx:*",
+    "verb:glow"
+   ]
+  },
+  {
+   "words": [
+    "tracks",
+    "track",
+    "railroad",
+    "railway",
+    "railyard",
+    "rails"
+   ],
+   "need": [
+    "set:rail_yard"
+   ]
+  },
+  {
+   "words": [
+    "train",
+    "trains",
+    "freight"
+   ],
+   "need": [
+    "set:rail_yard",
+    "prop:train"
+   ]
+  },
+  {
+   "words": [
+    "tower",
+    "towers",
+    "skyscraper",
+    "skyscrapers",
+    "skyline"
+   ],
+   "need": [
+    "set:city_park",
+    "set:rail_yard",
+    "prop:tower"
    ]
   }
  ]

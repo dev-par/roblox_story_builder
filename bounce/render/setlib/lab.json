@@ -1,0 +1,9 @@
+{
+  "use": "secret laboratory, lab experiment, kid strapped in a chair with wires, scientists in white coats, testing powers",
+  "look": "room_night",
+  "surface": "tile",
+  "ambience": null,
+  "stage": [-10, -8, 10, 6],
+  "lanes": [],
+  "spots": [[-3, -5.5, 20], [3, -5.5, -20], [0, 3, 180]]
+}

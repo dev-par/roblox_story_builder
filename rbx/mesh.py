@@ -1,4 +1,4 @@
-"""Roblox .mesh parser (versions 1.x - 5.x). Pure Python, no dependencies.
+"""Roblox .mesh parser (versions 1.x - 7.x). Pure Python; v6/v7 Draco-compressed meshes need DracoPy.
 
 parse_mesh(bytes) -> dict(version, verts[(x,y,z)], normals, uvs[(u,v)], colors, faces[(a,b,c)])
 UVs are returned exactly as stored (v=0 at the TOP of the image).
@@ -44,6 +44,59 @@ def _read_verts(data, off, n, size):
     return verts, normals, uvs, colors
 
 
+def _parse_chunked(data, off, version):
+    """Versions 6.x / 7.x: named chunks (COREMESH, LODS, SKINNING, FACS, ...). COREMESH v1 is plain vertices and
+    faces like v4; v2 is Draco-compressed (needs the DracoPy package: pip install DracoPy)."""
+    chunks = {}
+    while off + 16 <= len(data):
+        name = data[off:off + 8].rstrip(b"\0").decode("ascii", "replace")
+        cver, size = struct.unpack_from("<II", data, off + 8)
+        chunks[name] = (cver, data[off + 16:off + 16 + size])
+        off += 16 + size
+    if "COREMESH" not in chunks:
+        raise MeshError("mesh %s has no COREMESH chunk" % version)
+    cver, body = chunks["COREMESH"]
+    if cver == 1:
+        nv = struct.unpack_from("<I", body, 0)[0]
+        verts, normals, uvs, colors = _read_verts(body, 4, nv, 40)
+        p = 4 + nv * 40
+        nf = struct.unpack_from("<I", body, p)[0]
+        faces = [struct.unpack_from("<3I", body, p + 4 + i * 12) for i in range(nf)]
+    elif cver == 2:
+        try:
+            import DracoPy
+        except ImportError:
+            raise MeshError("mesh %s is Draco-compressed; install the decoder: pip install DracoPy" % version)
+        m = DracoPy.decode(body[4:])            # body = uint32 size + Draco bitstream
+        verts = [tuple(map(float, v)) for v in m.points]
+        faces = [tuple(map(int, f)) for f in m.faces]
+        uvs = [tuple(map(float, t)) for t in m.tex_coord] if m.tex_coord is not None else [(0.0, 0.0)] * len(verts)
+        if m.normals is not None:
+            normals = [tuple(map(float, n)) for n in m.normals]
+        else:                                     # no normals stored: smooth ones from the triangles
+            import numpy as np
+            P, Fi = np.asarray(m.points, dtype=np.float64), np.asarray(m.faces, dtype=np.int64)
+            fn = np.cross(P[Fi[:, 1]] - P[Fi[:, 0]], P[Fi[:, 2]] - P[Fi[:, 0]])
+            N = np.zeros_like(P)
+            for k in range(3):
+                np.add.at(N, Fi[:, k], fn)
+            N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+            normals = [tuple(map(float, n)) for n in N]
+        colors = None
+    else:
+        raise MeshError("unsupported COREMESH chunk version %d in mesh %s" % (cver, version))
+    if "LODS" in chunks:                          # keep only the highest-quality level of detail
+        lv, lb = chunks["LODS"]
+        try:
+            _lt, _hq, n = struct.unpack_from("<HBI", lb, 0)
+            lod = struct.unpack_from("<%dI" % n, lb, 7)
+            if n >= 2 and lod[1] > lod[0]:
+                faces = faces[lod[0]:lod[1]]
+        except struct.error:
+            pass
+    return dict(version=version, verts=verts, normals=normals, uvs=uvs, colors=colors, faces=faces)
+
+
 def parse_mesh(data):
     if not data.startswith(b"version "):
         raise MeshError("not a Roblox mesh: %r" % data[:16])
@@ -61,6 +114,8 @@ def parse_mesh(data):
         hsize, lodtype, nv, nf, nlods, nbones, bnsize, nsub, nhq, _ = struct.unpack_from(
             "<HHIIHHIHBB", data, off)
         vsize, fsize = 40, 12
+    elif major in "67":
+        return _parse_chunked(data, off, version)
     else:
         raise MeshError("unsupported mesh version %s" % version)
     p = off + hsize

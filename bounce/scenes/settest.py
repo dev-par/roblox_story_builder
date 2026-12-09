@@ -1,5 +1,7 @@
-"""Set check: SET=<name> python bounce/run.py bounce/scenes/settest.py --fps 24 ... -> 6 stills (one per frame)."""
-import os, sys
+"""Set check: SET=<name> python bounce/run.py bounce/scenes/settest.py --fps 24 ... -> 6 angles, 4 frames each.
+AT=x,y,yaw moves the test pair (WHO=<avatar> picks the first one), CROWD=0 drops the walkers, ANGLES picks angles.
+Render the 3rd frame of each (--frames 3-3, 7-7, ... 23-23): a one-frame cut between angles comes out motion-blurred."""
+import math, os, sys
 B = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(B, "core"), os.path.join(B, "moves"), os.path.join(B, "camera")]
 import anim, shots as C, crowd  # noqa
@@ -9,15 +11,18 @@ def build():
     S = anim.Scene("settest_" + name, duration=6 / 24, set_name=name)
     if os.environ.get("LOOK"):                 # LOOK=dusk|night|day: test a set under another look
         S.look = os.environ["LOOK"]
-    leo = S.actor("leo", avatar="red", x=0.0, y=0.0, yaw=0)
-    mia = S.actor("mia", avatar="mia", x=2.5, y=0.5, yaw=-30)
-    crowd.walkers(S, 0.0, 1.0, n=5, seed=3)
-    crowd.groups(S, 0.0, 1.0, n=3, seed=4)
+    ax, ay, ayaw = (float(v) for v in os.environ.get("AT", "0,0,0").split(","))   # AT=x,y,yaw: where the pair stands
+    hd = math.radians(ayaw)
+    leo = S.actor("leo", avatar=os.environ.get("WHO", "red"), x=ax, y=ay, yaw=ayaw)
+    mia = S.actor("mia", avatar="mia", x=ax + 2.5 * math.cos(hd), y=ay + 2.5 * math.sin(hd), yaw=ayaw - 30)
+    if os.environ.get("CROWD", "1") != "0":    # CROWD=0: no walkers (small rooms)
+        crowd.walkers(S, 0.0, 1.5, n=5, seed=3)
+        crowd.groups(S, 0.0, 1.5, n=3, seed=4)
     angles = (("wide", "chest", 0), ("medium", "chest", 30), ("medium", "chest", 180),
               ("wide", "high", 60), ("close", "chest", -40), ("wide", "ground", 120))
     if os.environ.get("ANGLES"):               # ANGLES="wide,high,0;medium,chest,90" to test other angles
         angles = [(a.split(",")[0], a.split(",")[1], float(a.split(",")[2])) for a in os.environ["ANGLES"].split(";")]
-    S.duration = len(angles) / 24
+    S.duration = len(angles) * 4 / 24
     for i, (size, h, az) in enumerate(angles):
-        C.shot(S, i / 24, [leo, mia], size=size, height=h, az=az, move="hold")
+        C.shot(S, i * 4 / 24, [leo, mia], size=size, height=h, az=az, move="hold")
     return S

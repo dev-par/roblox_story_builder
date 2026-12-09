@@ -4,7 +4,7 @@
             [--frames a-b] [--blur 0.5] [--dof 0] [--quality auto|preview|final] [--look day|night|interior]
 
 Uses the project's R6 avatars (assets/avatars/<name>, real Roblox meshes) through blender/rbx_import.py.
-EEVEE, Standard view transform, Roblox "Future"-like look (render/sets.py LOOKS): sun with a 2 deg penumbra,
+EEVEE, AgX (Medium High Contrast) view transform by default (looks can ask for "Standard"), a soft face light on the camera, Roblox "Future"-like look (render/sets.py LOOKS): sun with a 2 deg penumbra,
 blue-violet ambient, compositor bloom + saturation/contrast grade, distance haze, auto depth of field.
 
 --dof   0 (default) = automatic from the look: background blur by shot size (framed height at the camera
@@ -80,8 +80,17 @@ try:
     ee.ray_tracing_options.resolution_scale = "2"
 except Exception:
     pass
-scene.view_settings.view_transform = "Standard"
+# view transform: "Standard" (old videos) or "AgX" (film-style: soft highlight roll-off, calmer colour).
+# From --view, env VIEW, or the look's "view"/"view_look" keys (view_look e.g. "AgX - Punchy").
+VIEW = opt("--view", None) or os.environ.get("VIEW") or LOOK.get("view", "Standard")
+scene.view_settings.view_transform = VIEW
 scene.view_settings.look = "None"
+_vl = os.environ.get("VIEW_LOOK") or LOOK.get("view_look")
+if VIEW != "Standard" and _vl:
+    try:
+        scene.view_settings.look = _vl
+    except Exception:
+        pass
 scene.view_settings.exposure = 0.0
 scene.render.use_motion_blur = BLUR > 0
 if BLUR > 0:
@@ -107,6 +116,23 @@ cam.data.clip_start = 0.1
 cam.data.clip_end = 5000
 cam.rotation_mode = "QUATERNION"
 
+# face fill: a big soft light riding just above the camera, aimed where it looks. Light falls off with distance,
+# so it lifts faces in close-ups and mediums and barely touches the far background (the references' close-ups
+# always have a readable face, even at night). Watts from --face-fill, env FACE_FILL or the look's "face_fill".
+FACE_FILL = float(opt("--face-fill", None) or os.environ.get("FACE_FILL") or LOOK.get("face_fill", 0.0))
+if FACE_FILL > 0:
+    fl = bpy.data.lights.new("face_fill", "AREA")
+    fl.shape, fl.size, fl.energy = "DISK", 2.5, FACE_FILL
+    fl.color = bsets.hexcol(LOOK.get("face_fill_color", "#fff3e6"))[:3]
+    try:
+        fl.use_shadow = False
+    except Exception:
+        pass
+    fo = bpy.data.objects.new("face_fill", fl)
+    scene.collection.objects.link(fo)
+    fo.parent = cam                      # area lights shine down their -Z, the same way the camera looks
+    fo.location = (0.9, 1.1, 0.0)        # a little right of and above the lens
+
 # ------------------------------------------------------------------ set
 SET = bsets.build(SET_NAME, scene, LOOK)
 for p in data.get("props", []):
@@ -120,10 +146,170 @@ for name, avatar in data["actors"].items():
     adir = cdir if os.path.isdir(cdir) and not os.environ.get("PAINTED") else os.path.join(ROOT, "assets", "avatars", avatar)
     rig = rbx_import.import_avatar(adir, name)
     rig["root"].rotation_mode = "XYZ"
+    rig["faces_dir"] = os.path.join(cdir, "faces")     # this character's own expressions (optional)
     rigs[name] = rig
     for ob in rig["collection"].objects:
         if ob.type == "MESH":
             ob.visible_shadow = True
+
+# capes: a character folder's extras.json {"cape": {"color": "#hex", "length": 3.8, "inner": "#hex"}} hangs a cape
+# from the shoulders: hinged strips that flutter in the wind, flaring back when the wearer flies or moves fast.
+CAPES = {}
+
+
+def _cape(aname, rig, spec):
+    from mathutils import Vector as _V
+    tor = rig["parts"].get("Torso")
+    if tor is None:
+        return
+    spec = spec if isinstance(spec, dict) else {"color": spec}
+    bb = [_V(c) for c in tor.bound_box]
+    back, ztop = min(c.y for c in bb), max(c.z for c in bb)
+    half = (max(c.x for c in bb) - min(c.x for c in bb)) / 2
+    L = float(spec.get("length", 3.8))
+    n = 5
+    seg = L / n
+    out_m = bsets.mat("cape_" + aname, spec.get("color", "#c2410c"), 0.55)
+    in_m = bsets.mat("cape_in_" + aname, spec.get("inner", spec.get("color", "#c2410c")), 0.6)
+    coll = rig["collection"]
+    parent, pivs, objs = tor, [], []
+    for i in range(n):
+        piv = bpy.data.objects.new("%s_capepiv%d" % (aname, i), None)
+        coll.objects.link(piv)
+        piv.parent = parent
+        piv.location = (0, back - 0.07, ztop - 0.12) if i == 0 else (0, 0, -seg)
+        wd = float(spec.get("width", 1.75))                            # x the torso's width: behind the arms too
+        w0 = half * wd * (1.0 + 0.09 * i)                              # a little wider toward the hem
+        w1 = half * wd * (1.0 + 0.09 * (i + 1))
+        ov = 0.0 if i == n - 1 else 0.18                               # overlap the next strip: no slits
+        me = bpy.data.meshes.new("%s_cape%d" % (aname, i))
+        th = 0.05
+        v = [(-w0, -th, 0), (w0, -th, 0), (w1, -th, -seg - ov), (-w1, -th, -seg - ov),
+             (-w0, th, 0), (w0, th, 0), (w1, th, -seg - ov), (-w1, th, -seg - ov)]
+        fcs = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+        me.from_pydata(v, [], fcs)
+        me.materials.append(out_m)
+        me.materials.append(in_m)
+        me.polygons[1].material_index = 1                            # the side toward the body
+        ob = bpy.data.objects.new("%s_cape%d" % (aname, i), me)
+        coll.objects.link(ob)
+        ob.parent = piv
+        ob.visible_shadow = True
+        pivs.append(piv)
+        objs.append(ob)
+        parent = piv
+    # the collar: a band over the shoulders with two gold clasps in front, so the cape reads from the front too
+    front = max(c.y for c in bb)
+    def _box(nm, size, loc, m):
+        me = bpy.data.meshes.new(nm)
+        sx, sy, sz = size[0] / 2, size[1] / 2, size[2] / 2
+        me.from_pydata([(-sx, -sy, -sz), (sx, -sy, -sz), (sx, sy, -sz), (-sx, sy, -sz),
+                        (-sx, -sy, sz), (sx, -sy, sz), (sx, sy, sz), (-sx, sy, sz)], [],
+                       [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        me.materials.append(m)
+        o = bpy.data.objects.new(nm, me)
+        coll.objects.link(o)
+        o.parent = tor
+        o.location = loc
+        return o
+    for sx in (-1, 1):
+        _box("%s_capeband" % aname, (0.5, front - back + 0.16, 0.14), (sx * half * 0.72, (front + back) / 2, ztop + 0.05), out_m)
+        _box("%s_capeclasp" % aname, (0.34, 0.1, 0.34), (sx * half * 0.72, front + 0.07, ztop - 0.2),
+             bsets.mat("cape_clasp", spec.get("clasp", "#facc15"), 0.3))
+    CAPES[aname] = dict(pivs=pivs, prev=None)
+
+
+def _cape_update(name, st, t_now):
+    k = CAPES[name]
+    loc = st["loc"]
+    prev = k["prev"]
+    speed = 0.0 if prev is None else math.hypot(loc[0] - prev[0], loc[1] - prev[1]) * data["fps"]
+    k["prev"] = loc
+    wind = max(0.0, min(1.0, max(speed / 14.0, (loc[2] - 0.4) / 2.0)))       # 0 standing .. 1 flying / running
+    flare = 6.0 + 34.0 * wind
+    amp, hz = 3.0 + 7.0 * wind, 0.9 + 0.9 * wind
+    for i, piv in enumerate(k["pivs"]):
+        w = math.sin(t_now * 2 * math.pi * hz - i * 0.9)
+        bend = (flare * 0.45 if i == 0 else flare * 0.14) + amp * w
+        sway = 2.5 * math.sin(t_now * 2 * math.pi * hz * 0.7 - i * 0.6 + 1.3)
+        piv.rotation_euler = (math.radians(-bend), math.radians(sway), 0)
+
+
+for _an, _rig in rigs.items():
+    _ex = os.path.join(ROOT, "assets", "avatars_classic", data["actors"][_an], "extras.json")
+    if os.path.exists(_ex):
+        _spec = json.load(open(_ex)).get("cape")
+        if _spec:
+            _cape(_an, _rig, _spec)
+
+# ghosts: a see-through glowing copy (a spirit leaving a body). The person's own colours, pulled toward the ghost
+# colour, glowing, brightest at the silhouette edge; "ghost" 0..1 per frame fades it (plan_story "glow").
+GHOST_VAL = {}
+
+
+def _ghostify(rname, color):
+    tint = bsets.hexcol(color)
+    seen = set()
+    for ob in rigs[rname]["collection"].objects:
+        if ob.type != "MESH":
+            continue
+        ob.visible_shadow = False
+        for slot in ob.material_slots:
+            m = slot.material
+            if m is None or m.name in seen:
+                continue
+            seen.add(m.name)
+            nt = m.node_tree
+            N, L = nt.nodes, nt.links.new
+            pb = next((n for n in N if n.type == "BSDF_PRINCIPLED"), None)
+            out = next((n for n in N if n.type == "OUTPUT_MATERIAL"), None)
+            if pb is None or out is None:
+                continue
+            src = pb.inputs["Base Color"].links[0].from_socket if pb.inputs["Base Color"].links else None
+            mix = N.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.inputs[0].default_value = 0.6                 # 60% ghost colour, 40% their own clothes/face
+            if src is not None:
+                L(src, mix.inputs[6])
+            else:
+                mix.inputs[6].default_value = pb.inputs["Base Color"].default_value
+            mix.inputs[7].default_value = tint
+            em = N.new("ShaderNodeEmission")
+            em.inputs["Strength"].default_value = 2.2
+            L(mix.outputs[2], em.inputs["Color"])
+            lw = N.new("ShaderNodeLayerWeight")
+            lw.inputs["Blend"].default_value = 0.45
+            rim = N.new("ShaderNodeMath")                     # 0.3 in the middle of the body, 1.0 at the edges
+            rim.operation = "MULTIPLY_ADD"
+            rim.inputs[1].default_value = 0.7
+            rim.inputs[2].default_value = 0.3
+            L(lw.outputs["Facing"], rim.inputs[0])
+            v = N.new("ShaderNodeValue")
+            v.name = "ghost_alpha"
+            v.outputs[0].default_value = 1.0
+            GHOST_VAL.setdefault(rname, []).append(v)
+            fac = N.new("ShaderNodeMath")
+            fac.operation = "MULTIPLY"
+            fac.use_clamp = True
+            L(rim.outputs[0], fac.inputs[0])
+            L(v.outputs[0], fac.inputs[1])
+            tr = N.new("ShaderNodeBsdfTransparent")
+            ms = N.new("ShaderNodeMixShader")
+            L(fac.outputs[0], ms.inputs[0])
+            L(tr.outputs[0], ms.inputs[1])
+            L(em.outputs[0], ms.inputs[2])
+            L(ms.outputs[0], out.inputs["Surface"])
+            try:
+                m.surface_render_method = "BLENDED"
+                m.use_transparency_overlap = False
+                m.use_backface_culling = True
+            except Exception:
+                pass
+
+
+for _gname, _gcol in (data.get("ghosts") or {}).items():
+    if _gname in rigs:
+        _ghostify(_gname, _gcol)
 
 # hand props (phone / camera) on the right hand, shown in their windows; belly shell for heavy characters
 HELD = {}
@@ -407,11 +593,14 @@ for name, rig in rigs.items():
 face_imgs = {}
 
 
-def face_image(fname):
-    if fname not in face_imgs:
-        p = os.path.join(FACES, fname + ".png")
-        face_imgs[fname] = bpy.data.images.load(p, check_existing=True) if os.path.exists(p) else None
-    return face_imgs[fname]
+def face_image(fname, rname=None):
+    """A character's own face for this expression (assets/avatars_classic/<avatar>/faces/<fname>.png) if they
+    have one, else the shared face from assets/generated/faces."""
+    own = os.path.join(rigs[rname].get("faces_dir", ""), fname + ".png") if rname in rigs else ""
+    p = own if own and os.path.exists(own) else os.path.join(FACES, fname + ".png")
+    if p not in face_imgs:
+        face_imgs[p] = bpy.data.images.load(p, check_existing=True) if os.path.exists(p) else None
+    return face_imgs[p]
 
 
 # ------------------------------------------------------------------ compositor: bloom + grade
@@ -554,8 +743,14 @@ for i, fr in enumerate(frames):
         r.rotation_euler = (0, 0, st["yaw"])
         r.keyframe_insert("location", frame=f)
         r.keyframe_insert("rotation_euler", frame=f)
+        sz_ = st.get("size", 1.0)
+        r.scale = (sz_, sz_, sz_)
+        r.keyframe_insert("scale", frame=f)
         r.hide_render = not st.get("vis", True)
         r.keyframe_insert("hide_render", frame=f)
+        for v in GHOST_VAL.get(name, []):
+            v.outputs[0].default_value = st.get("ghost", 1.0)
+            v.outputs[0].keyframe_insert("default_value", frame=f)
         for part, e in st["joints"].items():
             j = rig["joints"][part]
             j.rotation_mode = JOINT_ORDER.get(part, "XYZ")
@@ -590,6 +785,8 @@ def _apply_frame(scn, *_):
                 root.scale = (rad, rad, 1.0)
         if name in BUGS:
             _bug_update(name, st, vis, t_now)
+        if name in CAPES:
+            _cape_update(name, st, t_now)
         if name in BELLY:
             g = st.get("girth", 0.0)
             BELLY[name].hide_render = (not vis) or g < 0.03
@@ -597,7 +794,8 @@ def _apply_frame(scn, *_):
         fn = st.get("face")
         if name in face_nodes:
             node, orig = face_nodes[name]
-            node.image = (face_image(fn) if fn else None) or orig   # None = the avatar's own face
+            own_neutral = os.path.exists(os.path.join(rigs[name]["faces_dir"], "neutral.png"))
+            node.image = (face_image(fn or "neutral", name) if (fn or own_neutral) else None) or orig   # None = the avatar's own face
     bsets.update_effects(scn.frame_current, data, fr)
     bsets.update_cutaways(fr["cam"]["pos"], fr["cam"].get("target"))
     bsets.apply_shot_hides(fr.get("cut", 0), (scn.frame_current - 1) / data["fps"])   # per shot, never mid-shot

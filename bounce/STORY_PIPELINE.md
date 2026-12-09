@@ -82,11 +82,30 @@ When no set in `core/setinfo.py` or `render/setlib/*.json` fits the line's place
    that side clear.
 2. Write `render/setlib/<name>.json` with use, look, surface, stage, lanes and spots (copy `north_pole.json`).
 3. Check every catalogue model with `tools/model_preview.py` before using it, since many are broken.
-4. Run `SET=<name> python bounce/run.py bounce/scenes/settest.py --sheet-only --out <tmp>` and look at the 6
-   stills: full background, no camera inside props, no empty sky or void.
+4. Run `SET=<name> python bounce/run.py bounce/scenes/settest.py --fps 24 --sheet-only --out <tmp>`. Render frames
+   3, 7, 11, 15, 19 and 23: six angles, each held for 4 frames, because a one-frame cut blurs. Check them for a full
+   background, no camera inside props, and no empty sky or void, including the reverse angle toward +y. Add `LOOK=day`
+   or `LOOK=night` to check other looks.
 5. Keep it. It is now in the catalogue for every future video.
 
-Saved sets: `north_pole` (Santa's Workshop, snow, tree, sleigh, reindeer).
+Saved sets: `north_pole` (Santa's Workshop, snow, tree, sleigh, reindeer); `rail_yard` and `city_park` (see
+"Quality kit").
+
+Shared pieces for new sets, all in `render/sets.py`:
+
+| piece | what it makes |
+|---|---|
+| `S.city_skyline(rng, night, tall_side=-1)` | a ring of towers with windows. Lit at night; glass in varied stone tones by day. |
+| `S.tower_block(x, y, w, d, h, yaw, night)` | one tall concrete tower with corner columns, window rows and a roof crown |
+| `S.leafy_tree(B, x, y, s, rng, leaves, trunk)` | a full round park tree, about 12 studs at s 1, made of lumpy leaf clumps |
+| `B.blob(center, r, material, rng)` | a lumpy ball, for bushes, rocks and leaf clumps |
+| `S.park_bench(B, x, y, yaw, wood, iron)` | a slatted bench with its seat at z 1.6 |
+
+Shared looks: `city_night` for any outdoor night in a city.
+
+**Don't use these catalogue models:**
+- `park_bench` (model 14874085291) renders as a dark block. It is still in the old `park` and `school_front` sets.
+- The free "leafy tree" models tested 2026-12-08 were all worse than `leafy_tree`.
 
 ## 0e. Characters
 
@@ -98,6 +117,15 @@ catalogue clothing:
 - **Christmas:** santa, mrsclaus, and the elves pip and holly.
 
 To add a character: `python new_character.py` (see CHARACTERS.md).
+
+**Give every story its own leads, and give them their own faces.**
+- Reusing the same people with the same surprised face in every video was the biggest quality gap against the
+  reference videos.
+- Build new leads per video from shop items (`tools/shop_search.py`).
+- Give each lead an expression set in their own drawing style (`tools/get_face.py ... --for <name> --as <expr>`).
+  Those faces live in `assets/avatars_classic/<name>/faces/` and override the shared ones for that character only.
+- Vary the faces through each beat: neutral, then happy, angry, sad or shock as the line turns. Don't hold one face.
+- CHARACTERS.md "Faces" has the full steps, the expression names and the close-up check.
 
 ## 1. Script
 
@@ -111,6 +139,29 @@ python make_video.py voice <name> --target <seconds>
 ```
 
 This makes `audio/vo_raw.*` (if there is none yet), tightens pauses, speeds the voice to the target length and force-aligns every word into `timings.json`.
+
+- `--redo` makes the narration again (after changing the voice). `--pauses "189:0.7"` adds silence after word 189.
+- **The "In this town" narrator sound (2026-12):** ElevenLabs Adam on the Flash engine, played back faster like a
+  tape so the pitch rises with the speed (what CapCut does with "keep pitch" off). settings.json `voice`:
+  `"provider": "elevenlabs", "elevenlabs_voice": "pNInz6obpgDQGcFmaJgB", "elevenlabs_model": "eleven_multilingual_v2",
+  "elevenlabs_stability": 0.3, "elevenlabs_similarity": 0.75, "elevenlabs_style": 0.7, "speed": 1.0, "pitch": 3,
+  "tape": true` (or eleven_v3 with an acted voice_script.txt, below). The low stability and high style give the emphasis the real narrator has (the Flash engine reads
+  flatter: about 2/3 of the pitch movement).
+  `"tape": true` ignores `--target`, keeps the voice's own pauses (up to 1.2 s) and speeds it by 2^(pitch/12)
+  (pitch 3 = 1.19x). Measured against a real video, this beat every other ElevenLabs voice we tried.
+- **Acting, not reading (2026-12):** put `voice_script.txt` in the clip folder: the SAME words as script.txt, plus
+  delivery cues for ElevenLabs v3 (`"elevenlabs_model": "eleven_v3", "elevenlabs_stability": 0.5`): `[whispers]`,
+  `[shouting]`, `[nervous]`, `[sad]`, `[dramatic]`, `[mysterious]`, `[excited]`... at the start of a line, CAPITALS
+  on the word to stress, `...` for a beat of silence. It is used only for ElevenLabs; captions and timings still come
+  from script.txt. Check the words match (ignore cues, case, punctuation) before spending credits. Use stability 0.5
+  ("Natural"); 0.0 ("Creative") improvises extra words. With acting the read gets ~10 % longer; `--pause 0.7` trims.
+- **Hold at the end:** a pause after the LAST word (`--pauses "...,<last word number>:2.0"`) leaves 2 s of silence, and
+  the final shot keeps running over it: a creepy ending that lingers instead of cutting off.
+- **Redo one line only:** record just that line (same voice and model) with the cues you want, cut the old line out
+  of `audio/vo_raw.mp3` at a silence (find it with the aligner in audio_tools/narrate.py), join the new take in with
+  ffmpeg, then run `voice` again WITHOUT `--redo`. Lines you liked stay exactly as they were.
+- **No music:** settings.json `"music": "none"` leaves the music track silent (sound effects stay), for when the
+  user adds their own music when posting. A clip's own `audio/music.*` still wins.
 
 ## 3. Staging: `plan.json` (automatic) or a hand-written `story.py`
 
@@ -140,6 +191,32 @@ built fresh: actors, moves, shots and extras. Times in builders are absolute vid
   with lockers at y = ±7.7.
 - Indoor sets cut away any wall the camera is behind, so every shot angle works inside.
 
+### Sets and looks added 2026-12
+
+Saved sets (render/setlib/, metadata next to each; the docstring at the top of each file gives the layout):
+
+| set | use it for | look |
+|---|---|---|
+| `attic_bedroom` | kid's attic bedroom at night, window over the city, hero poster, desk with a phone | room_night |
+| `hospital_room` | hospital room + nursery corner (bed, bassinet, toys, bunting) | room |
+| `party_yard` | birthday party on a driveway: house front, garage, HAPPY BIRTHDAY banner (env BANNER_TEXT), cake table, crate seat | day |
+| `dream_bedroom` | small purple kid's bedroom at night (bed on the left wall, moon window) | dream |
+| `dream_sky` | dark hilltop under stars with glowing constellation lines and a floating red cottage | night / dream |
+| `city_rooftop` | a roof ledge high above a glittering night city; with a high camera on a frames box over the city it is an aerial | city_night |
+| `dusk_road` | sidewalk by a road at blue hour, railing, lamps, billboard (env BILLBOARD) | twilight |
+| `house_window` | outside a house at night looking into a lit living room with a TV | city_night |
+| `vault_gate` | round vault door in a concrete cliff, road into a dark tunnel, guards | day |
+| `lab` | dark blue lab, yellow floor square, white lab chair with wires (sit "on": "lab_chair") | room_night |
+
+- Seats for plan `sit`: hospital_room `bed`, `visitor_chair`; party_yard `party_crate`; attic_bedroom `bed`,
+  `bed_edge`; lab `lab_chair` (core/propinfo.py SEATS).
+- Looks: `dream` (soft purple-pink glow, for memories), `twilight` (blue hour: a deep blue sky gradient, lamps on).
+  Any look can recolour the night sky with `night_sky` gradient stops.
+- Never end a set's name in `_night`: the engine reads `<name>_night` as "set <name> at night".
+- `render/sets.py` helpers: `city_lights_below(rng, z)` (a lit night city seen from high up: a street grid of
+  blocks with lit window bands and glowing roads; strike it with a `beam`, a big `bubble` dome and ground `arcs`), `plank_mat`,
+  `Batch.quad`, `backdrop` (a painted sky wall for windows).
+
 ### Background life (moves/crowd.py)
 
 ```python
@@ -165,7 +242,15 @@ bevelled, Roblox-style) and `core/propinfo.py` (sizes, which can be held, furnit
   names that is never clearly in frame (PROP).
 - Have: controller, mug, knife, soda, toothbrush, ticket, remote, cookie, pizza_slice, homework, tray (hand);
   lamp, lamp_broken, mud, cookie_jar, plates_broken, plate_stack, pizza_box, nest, night_light, homework_desk,
-  console (TV + game), skateboard, bike, swing_set, bleachers, stairs (placed).
+  console (TV + game), skateboard, bike, swing_set, bleachers, stairs, chair (wooden armchair), lawn_chair (placed).
+- Also (2026-12): bed, bassinet (clear sides), fire_helmet, toy_shelf, bunting, wall_clock,
+  notice_board, billboard, headstone, tv_screen, rock_golem (fly it with a `path`), birthday_cake, party_table,
+  crate (a seat, h 1.8), balloon (each one the next colour), cottage, lab_chair (a seat with a ring lamp and wires),
+  lantern and grocery_bag (hand).
+- Words on a prop: `{"prop": "notice_board", "pos": [...], "text": "NO POWERS\nWITHIN 1 MILE"}`. Works on the
+  props listed in `proplib.LABELS` (notice_board, billboard, headstone, tv_screen); `"text_color"` overrides. Add a
+  LABELS line (x, y, z, letter size, colour in the prop's own space) to give another prop words.
+- See-through parts: `k.box(..., alpha=0.3)` in a builder (clear plastic, glass).
 - Add one: a builder in proplib.py + a size line in propinfo.py, then check it with
   `HANDS=1 python bounce/run.py bounce/scenes/proptest.py --fps 24 --sheet-only` (hand items) or without HANDS (all).
 - Keep props off walls by ~0.8 studs (the wall is thick) and above rugs (z 0.1).
@@ -177,8 +262,10 @@ Characters use the furniture and do the thing the line says, instead of standing
 | verb | plan.json | notes |
 |---|---|---|
 | sit | `{"do": "sit", "on": "chair3"}` | seats in `core/propinfo.py` SEATS: dining_room chair1-5 (behind the table), park bench1-4, school_front bench, bedroom bed (edge); `"floor"`; `"swing1"`/`"swing2"` on a swing_set prop in the beat (hands go up on the chains) |
+| sit on a placed chair | `{"do": "sit", "on": "chair"}` + a beat prop `{"prop": "chair", "name": "chair", "pos": [x, y, z], "yaw": 0}` | any prop with a `seat` height in propinfo PROPS works (`chair`, `lawn_chair`, `rocking_chair`); `"on"` is the prop's `name` (or `prop:<kind>`). Add `"seated": true` (with `"at": 0`) to start the beat already sitting instead of watching them sit down |
+| drift | `{"do": "drift", "to": [x, y], "dur": 0.7}` | slides across the ground with no walk cycle: ghosts, floating, sliding on ice, being pulled. Pair with `fly`/`land` for height |
 | stand | `{"do": "stand"}` | gets up from sitting |
-| lie / sleep | `{"do": "sleep", "on": "bed"}` or `{"do": "lie", "x", "y", "z", "yaw"}` | on the back; sleep adds the closed-eye `sleep` face and breathing |
+| lie / sleep | `{"do": "sleep", "on": "bed"}` or `{"do": "lie", "x", "y", "z", "yaw"}` | on the back; sleep adds the closed-eye `sleep` face and breathing. `"already": true` (with `"at": 0`) = already lying there when the beat opens (a body on the tracks, someone asleep) |
 | eat | `{"do": "eat", "item": "cookie", "until": "w9"}` | hand to mouth, repeated |
 | ride | `{"do": "ride", "to": [x, y], "until": "w9"}` | pedals a library bike that follows him |
 | give | `{"do": "give", "to": "mia", "item": "pizza_slice"}` | they turn to each other, the item changes hands |
@@ -188,6 +275,46 @@ Also automatic now: everyone in a beat gets a small always-on drift (no statues 
 reaction `pose` relaxes back to rest after ~1.6 s unless the next action comes first (`"keep": true` holds it,
 `"hold": s` changes the time). New face: `sleep`. Test them with
 `SET=dining_room|bedroom|park python bounce/run.py bounce/scenes/actiontest.py --fps 24 --sheet-only`.
+
+### Dying, falling, capes (2026-12)
+
+- `{"do": "slump", "at": "w2", "dur": 0.7}`: the person goes limp where they are (seated, standing or lying): head
+  drops, eyes close (`"face"` overrides), arms hang, then no breathing or sway at all. Use it for a death or a
+  faint. `"dur": 0.01, "at": 0` = already limp. `{"do": "still"}` only stops the idle motion.
+- A dying or dead person faces the camera: sit them on the ground (`"sit", "on": "floor", "seated": true`,
+  yaw toward the lens) and slump them, rather than lying them flat (a lying face reads upside down or edge-on).
+- Falling out of the sky: `{"do": "fly", "h": 0, "dur": 1.1, "ease": "in", "spin": 420}`: speeds up like gravity
+  and tumbles head over heels. Add a `drift` for sideways travel, and land the next beat with `fly` h 4 (instant) then
+  h 0 `"ease": "in"` over 0.2 s plus a ring, dust and a boom.
+- Capes: a character folder's `extras.json` `{"cape": {"color": "#d9480f", "inner": "#f6f1e7", "length": 3.6}}`
+  (optional `width`, `clasp`). The cape flutters, and flares back when they fly or run. It shows best from a side or
+  3/4 angle (az 60-90).
+- Dramatic pause in the voice: `make_video.py voice <name> --target <sec> --pauses "189:0.7,236:1.3"` adds silence
+  after those word numbers (0-based, from timings.json). Plans use word times, so beats shift by themselves.
+
+### Start-of-beat states (2026-12)
+
+- `{"do": "fly", "h": 9, "dur": 0.01, "at": 0}` and `{"do": "shrink", "to": 0.6, "dur": 0.01, "at": 0, "quiet":
+  true}` mean "already up there / already that size" from the very first frame, so the camera frames them right.
+- Body size (shrink / grow) counts in the camera framing and the overlap check (Actor.size_at).
+- A `"height"` below about 0.7 in a character keeps an adult-width body. For a baby or a toddler, also `shrink` them.
+
+### Audiences: rows of seated extras (2026-12)
+
+A beat `"audience"` list seats extras in rows of chairs, already sitting when the beat starts: a ceremony, a
+funeral, a talent show, a waiting room, an outdoor class.
+
+```
+"audience": [{"at": [0, -7.5], "rows": 2, "cols": 5, "gap": 4.0, "row": 3.6, "yaw": 0, "chair": "lawn_chair",
+              "avatars": ["grandma", "gary"], "faces": ["neutral", "happy"], "in_order": true}]
+```
+
+- `at` is the middle of the front row; they face `yaw`. Row 1 sits `row` studs behind and is offset half a seat.
+- `chair`: any seat prop (`lawn_chair`, `chair`), or `null` for the ground. `skip: [[r, c]]` leaves seats empty.
+- `avatars` defaults to the crowd pool minus the cast; `in_order` deals them out evenly instead of at random.
+- Hands rest in laps (`"arms_in": false` keeps the propped-out seated arms). Keep `gap` at 4 or more, or `check`
+  reports elbows passing through each other.
+- They breathe and look about (sit_idle). Code: `add_audience` in `tools/plan_story.py`.
 
 ### Moving props
 
@@ -366,6 +493,79 @@ walls with ivy, a real random grid maze, lanterns, moon fills, houses, the tiny 
   invisible framing box. Shoot it with `{"on": "prop:maze_ring", "size": "wide", "height": "top"}`.
 - **Cast**: `gary` (long grey beard) and `pizza_guy` (red cap, beard).
 - **Test**: `python bounce/run.py bounce/scenes/gktest.py ...` renders the Gatekeeper.
+
+### Quality kit: colour, face light, ghosts (2026-12)
+
+These came from studying successful reference videos, which the user keeps outside this repo (next to it, in
+`reference_videos/`). Those videos sit at calm saturation (about 87-102), keep highlights from blowing out, and keep
+faces lit in close-ups.
+
+- **Colour (every look, by default).** `LOOK_DEFAULTS` in `render/sets.py` gives every look:
+  - `"view": "AgX"` with `"view_look": "AgX - Medium High Contrast"`: soft highlights and less neon colour than
+    Blender's old `Standard`;
+  - `"face_fill": 150`: a soft light fixed to the camera, so close-ups always have a lit face, even at night.
+  - A look can override these, e.g. `"view": "Standard", "face_fill": 0` brings back the old style.
+  - For one-off tests, use the environment variables `VIEW=Standard`, `VIEW_LOOK=...`, `FACE_FILL=0`, or the
+    `--view` / `--face-fill` options of `blender_render.py`.
+  - AgX shows ambient colour more, so night looks need a grey-blue ambient, not navy. `dark_home` was recalibrated
+    to ambient `#5d6680`, strength 0.85, sat 0.85.
+- **Ghosts (see-through glowing people)**: spirits, powers, "the old him", a memory.
+  - In plan.json, add a top-level `"ghosts": {"spirit": "#ff8fd0"}`. The `"spirit"` actor (any avatar, often a
+    copy of the lead) then renders see-through with a glowing rim, tinted toward that colour.
+  - Verb `glow`: `{"who": "spirit", "do": "glow", "to": 0.3, "dur": 0.5}` fades the ghost. 0 is invisible and 1 is
+    full. It errors on actors that aren't in `"ghosts"`.
+  - Combine it with `fly` (`{"h": 5, "dur"}`) to float up, and `shrink` (`{"to": 1.6, "dur"}`, above 1 grows) to
+    tower over someone.
+  - Ghosts can pass through people: `check` skips them in the body-overlap test.
+  - Code: `_ghostify` in `render/blender_render.py`; the per-frame `ghost` value is baked in `core/anim.py`.
+  - Test: `python bounce/run.py bounce/scenes/ghosttest.py --fps 24 --sheet-only --out <dir>`.
+- **Per-character faces**: see 0e above and CHARACTERS.md.
+- **Look `city_night`**: outdoors at night in a city (streets, rail yards, rooftops, parking lots). Dim blue
+  moonlight, dark blue-grey shadows, and the set's own lamps make warm pools. Lit windows and signs carry the
+  background. Use it instead of `night` (the abstract baseplate's teal void) for any real place.
+- **Set `city_park`**: a big lawn in a city park, day by default (dusk and `city_night` work).
+  - Open lawn round the origin, with room for chairs, a crowd or a ceremony.
+  - A path across the back at y -9 with benches and lamps, and a path toward the camera at x 16.
+  - Full leafy trees ring the lawn and leave the camera side open.
+  - A tall grey tower stands behind screen-left (x -26, y -70) and fills the upper left of most shots. The skyline
+    rings the park beyond the trees.
+- **Grass fix (2026-12-08)**: `grass_mat` used to brighten the texture by 1.28, which washed every lawn out to grey,
+  whatever the colour handling. It is now a deeper green (#4caf1f, brighten 1.05). Lawns in every set are greener
+  than before.
+- **Set `rail_yard`**: a freight rail yard at the edge of the city, night by default (`city_night`); `"look": "day"` or
+  `"dusk"` in a beat also works.
+  - Gravel. The main track runs left-right through the origin: rails at y -2 and +2, top at z 0.55. A person can
+    stand beside it or lie across it at z 0.6.
+  - Two more tracks behind (y -11, -21). Parked freight cars on the back one, at x -40..-10 and 8..38.
+  - A concrete wall at y -31 with a billboard above it at x 16. A lit city skyline all round.
+  - Floodlight towers at x -20 and 24 make warm pools. A red signal at (-13, 4), barrels and blocks at the sides,
+    and warehouses and a fence toward the camera.
+  - Use it for train tracks, a night showdown, a hideout, a chase across the tracks, or someone left on the rails.
+- **Power / magic effects** (beat `"fx"`, any colour): superpowers, spells, a ghost leaving a body, a portal, a
+  shield, a short circuit. Every one takes `"pos": [x, y, z]`, `"color": "#hex"` and `"at"`. Add `"light": 400` (watts) to
+  cast that colour on people and the ground; it shows best at night. The full arguments are in the `fx_` functions in
+  `render/sets.py`.
+
+  | kind | what | main args |
+  |---|---|---|
+  | `streaks` | glowing bars rain down around pos, with a glint where each lands | `area` 6, `n` 30, `height` 16, `dur` 1.5 |
+  | `ring` | a spiral ring spins and spreads on the ground, then fades. It finds the floor height itself | `radius` 3, `dur` 0.9, `arms` 3 |
+  | `arcs` | jagged lightning bolts crackle around pos, new every 2 frames | `radius` 3, `n` 4, `dur` 1.2, `ground` true (bolts hit the floor) |
+  | `bubble` | a see-through glowing sphere swells, pulses, then pops into sparks | `radius` 2.5, `grow` 0.35, `dur` 1.5, `pop` |
+  | `sparks` | glowing bits burst out, fall and fade | `n` 24, `speed` 7, `dur` 0.8 |
+  | `portal` | a swirling hole opens in the air, spins, closes; `beam_to` [x,y,z] also fires a beam out of it | `radius` 2.2, `yaw`, `dur` 1.6, `beam_at`, `beam_dur` |
+  | `beam` | a thick glowing beam shoots from pos to `to`, wobbles, thins away (a power fired, a laser, a strike from the sky) | `to` [x,y,z], `width` 0.45, `dur` 0.8 |
+  | `flicker` | every light the set built stutters for a moment (power surges, "the lights flickered"); give any `pos` | `dur` 1.0, `rate` 0.5 |
+
+  Example (a power raining onto someone): `"fx": [{"kind": "streaks", "at": "w3", "pos": [0, 0, 0], "color":
+  "#ff8fd0", "dur": 2}, {"kind": "ring", "at": "w8", "pos": [2, 0, 0], "color": "#ff8fd0", "light": 400}]`.
+  - Put body effects (`arcs`, `bubble`) at chest height: z 2.5 on a standing grown-up, z 0.8 on someone lying down.
+  - Bright effects keep their colour at the default strengths. Raising `strength` washes them toward white.
+  - `check` counts them as evidence for words like lightning, electric, sparks, shield, bubble, portal and glowing
+    (`fx:<kind>` in `core/picture_words.json`).
+  - Test any of them on any set: `FX=arcs,bubble SET=baseplate_night COLOR=#9b4dff LIGHT=800 python bounce/run.py
+    bounce/scenes/fxtest.py --fps 24 --sheet-only --out <dir>`. Each effect gets a 1.5 s window, so render a few
+    frames inside each.
 
 ## 4. Render
 

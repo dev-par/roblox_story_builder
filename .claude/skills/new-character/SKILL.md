@@ -43,6 +43,22 @@ A catalog id is the number in the item's web address: roblox.com/catalog/**64568
 
 Never ask for a Roblox password or a browser cookie, and refuse if someone offers one. The API key is the safe way.
 
+**Browsing the shop yourself.** Search, look at the picture grid, then pick ids:
+`python tools/shop_search.py "white hair" --kind hair --n 24 --out <scratch>/hair.jpg`. Kinds are shirt, pants,
+hair, face, hat, decal and any.
+- Skip items named "... Head": they have a painted face that can't change.
+- Newer 3D hair needs DracoPy (`setup_check.py --fix`).
+
+## 2b. Give them their own faces (do this for every lead)
+
+Each lead gets an expression set in one drawing style, different from the rest of the cast. The steps are in
+CHARACTERS.md "Faces":
+1. Search: `tools/shop_search.py "roblox <mood> face" --kind decal`.
+2. Save each face: `tools/get_face.py <id> --for <name> --as <expr>`. Do at least neutral, happy, angry, sad and
+   shock, plus what the story needs.
+3. If hair covers the eyes, run `tools/lift_hair.py <name>` and/or use `get_face.py --scale 0.85 --drop 50`.
+4. Check every mood in close-up with `bounce/scenes/casttest.py` (`CAST=... FACE=neutral,happy,...`).
+
 ## 3. Show them
 
 ```

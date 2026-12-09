@@ -1,0 +1,9 @@
+{
+  "use": "a home living room at night: front door with frosted glass, one warm lamp, cold moonlight; dread, waiting, something outside",
+  "look": "dark_home",
+  "surface": "wood",
+  "ambience": ["amb_house", 30],
+  "stage": [-9, -4, 9, 7],
+  "lanes": [],
+  "spots": []
+}

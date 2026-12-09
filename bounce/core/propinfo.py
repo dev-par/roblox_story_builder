@@ -52,7 +52,28 @@ PROPS = {
     "soccer_ball":  dict(size=(1.3, 1.3, 1.3)),
     "cereal_bowl":  dict(size=(1.6, 1.6, 0.7)),
     "wedding_arch": dict(size=(8.0, 1.0, 7.8)),
-    "rocking_chair": dict(size=(2.2, 2.8, 4.0)),
+    "rocking_chair": dict(size=(2.2, 2.8, 4.0), seat=1.85),
+    "chair":        dict(size=(2.3, 2.2, 4.0), seat=1.62),     # "seat": a person can sit on it ("on": its name)
+    "lawn_chair":   dict(size=(2.1, 2.0, 3.0), seat=1.45),
+    "bed":          dict(size=(4.1, 7.4, 4.4), seat=2.1),       # lie on it: z 2.2 (head at -y, so yaw 180 lies head-first)
+    "bassinet":     dict(size=(3.0, 2.4, 3.9)),                 # a baby lies in it at z 3.2
+    "fire_helmet":  dict(size=(1.7, 1.8, 0.8)),
+    "toy_shelf":    dict(size=(3.6, 0.7, 1.3)),
+    "bunting":      dict(size=(8.2, 0.1, 1.0)),
+    "wall_clock":   dict(size=(1.6, 0.2, 1.6)),
+    "notice_board": dict(size=(6.2, 0.6, 6.7)),                 # "text": "NO POWERS\nWITHIN 1 MILE" goes on the board
+    "billboard":    dict(size=(16.4, 1.8, 16.4)),
+    "rock_golem":   dict(size=(7.0, 3.0, 10.0)),
+    "birthday_cake": dict(size=(2.0, 2.0, 2.0)),
+    "party_table":  dict(size=(7.0, 3.0, 3.9)),
+    "crate":        dict(size=(3.0, 3.0, 1.8), seat=1.8),
+    "balloon":      dict(size=(1.1, 1.1, 9.0)),
+    "headstone":    dict(size=(3.4, 4.0, 3.8)),
+    "lantern":      dict(size=(0.7, 0.7, 2.2), hand=True, grip=(0.0, 0.0, -1.3)),     # held glowing lantern
+    "cottage":      dict(size=(7.0, 6.8, 7.6)),
+    "grocery_bag":  dict(size=(1.3, 0.9, 1.9), hand=True),     # held: bread + milk in a paper bag
+    "tv_screen":    dict(size=(7.4, 1.6, 6.0)),                 # "text": the caption under the picture
+    "lab_chair":    dict(size=(3.4, 3.0, 12.3), seat=2.0),      # sit "on": "lab_chair" (wires hang from the lamp)                 # "text": "NAME\n1944 - 2026"               # "text" goes on the right half (art on the left)
     "shelf_photo":  dict(size=(3.0, 0.9, 1.4)),
     "sandbox":      dict(size=(9.0, 8.4, 0.9)),
     "slide":        dict(size=(3.0, 11.0, 6.4)),
@@ -80,6 +101,13 @@ PROPS = {
     "teddy":        dict(size=(1.2, 0.9, 1.9)),
     "fireball":     dict(size=(2.0, 2.0, 2.0)),
     "ember":        dict(size=(0.4, 0.4, 0.4)),
+    # "Half" glove video (2026-12-04)
+    "glove":        dict(size=(1.5, 1.2, 2.0), hand=True),
+    "pie":          dict(size=(1.9, 1.9, 0.5), hand=True),
+    "pie_half":     dict(size=(1.9, 1.0, 0.5), hand=True),
+    # added 2026-12-04
+    "door_shadow":  dict(size=(2.5, 0.05, 5.2)),
+    "door_feet":    dict(size=(2.3, 0.04, 0.22)),
 }
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 
@@ -99,12 +127,17 @@ SEATS = {
     "school_front": {"bench": (30.0, 3.9, 0.0, 1.6)},
     "bedroom": {"bed": (-5.9, -3.0, -90.0, 2.5)},
     "map_room": {"chair": (0.0, -6.4, 0.0, 1.6)},
+    "hospital_room": {"bed": (-7.0, -4.6, 0.0, 2.1), "visitor_chair": (-2.2, -4.0, 100.0, 1.62)},
+    "party_yard": {"party_crate": (-3.5, 1.5, 8.0, 1.8)},
+    "lab": {"lab_chair": (0.0, -2.8, 0.0, 2.0)},
+    "attic_bedroom": {"bed": (-5.0, 3.5, -90.0, 2.15), "bed_edge": (-3.2, 3.5, -90.0, 2.15)},
 }
 SWING_SEATS = ((-2.2, 0.0), (2.2, 0.0))       # seat offsets inside a swing_set prop; seat top 1.66
 
 
 def seat(set_name, name, props=()):
-    """-> dict(x, y, yaw, h) for a named seat in the set, or "swing1"/"swing2" on a swing_set prop in the beat."""
+    """-> dict(x, y, yaw, h) for a named seat in the set, "swing1"/"swing2" on a swing_set prop in the beat, or a
+    chair prop in the beat (its "name", or its kind, e.g. "chair")."""
     import math
     if name.startswith("swing"):
         k = int(name[5:] or 1) - 1
@@ -115,8 +148,17 @@ def seat(set_name, name, props=()):
                 x, y = p["pos"][0] + ox * c - oy * s, p["pos"][1] + ox * s + oy * c
                 return dict(x=x, y=y, yaw=p.get("yaw", 0), h=1.66)
         raise ValueError("sit on %r: the beat has no swing_set prop" % name)
-    x, y, yaw, h = SEATS[set_name][name]
-    return dict(x=x, y=y, yaw=yaw, h=h)
+    if name in SEATS.get(set_name, {}):
+        x, y, yaw, h = SEATS[set_name][name]
+        return dict(x=x, y=y, yaw=yaw, h=h)
+    # a placed prop someone can sit on (chair, lawn_chair, rocking_chair): "on" = its name or its prop kind
+    key = name[5:] if name.startswith("prop:") else name
+    for p in props:
+        if key in (p.get("name"), p.get("prop")) and PROPS.get(p.get("prop"), {}).get("seat"):
+            sc = p.get("scale", 1.0)
+            pz = p["pos"][2] if len(p["pos"]) > 2 else 0.0
+            return dict(x=p["pos"][0], y=p["pos"][1], yaw=p.get("yaw", 0), h=PROPS[p["prop"]]["seat"] * sc + pz)
+    raise ValueError("sit on %r: no such seat in set %s and no chair prop with that name in the beat" % (name, set_name))
 
 
 def grip(name):

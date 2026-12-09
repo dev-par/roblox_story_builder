@@ -81,11 +81,16 @@ def elevenlabs(text, voice, speed, out_dir):
     key = settings.key("ELEVENLABS_API_KEY")
     if not key:
         raise RuntimeError("no ELEVENLABS_API_KEY in keys.env")
+    cfg = settings.load()["voice"]                  # optional: elevenlabs_model, _stability, _similarity, _style
+    vs = dict(stability=cfg.get("elevenlabs_stability", 0.45), similarity_boost=cfg.get("elevenlabs_similarity", 0.8))
+    if cfg.get("elevenlabs_style") is not None:        # 0..1: more emotion and emphasis (main engine only)
+        vs["style"] = cfg["elevenlabs_style"]
+    if abs(speed - 1.0) > 1e-3:
+        vs["speed"] = max(0.7, min(1.2, speed))
     req = urllib.request.Request(
         "https://api.elevenlabs.io/v1/text-to-speech/%s" % voice,
-        data=json.dumps(dict(text=text, model_id="eleven_multilingual_v2",
-                             voice_settings=dict(stability=0.45, similarity_boost=0.8,
-                                                 speed=max(0.7, min(1.2, speed))))).encode(),
+        data=json.dumps(dict(text=text, model_id=cfg.get("elevenlabs_model", "eleven_multilingual_v2"),
+                             voice_settings=vs)).encode(),
         headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"})
     path = os.path.join(out_dir, "vo_raw.mp3")
     try:
@@ -103,7 +108,9 @@ def make(clip, provider=None, voice=None, speed=None):
     cfg = settings.load()["voice"]
     provider = provider or cfg.get("provider", "edge")
     speed = float(speed or cfg.get("speed", 1.1))
-    text = open(os.path.join(clip, "script.txt"), encoding="utf8").read().strip()
+    plain = open(os.path.join(clip, "script.txt"), encoding="utf8").read().strip()
+    acted = os.path.join(clip, "voice_script.txt")     # optional: the same words with delivery cues for ElevenLabs v3
+    acted = open(acted, encoding="utf8").read().strip() if os.path.exists(acted) else None   # ([whispers], CAPS, ...)
     out_dir = os.path.join(clip, "audio")
     os.makedirs(out_dir, exist_ok=True)
     for old in ("vo_raw.mp3", "vo_raw.wav"):
@@ -114,6 +121,7 @@ def make(clip, provider=None, voice=None, speed=None):
         v = (voice or cfg.get(p + "_voice")) if i == 0 else cfg.get(p + "_voice")
         v = (v or DEFAULT_VOICE[p]).split(" ")[0]
         try:
+            text = acted if (p == "elevenlabs" and acted) else plain      # free voices would read the cues aloud
             path = PROVIDERS[p](text, v, speed, out_dir)
             print("voice made with %s (%s) -> %s" % (p, v, path))
             return path

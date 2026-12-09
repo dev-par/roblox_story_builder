@@ -14,11 +14,17 @@ ATLAS_W, ATLAS_H = 1024, 512
 
 
 def roblox_content_dir():
-    base = os.path.join(os.environ["LOCALAPPDATA"], "Roblox", "Versions")
-    hits = glob.glob(os.path.join(base, "*", "content", "avatar", "compositing"))
-    if not hits:
-        raise FileNotFoundError("Roblox install not found under %s" % base)
-    return os.path.dirname(os.path.dirname(hits[0]))
+    """Roblox's own content folder (Windows: %LOCALAPPDATA%/Roblox/Versions/*/content; Mac: inside Roblox.app)."""
+    pats = []
+    if os.environ.get("LOCALAPPDATA"):
+        pats.append(os.path.join(os.environ["LOCALAPPDATA"], "Roblox", "Versions", "*", "content"))
+    pats += ["/Applications/Roblox.app/Contents/Resources/content",
+             os.path.expanduser("~/Applications/Roblox.app/Contents/Resources/content")]
+    for p in pats:
+        hits = glob.glob(os.path.join(p, "avatar", "compositing"))
+        if hits:
+            return os.path.dirname(os.path.dirname(hits[0]))
+    raise FileNotFoundError("Roblox install not found (looked in: %s)" % "; ".join(pats))
 
 
 def _load(name):

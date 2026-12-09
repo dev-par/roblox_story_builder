@@ -39,8 +39,18 @@ python make_video.py voice <name> --target <sec>     narration (free voice by de
 python make_video.py check <name>                    finds staging problems: fix every one
 python make_video.py preview <name>                  quick low-res render + contact sheets to look at
 python make_video.py final <name>                    full 1080x1920 -> bounce/clips/<name>/out.mp4
+  (add --res 900x1600 --samples 16 for a faster, slightly softer final)
 python new_character.py ...                          make a character (see CHARACTERS.md)
+python tools/shop_search.py "words" --kind hair      search the Roblox shop, saves a picture grid of results
+python tools/get_face.py <id> --for <name> --as sad  give a character their own face for one expression
+python tools/lift_hair.py <name>                     shorten hair that hides a character's eyes
+python tools/make_outfit.py shirt out.png --torso ... draw a plain shirt/pants template (hero suits, uniforms)
 ```
+
+Where the newer tools are explained:
+- Per-character faces, shop search and hair fixes: CHARACTERS.md ("Finding items", "Faces", "Hair").
+- The default colour and face light, and ghosts with the `glow` verb: bounce/STORY_PIPELINE.md "Quality kit".
+- Where to add each new kind of thing: bounce/LESSONS.md section 4.
 
 ## Rules for every video (the house style)
 

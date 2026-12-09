@@ -564,6 +564,7 @@ def sit_idle(a, t0, t1):
         ra = A * wave(t - al) * env(t - al)
         return {"torso.roll": r, "head.tilt": -P["sway_head"] * rh, "arms.raise": (-ra, ra),
                 "head.nod": 1.5 * abs(wave(t)) * e}
+    _sway.idle = True
     return t1
 
 
@@ -607,6 +608,7 @@ def hold(a, t0, t1, kind="alive", roll=None):
             out["root.x"] = X * n(5, t) * e
             out["root.y"] = X * 0.5 * n(6, t) * e
         return out
+    _alive.idle = True
     return t1
 
 

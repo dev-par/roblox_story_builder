@@ -64,6 +64,7 @@ def main():
     if not kept:
         return
     out = os.path.join(ROOT, "out", "models")
+    os.makedirs(out, exist_ok=True)
     blender = _settings().blender_exe()
     subprocess.run([blender, "-b", "--python", os.path.join(ROOT, "blender", "preview_models.py"), "--", out] +
                    [str(m["id"]) for _, m in kept], capture_output=True)

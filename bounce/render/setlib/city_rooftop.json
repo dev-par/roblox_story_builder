@@ -1,0 +1,9 @@
+{
+  "use": "rooftop at night, a ledge high over the city, villain on a roof, city lights below, aerial of a city at night, flying over a city, skyscraper roof",
+  "look": "city_night",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-12, -6, 12, 14],
+  "lanes": [],
+  "spots": [[0, -4, 180], [-6, 4, 0], [6, 4, 0]]
+}

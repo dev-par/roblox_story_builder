@@ -66,6 +66,7 @@ def sleep_layer(a, t0, t1):
         if t < t0 or t > t1:
             return {}
         return {"head.nod": 1.5 * math.sin(2 * math.pi * (t - t0) / 2.6)}
+    _breathe.idle = True
     return t1
 
 

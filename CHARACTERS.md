@@ -41,6 +41,18 @@ If you have a Roblox shirt or pants template image (a .png, 585x559 pixels; you 
 python new_character.py sam --like ben --shirt my_shirt.png --pants my_pants.png
 ```
 
+**No picture? Draw one from colours.** For outfits the shop doesn't have (a hero suit, a uniform, a lab coat, a team
+kit), `tools/make_outfit.py` draws a plain template:
+
+```
+python tools/make_outfit.py shirt assets/outfits/solar_shirt.png --torso "#fbfbf8" --arms "#f28c1b" --belt "#f28c1b" --buckle "#f6c445" --emblem sun
+python tools/make_outfit.py pants assets/outfits/solar_pants.png --legs "#fbfbf8" --boots "#f28c1b" --belt "#f28c1b"
+python new_character.py solar --like ben --bald --hair 14327068571 --shirt assets/outfits/solar_shirt.png --pants assets/outfits/solar_pants.png
+```
+
+Emblems: sun, star, bolt, circle. Also `--cuffs`, `--collar`, `--stripe`. `assets/outfits/` is not shared (git-ignored),
+like the characters.
+
 ## Way 3: Use any Roblox item (needs a free Roblox API key)
 
 Roblox only lets programs download clothing with a key. An **API key** is Roblox's official, safe way: it is NOT
@@ -75,8 +87,105 @@ python new_character.py sam --copy-user SomeRobloxName      # copies what that a
 **If it says "refused the API key":** check step 4 (legacy-asset, manage) and step 5 (IP addresses), and that the
 key hasn't expired. Delete the key at the same page any time to turn it off.
 
+## Finding items in the Roblox shop (no browser needed)
+
+`tools/shop_search.py` searches the Roblox catalogue and saves a picture grid of the results, so you can look at
+the items and pick ids. It needs no key (searching is public); building the character afterwards needs the key.
+
+```
+python tools/shop_search.py "white hair" --kind hair --n 24 --out hair.jpg
+python tools/shop_search.py "plaid shirt" --kind shirt --out shirts.jpg
+python tools/shop_search.py "roblox sad face" --kind decal --out sad.jpg      # faces (see below)
+```
+
+It prints `index  id  favourites  name` and writes the grid. `--kind` can be shirt, pants, hair, face, hat, decal or
+any.
+- **Pick by the picture, not the name.** The search matches words, so "white hair" also returns hair bows.
+- **Avoid "head" items for hair** (for example "Old Man Head"). They are a whole head with a painted face, so the face can
+  never change. Pick hair-only items.
+- Favourites (`fav`) are a rough quality signal.
+
+Newer 3D items (mesh format v6/v7, most hair made after 2023) need the `DracoPy` package. `setup_check.py --fix`
+installs it.
+
+## Faces: each character has their own, and they change with the mood
+
+A video asks for a face by expression name (`"face": "happy"` in a plan, or `A.pose(a, t, "neutral", face="sad")`).
+The renderer looks for the picture in this order:
+
+1. `assets/avatars_classic/<character>/faces/<expression>.png`: that character's own face (from the shop).
+2. `assets/generated/faces/<expression>.png`: the shared faces everyone else uses.
+
+**One face that never changes** (a mascot, a creepy always-smiling hero): copy a single picture to every
+expression name the story uses, e.g. the classic smile from `assets/avatars_classic/red/face.png` scaled to
+1024x1024 as `faces/neutral.png`, `happy.png`, `talk.png`....
+
+If the character has their own `neutral.png`, that is also their resting face when no expression is set. So give
+each main character their own set, and the extras keep the shared faces.
+
+**Expression names** (the shared set; use the same names for own faces): neutral, happy, joy, grin, smug, sad, cry,
+sob, teary, worried, shock, terror, scream, angry, furious, evil, sus, love, blushing, sleep, pain, dizzy, talk,
+creepy, blank. A character only needs the ones their story uses. Anything missing falls back to the shared face.
+
+**Getting faces from the shop.** Classic faces aren't sold any more (they became 3D heads), so use **decals**:
+flat face pictures people upload to the Creator Store.
+
+```
+python tools/shop_search.py "roblox angry face" --kind decal --n 18 --out angry.jpg      # look, pick an id
+python tools/get_face.py <decal id> --for sam --as angry
+```
+
+`get_face.py` does the rest:
+- downloads the picture (needs the API key);
+- makes the background see-through by filling in from the edges, so eye whites inside outlines stay;
+- crops to the drawing and places it where faces sit on the head (1024x1024, centred at 512,545).
+
+Options:
+- `--scale 0.85` makes the features smaller.
+- `--drop 50` moves them down (pixels).
+- `get_face.py <id> out.png` saves anywhere, for trying faces out.
+
+**How to pick a set that looks like one person:**
+- Choose one drawing style per character, for example dot eyes, brown eyes with brows, or the "man face" with
+  brows. Search words that work: chill, smirk, angry, sad, shocked, evil grin, crying, happy, scared, "man face".
+- Each character should get a different style, so the cast doesn't share one face.
+- Use one picture for nearby names: happy and joy can be the same picture, and so can angry and furious, or cry
+  and sob.
+
+**Check them:** render a close-up of every character in several moods, one row per character.
+
+```
+CAST=sam,mia FACE=neutral,happy,angry,sad,shock python bounce/run.py bounce/scenes/casttest.py --fps 24 --sheet-only --out <dir>
+blender -b --python bounce/render/blender_render.py -- <dir>/bake.json <dir>/r --res 540x960 --samples 16 --frames 3-3
+```
+
+Each face is held for 4 frames; render frames 3, 7, 11, ... (the 3rd frame of each), because the cut between
+faces blurs.
+
+## Hair that covers the eyes
+
+Messy or emo hair often hangs over the eyes, and then no expression reads. Shorten it:
+
+```
+python tools/lift_hair.py sam --amount 0.25                    # every head accessory
+python tools/lift_hair.py sam --id <hair id> --amount 0.25     # just the hair, not glasses or a hat
+```
+
+- The top of the hair stays and the lower edge moves up.
+- It changes the built `avatar.json`. Running it again lifts more. Rebuilding with `new_character.py` undoes it.
+- If the hair still sits low, place the face lower too: `get_face.py ... --scale 0.85 --drop 50`.
+- A hat that disappears inside big hair can be made bigger and raised by editing that accessory's `verts` in
+  `avatar.json`. A flat cap over thick hair needed scale 1.18 and +0.22 up.
+
 ## Where characters live
 
 - `avatars_classic/<name>.json`: the recipe (skin colours, shirt, pants, accessories).
 - `assets/avatars_classic/<name>/`: the built character the renderer uses.
+- `assets/avatars_classic/<name>/faces/`: that character's own expressions (optional, see "Faces").
+- `assets/avatars_classic/<name>/extras.json`: extra things they always wear. Now: a cape,
+  `{"cape": {"color": "#d9480f", "inner": "#f6f1e7", "length": 3.6}}` (superheroes; it flutters in the wind).
+- `assets/generated/faces/`: the shared expressions.
 - `assets/cache/`: downloaded Roblox files (everything the bundled characters need is already here).
+
+Downloaded items and faces are other people's uploads, so new ones stay out of the public repo (git-ignored). Each
+person downloads their own with their key.

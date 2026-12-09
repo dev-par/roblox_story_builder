@@ -1,0 +1,9 @@
+{
+  "use": "a road at dusk / blue hour, walking home at night, sidewalk by a road with a railing, billboard, street lamps, edge of town",
+  "look": "twilight",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-14, -1.5, 14, 2],
+  "lanes": [[-80, 0.3, 80, 0.3]],
+  "spots": [[0, 0.3, 90]]
+}

@@ -130,6 +130,7 @@ class Actor:
         self.pivot_z = -1.0      # root.pivot point below the torso centre: -1 = hips, -3 = feet
         self._nospring = {}     # channel -> [(t0, t1)]: spring off (follows keys exactly) inside the window
         self.layers = []        # callables (actor, t) -> {channel: additive offset}
+        self.still_from = None  # time after which idle layers (breathing, sway: fn.idle = True) stop: dead / limp
         self.face_keys = []     # (t, face name) for expression swaps
         self.events = []        # recorded key moments (see event())
         self.visible = [(0.0, True)]
@@ -320,6 +321,8 @@ class Actor:
             out["lleg.swing"] += k
             out["rleg.swing"] += k
         for fn in self.layers:
+            if getattr(fn, "idle", False) and self.still_from is not None and t >= self.still_from:
+                continue
             for c, v in (fn(self, t) or {}).items():
                 for cc, vv in _expand({c: v}).items():
                     out[cc] = out.get(cc, 0.0) + vv
@@ -351,6 +354,10 @@ class Actor:
         top=z of the head top incl. a hair/hat allowance). For camera framing of sitting/lying/jumping bodies."""
         w = self.world(t)
         pts, head = body_points(w["eul"])
+        g = self.size_at(t)                     # shrink / grow (plan_story size_to): the body scales about its root
+        if g != 1.0:
+            pts = [(px * g, py * g, pz * g) for px, py, pz in pts]
+            head = tuple(v * g for v in head)
         yw = w["yaw"]
         c, s_ = math.cos(yw), math.sin(yw)
         lx, ly, lz = w["loc"]
@@ -360,6 +367,19 @@ class Actor:
         mn = tuple(min(q[i] for q in wp) for i in range(3))
         mx = tuple(max(q[i] for q in wp) for i in range(3))
         return dict(min=mn, max=mx, head=hw, top=max(mx[2], hw[2] + 0.6 + hair))
+
+    def size_at(self, t):
+        """Body size at t (1.0 = normal), from size_keys [(t0, size, dur)] set by plan_story's shrink / grow."""
+        g = 1.0
+        for (t0, val, dur) in sorted(getattr(self, "size_keys", None) or []):
+            if t >= t0 + dur:
+                g = val
+            elif t > t0:
+                g = g + (val - g) * (t - t0) / max(dur, 1e-6)
+                break
+            else:
+                break
+        return g
 
     def event(self, t, name, **data):
         """Record a key moment of a move (e.g. "land", "impact", "contact", "sit", "stop") so cameras and
@@ -676,11 +696,25 @@ class Scene:
                         else:
                             break
                     fr["actors"][a.name]["bug"] = round(g, 4)
+                if getattr(a, "size_keys", None):                     # body size 1.0 = normal (plan_story shrink/grow)
+                    fr["actors"][a.name]["size"] = round(a.size_at(t), 4)
+                if getattr(a, "ghost", None):                         # see-through glow 0..1 (plan_story glow)
+                    g = 1.0
+                    for (t0, val, dur) in sorted(getattr(a, "ghost_keys", [])):
+                        if t >= t0 + dur:
+                            g = val
+                        elif t > t0:
+                            g = g + (val - g) * (t - t0) / max(dur, 1e-6)
+                            break
+                        else:
+                            break
+                    fr["actors"][a.name]["ghost"] = round(g, 4)
             frames.append(fr)
         _hide_blocking_extras(self, frames)
         extra = {"look": self.look} if self.look else {}
         return dict(name=self.name, fps=fps, set=self.set, frames=frames, **extra, joint_order=JOINT_ORDER,
                     actors={a.name: a.avatar for a in self.actors},
+                    ghosts={a.name: a.ghost for a in self.actors if getattr(a, "ghost", None)},
                     captions=self.captions, effects=self.effects, props=self.props, events=self.events(),
                     held={a.name: a.held for a in self.actors if getattr(a, "held", None)})
 
@@ -689,7 +723,8 @@ class Scene:
         than `min_overlap` studs on every axis. Returns [(t, a, b, overlap)], one entry per pair (worst moment).
         Run it on every segment before rendering; fix by moving marks or timing."""
         self.prepare()
-        acts = [a for a in self.actors if not (skip_extras and getattr(a, "extra", False))]
+        acts = [a for a in self.actors if not (skip_extras and getattr(a, "extra", False))
+                and not getattr(a, "ghost", None)]          # ghosts pass through people on purpose
         worst = {}
         n = int(round(self.duration * fps))
         for i in range(n):

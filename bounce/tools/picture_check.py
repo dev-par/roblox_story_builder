@@ -74,6 +74,8 @@ def _evidence(b):
             ev.update({"verb:walk", "verb:run"} if tk.get("speed", 5.5) > 7 else {"verb:walk"})
         if style.partition(":")[0] in ("beetle", "ladybug", "firefly", "cootie", "queen"):  # (dog is not a bug)
             ev.add("creature:bug")
+    for fx in b.get("fx", []):                         # effects: fx:streaks, fx:arcs, fx:bubble, ... and fx:*
+        ev.update({"fx:" + str(fx.get("kind")), "fx:*"})
     if b.get("bus") is not None:
         ev.add("bus")
     life = b.get("life", [0, 0])

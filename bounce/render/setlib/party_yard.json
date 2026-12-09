@@ -1,0 +1,9 @@
+{
+  "use": "birthday party, party outside a house, driveway, garage door, front of a house by day, balloons, cake, block party",
+  "look": "day",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-12, -7, 12, 6],
+  "lanes": [],
+  "spots": [[-3.5, 1.5, 0], [-6.5, -1.0, 30], [4.0, 1.0, -30], [-9, 2, 20]]
+}

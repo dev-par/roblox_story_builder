@@ -21,6 +21,20 @@ def _m(color, rough=0.5, emit=0.0, spec=0.35):
     return _MATS[key]
 
 
+def _clear_m(color, alpha):
+    key = ("clear", color, alpha)
+    if key not in _MATS:
+        m = S.mat("prop_clear_%s" % color.strip("#"), color, 0.05, 0.0, 0.6)
+        bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        bsdf.inputs["Alpha"].default_value = alpha
+        try:
+            m.surface_render_method = "BLENDED"
+        except Exception:
+            m.blend_method = "BLEND"
+        _MATS[key] = m
+    return _MATS[key]
+
+
 class Kit:
     def __init__(self, name):
         self.root = bpy.data.objects.new(name, None)
@@ -47,11 +61,17 @@ class Kit:
             md.limit_method = "ANGLE"
         return ob
 
-    def box(self, size, loc, color, rot=(0, 0, 0), rough=0.5, emit=0.0, bevel=0.05):
+    def box(self, size, loc, color, rot=(0, 0, 0), rough=0.5, emit=0.0, bevel=0.05, alpha=None):
+        """alpha (0-1): see-through (clear plastic, glass); None = solid."""
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=1.0)
         bmesh.ops.scale(bm, vec=size, verts=bm.verts)
-        return self._ob(bm, color, loc, rot, rough, emit, min(bevel, min(size) * 0.3), False)
+        ob = self._ob(bm, color, loc, rot, rough, emit, min(bevel, min(size) * 0.3), False)
+        if alpha is not None:
+            ob.data.materials.clear()
+            ob.data.materials.append(_clear_m(color, alpha))
+            ob.visible_shadow = False
+        return ob
 
     def cyl(self, r, h, loc, color, rot=(0, 0, 0), r2=None, sides=24, rough=0.5, emit=0.0, bevel=0.03):
         """Cylinder / frustum centred on loc (axis = local z before rot)."""
@@ -413,6 +433,233 @@ def rocking_chair(k):
     k.box((1.7, 1.5, 0.2), (0, 0.05, 1.75), "#dc2626", rough=0.9, bevel=0.08)           # cushion
 
 
+def chair(k):                         # a sturdy wooden armchair (porch, park, living room), seat top at z 1.6
+    wood, dark = "#8b5a2b", "#6b4220"
+    for x in (-0.95, 0.95):
+        k.box((0.24, 0.24, 1.5), (x, 0.8, 0.75), dark, bevel=0.05)                       # front legs
+        k.box((0.24, 0.24, 3.9), (x, -0.85, 1.95), dark, rot=(-6, 0, 0), bevel=0.05)     # back legs up into the back
+        k.box((0.22, 1.8, 0.2), (x, 0.0, 2.45), wood, bevel=0.06)                        # arm rests
+        k.box((0.18, 0.18, 0.85), (x, 0.75, 2.0), dark, bevel=0.04)                      # arm posts
+    k.box((2.1, 1.9, 0.26), (0, 0, 1.47), wood, bevel=0.07)                              # seat
+    for z in (2.3, 2.95, 3.6):
+        k.box((1.7, 0.16, 0.36), (0, -0.92 - (z - 2.3) * 0.08, z), wood, rot=(-6, 0, 0), bevel=0.05)   # back slats
+
+
+def lawn_chair(k):                    # a folding lawn chair (picnics, crowds outdoors, ceremonies), seat top 1.4
+    frame, web = "#d1d5db", "#2563eb"
+    for x in (-0.95, 0.95):
+        k.box((0.14, 0.14, 1.6), (x, 0.7, 0.7), frame, rot=(12, 0, 0), bevel=0.03)
+        k.box((0.14, 0.14, 3.4), (x, -0.75, 1.6), frame, rot=(-12, 0, 0), bevel=0.03)
+        k.box((0.14, 1.6, 0.14), (x, 0.0, 2.1), frame, bevel=0.03)
+    k.box((1.9, 1.6, 0.12), (0, 0.05, 1.33), web, rough=0.9, bevel=0.02)
+    k.box((1.9, 0.12, 1.5), (0, -0.95, 2.35), web, rot=(-12, 0, 0), rough=0.9, bevel=0.02)
+
+
+def bed(k):                           # a single bed: head at -y (headboard), foot posts at +y; top of the mattress z 2.1
+    frame, sheet, pillow, mat_ = "#1e2a44", "#3d6fa8", "#f4f6fb", "#e9ecef"
+    for x in (-1.9, 1.9):
+        k.box((0.3, 0.3, 4.4), (x, -3.55, 2.2), frame, bevel=0.06)                        # head posts
+        k.box((0.3, 0.3, 3.0), (x, 3.55, 1.5), frame, bevel=0.06)                         # foot posts
+        k.box((0.18, 7.1, 0.3), (x, 0.0, 1.0), frame, bevel=0.04)                         # side rails
+    k.box((3.8, 0.18, 1.6), (0, -3.55, 3.2), frame, bevel=0.04)                           # headboard
+    k.box((3.8, 0.18, 0.5), (0, 3.55, 2.5), frame, bevel=0.04)                            # foot rail
+    k.box((3.6, 7.0, 0.7), (0, 0.0, 1.45), mat_, rough=0.8, bevel=0.1)                    # mattress
+    k.box((3.75, 5.0, 0.3), (0, 1.0, 1.95), sheet, rough=0.85, bevel=0.1)                 # blanket
+    k.box((2.6, 1.3, 0.45), (0, -2.6, 2.05), pillow, rough=0.85, bevel=0.18)
+
+
+def bassinet(k):                      # a baby's hospital bassinet: a pale clear tub on four legs, a name card; tub floor z 3.0
+    leg, tub, card = "#1e2a44", "#cfe3f2", "#ffffff"
+    for (x, y) in ((-1.2, -0.9), (1.2, -0.9), (-1.2, 0.9), (1.2, 0.9)):
+        k.cyl(0.09, 2.6, (x, y, 1.3), leg)
+    k.box((3.0, 2.3, 0.25), (0, 0, 2.7), "#b7c9d6", rough=0.3, bevel=0.06)                # base tray
+    for (sx, sy, x, y) in ((3.0, 0.12, 0, -1.1), (3.0, 0.12, 0, 1.1), (0.12, 2.3, -1.45, 0), (0.12, 2.3, 1.45, 0)):
+        k.box((sx, sy, 1.1), (x, y, 3.35), tub, rough=0.08, bevel=0.03, alpha=0.28)       # clear sides
+    k.box((2.6, 1.9, 0.35), (0, 0, 3.0), "#f8fafc", rough=0.9, bevel=0.1)                 # little mattress
+    k.box((1.2, 0.06, 0.5), (0, 1.18, 3.3), card, bevel=0.02)                             # name card
+    k.box((0.9, 0.03, 0.14), (0, 1.22, 3.3), "#2563eb", bevel=0.0)
+
+
+def fire_helmet(k):                   # a red firefighter's helmet with a wide back brim and a gold badge (on a table)
+    k.sphere(0.55, (0, 0, 0.35), "#d62828", scale=(1, 1.15, 0.8), rough=0.3)
+    k.cyl(0.85, 0.08, (0, 0.15, 0.12), "#b91c1c", r2=0.8, rough=0.35)
+    k.box((0.45, 0.06, 0.5), (0, -0.62, 0.45), "#facc15", rot=(-15, 0, 0), rough=0.3, bevel=0.03)
+
+
+def toy_shelf(k):                     # a wall shelf with three wooden bear toys (nursery, kid's room); hang it at z ~5.5
+    k.box((3.6, 0.7, 0.16), (0, 0, 0), "#e7e0d6", bevel=0.03)
+    for (x, c) in ((-1.1, "#b9824d"), (0.0, "#d8b07a"), (1.1, "#e7a3a3")):
+        k.sphere(0.34, (x, 0, 0.42), c, rough=0.6)
+        k.sphere(0.26, (x, 0, 0.95), c, rough=0.6)
+        for ex in (-0.16, 0.16):
+            k.sphere(0.09, (x + ex, 0, 1.17), c, rough=0.6)
+
+
+def bunting(k):                       # a string of pastel triangle flags, 8 wide (parties, nurseries, fairs); hang at z ~7
+    k.box((8.2, 0.03, 0.03), (0, 0, 0), "#9ca3af", bevel=0.0)
+    for i, c in enumerate(("#fbcfe8", "#bfdbfe", "#fde68a", "#bbf7d0", "#ddd6fe", "#fecaca", "#bae6fd", "#fef08a")):
+        x = -3.6 + i * 1.03
+        k.box((0.75, 0.04, 0.75), (x, 0, -0.42), c, rot=(0, 45, 0), bevel=0.0)
+
+
+def wall_clock(k):                    # a round wall clock (face toward +y); hang it on a wall
+    k.cyl(0.8, 0.15, (0, 0, 0), "#1f2937", rot=(90, 0, 0))
+    k.cyl(0.7, 0.17, (0, 0.01, 0), "#ffffff", rot=(90, 0, 0))
+    k.box((0.07, 0.04, 0.5), (0, 0.11, 0.2), "#111827", bevel=0.0)
+    k.box((0.4, 0.04, 0.07), (0.18, 0.11, 0), "#111827", bevel=0.0)
+
+
+def notice_board(k):                  # a white sign board on two posts (face toward +y); words go on it with "text"
+    for x in (-2.4, 2.4):
+        k.box((0.3, 0.3, 6.6), (x, -0.1, 3.3), "#9ca3af", rough=0.4, bevel=0.04)
+    k.box((6.2, 0.25, 3.4), (0, 0, 5.0), "#2563eb", rough=0.5, bevel=0.05)                # blue rim
+    k.box((5.8, 0.3, 3.0), (0, 0.02, 5.0), "#ffffff", rough=0.6, bevel=0.03)
+
+
+def billboard(k):                     # a big roadside billboard on steel legs (face toward +y), 16 x 8, bottom at z 8
+    for x in (-5.0, 5.0):
+        k.box((0.5, 0.5, 9.0), (x, -0.3, 4.5), "#4b5563", rough=0.5, bevel=0.05)
+    k.box((16.4, 0.5, 8.4), (0, 0, 12.2), "#e5e7eb", rough=0.5, bevel=0.05)
+    k.box((16.0, 0.4, 8.0), (0, 0.1, 12.2), "#fde68a", rough=0.6, bevel=0.03)
+    k.box((16.4, 1.4, 0.2), (0, 0.6, 7.9), "#6b7280", rough=0.5, bevel=0.03)              # catwalk
+    k.cyl(2.2, 0.15, (-4.0, 0.35, 12.6), "#f59e0b", rot=(90, 0, 0), emit=0.6)                # art: a smiling sun
+    for i in range(10):
+        a_ = 2 * math.pi * i / 10
+        k.box((0.35, 0.1, 1.1), (-4.0 + 2.9 * math.cos(a_), 0.33, 12.6 + 2.9 * math.sin(a_)), "#fbbf24",
+              rot=(0, -math.degrees(a_) + 90, 0), emit=0.6, bevel=0.0)
+    for ex in (-0.7, 0.7):
+        k.box((0.3, 0.1, 0.45), (-4.0 + ex, 0.45, 13.1), "#3f2a14", bevel=0.0)
+    k.box((1.6, 0.1, 0.25), (-4.0, 0.45, 11.9), "#3f2a14", bevel=0.0)
+
+
+def rock_golem(k):                    # a giant rock monster (villain, giant, golem): tumbled grey blocks with glowing
+    import random                     # teal cracks; ~10 tall, faces +y. Fly it with a "path"; scale 1-3.
+    r = random.Random(11)
+    greys = ("#4b5563", "#596270", "#3f4652", "#6b7280")
+    def chunk(cx, cy, cz, s_):
+        k.box((s_ * r.uniform(0.8, 1.2), s_ * r.uniform(0.8, 1.2), s_ * r.uniform(0.8, 1.2)), (cx, cy, cz),
+              r.choice(greys), rot=(r.uniform(-25, 25), r.uniform(-25, 25), r.uniform(-25, 25)), rough=0.9, bevel=0.08)
+    for i in range(14):                                                                  # body
+        chunk(r.uniform(-1.6, 1.6), r.uniform(-1.0, 1.0), 4.0 + r.uniform(-1.8, 2.4), r.uniform(1.2, 2.0))
+    for i in range(5):                                                                   # head
+        chunk(r.uniform(-0.6, 0.6), r.uniform(-0.3, 0.5), 8.0 + r.uniform(-0.4, 0.6), r.uniform(0.8, 1.2))
+    for sx in (-1, 1):                                                                   # arms and legs
+        for j in range(4):
+            chunk(sx * (2.6 + j * 0.25), r.uniform(-0.3, 0.3), 5.6 - j * 1.1, r.uniform(0.8, 1.2))
+        for j in range(3):
+            chunk(sx * 1.0, r.uniform(-0.3, 0.3), 1.8 - j * 0.9, r.uniform(0.8, 1.1))
+    for i in range(7):                                                                   # glowing cracks
+        k.box((0.12, 0.1, r.uniform(1.0, 2.2)), (r.uniform(-1.4, 1.4), 1.25, 3.5 + r.uniform(-1.5, 2.5)), "#2dd4bf",
+              rot=(0, r.uniform(-30, 30), 0), emit=4.0, bevel=0.0)
+    for ex in (-0.35, 0.35):
+        k.box((0.25, 0.1, 0.18), (ex, 0.85, 8.2), "#5eead4", emit=6.0, bevel=0.0)
+
+
+def birthday_cake(k):                 # a white two-tier birthday cake with lit candles (on a table, z = table top)
+    k.cyl(1.0, 0.8, (0, 0, 0.4), "#fdf2f8", rough=0.6)
+    k.cyl(0.7, 0.6, (0, 0, 1.1), "#ffffff", rough=0.6)
+    k.torus(1.0, 0.08, (0, 0, 0.8), "#f9a8d4", rough=0.6)
+    for i in range(5):
+        a_ = 2 * math.pi * i / 5
+        x, y = 0.4 * math.cos(a_), 0.4 * math.sin(a_)
+        k.cyl(0.04, 0.45, (x, y, 1.62), "#93c5fd")
+        k.sphere(0.07, (x, y, 1.9), "#fde68a", scale=(1, 1, 1.6), emit=6.0)
+
+
+def party_table(k):                   # a long white party table with a bowl of snacks, cups and a wrapped gift; top z 3
+    k.box((7.0, 3.0, 0.25), (0, 0, 2.9), "#f8fafc", rough=0.4, bevel=0.05)
+    for (x, y) in ((-3.2, -1.2), (3.2, -1.2), (-3.2, 1.2), (3.2, 1.2)):
+        k.box((0.35, 0.35, 2.8), (x, y, 1.4), "#9ca3af", rough=0.5, bevel=0.04)
+    k.cyl(0.8, 0.45, (-0.6, 0.2, 3.25), "#ffffff", r2=0.95, rough=0.4)
+    for i in range(6):
+        k.sphere(0.22, (-0.6 + 0.35 * math.cos(i), 0.2 + 0.35 * math.sin(i), 3.5), "#e0a458", rough=0.8)
+    k.box((1.0, 0.8, 0.8), (1.0, 0.0, 3.43), "#facc15", rot=(0, 0, 15), rough=0.5, bevel=0.05)
+    for (x, y, c) in ((2.6, 0.6, "#86efac"), (-2.6, -0.5, "#c4b5fd"), (2.3, -0.8, "#fda4af")):
+        k.cyl(0.25, 0.55, (x, y, 3.3), c, rough=0.5)
+    for (x, y) in ((-2.0, 0.8), (0.4, -0.9), (2.0, 0.9)):
+        k.cyl(0.45, 0.05, (x, y, 3.05), "#ffffff", rough=0.4)
+
+
+def crate(k):                         # a sturdy wooden crate, 3 x 3 x 1.8 (a seat, a step, a stand); top z 1.8
+    k.box((3.0, 3.0, 1.8), (0, 0, 0.9), "#a86b3c", rough=0.8, bevel=0.06)
+    for z in (0.45, 1.35):
+        k.box((3.05, 3.05, 0.12), (0, 0, z), "#8a5530", rough=0.8, bevel=0.02)
+
+
+_BALLOON = [0]
+
+
+def balloon(k):                       # a party balloon on a string; each one built takes the next colour; top ~z 9
+    cols = ("#f9a8d4", "#93c5fd", "#c4b5fd", "#fde68a", "#86efac", "#fca5a5")
+    _BALLOON[0] += 1
+    k.sphere(0.55, (0, 0, 8.3), cols[_BALLOON[0] % len(cols)], scale=(1, 1, 1.2), rough=0.25)
+    k.box((0.02, 0.02, 5.5), (0, 0, 4.9), "#e5e7eb", bevel=0.0)
+
+
+def headstone(k):                     # a rounded grey headstone on a grass mound with flowers (face toward +y); text
+    k.box((2.6, 0.6, 3.0), (0, 0, 1.6), "#9ca3af", rough=0.85, bevel=0.08)             #   = engraved name / dates
+    k.cyl(1.3, 0.6, (0, 0, 3.1), "#9ca3af", rot=(90, 0, 0), rough=0.85)
+    k.box((3.4, 1.4, 0.4), (0, 0.3, 0.2), "#8b929c", rough=0.9, bevel=0.06)
+    k.sphere(1.6, (0, 1.8, 0.0), "#4d8f2f", scale=(1.1, 1.3, 0.25), rough=0.9)
+    for (x, c) in ((-0.8, "#f472b6"), (0.0, "#fde047"), (0.8, "#f9fafb")):
+        k.cyl(0.03, 0.6, (x, 0.9, 0.5), "#3f7d22")
+        k.sphere(0.16, (x, 0.9, 0.85), c, rough=0.6)
+
+
+def lantern(k):                       # a glowing lantern on a short pole, carried in one hand (held: "lantern")
+    k.cyl(0.05, 1.6, (0, 0, 0.8), "#3f7d22")
+    k.sphere(0.35, (0, 0, 1.75), "#fffbe6", emit=7.0)
+    k.cyl(0.2, 0.08, (0, 0, 2.12), "#374151")
+
+
+def cottage(k):                       # a small red-brick cottage with a dark roof and a white door (faces +y), ~8 tall;
+    k.box((7.0, 6.0, 5.0), (0, 0, 2.5), "#8b2f24", rough=0.9, bevel=0.05)     #   floats nicely in dream shots
+    for z in (1.0, 2.0, 3.0, 4.0):
+        k.box((7.05, 6.05, 0.06), (0, 0, z), "#6e241c", rough=0.9, bevel=0.0)
+    for sx in (-1, 1):
+        k.box((4.6, 6.8, 0.35), (sx * 1.75, 0, 6.2), "#3b3f4a", rot=(0, sx * 38, 0), rough=0.8, bevel=0.03)
+    k.box((1.4, 0.2, 2.6), (0.0, 3.05, 1.3), "#e5e7eb", rough=0.6, bevel=0.03)
+    k.box((1.1, 0.2, 1.1), (-2.2, 3.05, 3.0), "#fde68a", emit=1.5, bevel=0.02)
+
+
+def grocery_bag(k):                   # a brown paper grocery bag with a loaf and a milk carton sticking out (held)
+    k.box((1.3, 0.9, 1.5), (0, 0, 0), "#b08350", rough=0.9, bevel=0.03)
+    k.box((0.5, 0.5, 0.9), (0.3, 0.05, 0.9), "#f8fafc", rough=0.5, bevel=0.03)          # milk carton
+    k.box((0.52, 0.52, 0.2), (0.3, 0.05, 1.42), "#60a5fa", rough=0.5, bevel=0.02)
+    k.box((0.45, 0.8, 0.45), (-0.3, 0.0, 0.85), "#d9a55b", rot=(0, 0, 20), rough=0.8, bevel=0.15)  # bread
+
+
+def tv_screen(k):                     # a big flat TV on a low stand (faces +y), screen 6.4 x 3.6 at z ~4.4, lit: shows a
+    k.box((7.4, 1.6, 1.6), (0, 0, 0.8), "#3b2f2a", rough=0.6, bevel=0.05)               #   smiling sun; "text" = caption
+    k.box((6.8, 0.3, 4.0), (0, 0, 4.0), "#111827", rough=0.3, bevel=0.04)
+    k.box((6.4, 0.1, 3.6), (0, 0.16, 4.0), "#fde68a", emit=1.8, bevel=0.0)
+    k.cyl(0.8, 0.05, (0, 0.24, 4.6), "#f59e0b", rot=(90, 0, 0), emit=2.5)
+    for i in range(8):
+        a_ = 2 * math.pi * i / 8
+        k.box((0.12, 0.05, 0.45), (1.15 * math.cos(a_), 0.24, 4.6 + 1.15 * math.sin(a_)), "#fbbf24",
+              rot=(0, -math.degrees(a_) + 90, 0), emit=2.5, bevel=0.0)
+    k.box((6.4, 0.06, 0.8), (0, 0.22, 2.6), "#ffffff", emit=1.5, bevel=0.0)              # caption strip
+
+
+def lab_chair(k):                     # a white padded lab chair on a pedestal with wires hanging from above (faces +y);
+    k.cyl(0.7, 1.4, (0, 0, 0.7), "#9ca3af", rough=0.4)                                  #   seat z 2.0
+    k.box((3.0, 3.0, 0.7), (0, 0, 1.75), "#f3f4f6", rough=0.5, bevel=0.25)
+    k.box((3.0, 0.8, 4.2), (0, -1.3, 3.9), "#f3f4f6", rot=(-8, 0, 0), rough=0.5, bevel=0.25)
+    for sx in (-1, 1):
+        k.box((0.6, 2.6, 0.5), (sx * 1.6, 0.1, 2.75), "#e5e7eb", rough=0.5, bevel=0.15)
+    k.cyl(2.2, 0.5, (0, -0.4, 12.0), "#e5e7eb", rough=0.4)                              # ring lamp above
+    k.cyl(1.9, 0.1, (0, -0.4, 11.72), "#ffffff", emit=6.0)
+    for i in range(10):                                                                  # wires down to the head
+        a_ = 2 * math.pi * i / 10
+        x, y = 1.2 * math.cos(a_), -0.4 + 1.2 * math.sin(a_)
+        k.box((0.07, 0.07, 6.2), (x * 0.7, y * 0.7 - 0.1, 8.6), "#111827", rot=(-math.sin(a_) * 8, math.cos(a_) * 8, 0),
+              bevel=0.0)
+
+
+# where a prop's words go when a plan gives it "text": (x, y, z, letter size, colour), in the prop's own space
+LABELS = {"tv_screen": (0.0, 0.3, 2.42, 0.42, "#1e3a8a"), "headstone": (0.0, 0.35, 2.5, 0.42, "#374151"), "notice_board": (0.0, 0.2, 5.0, 0.62, "#111827"), "billboard": (3.2, 0.35, 12.4, 1.25, "#9a3412")}
+
+
 def shelf_photo(k):
     k.box((3.0, 0.9, 0.18), (0, 0, 0), "#a16207", bevel=0.04)
     k.box((1.0, 0.12, 1.2), (-0.6, 0.0, 0.7), "#78350f", rot=(-8, 0, 0), bevel=0.04)    # frame
@@ -678,12 +925,57 @@ def ember(k):
     k.box((0.42, 0.42, 0.42), (0, 0, 0.21), "#ffb02e", rot=(25, 40, 15), emit=6.0, bevel=0.04)
 
 
+def glove(k):                         # a big golden glove (fist with a thumb and a ribbed cuff), faintly glowing
+    g, g2, G = "#f2b705", "#ffd84d", 1.7   # G: everything is drawn 1.7x so it reads when held in a hand
+
+    def sc(v):
+        return tuple(x * G for x in v)
+    k.box(sc((0.78, 0.6, 0.75)), sc((0, 0, 0.62)), g, rough=0.25, emit=0.5, bevel=0.2)                      # the fist
+    for x in (-0.27, -0.09, 0.09, 0.27):
+        k.box(sc((0.17, 0.22, 0.34)), sc((x, 0.28, 0.95)), g2, rough=0.25, emit=0.6, bevel=0.07)           # fingers
+    k.box(sc((0.26, 0.4, 0.42)), sc((0.46, 0.05, 0.72)), g, rot=(0, 28, 0), rough=0.25, emit=0.5, bevel=0.1)   # thumb
+    k.box(sc((0.86, 0.7, 0.3)), sc((0, 0, 0.12)), "#a16207", rough=0.4, bevel=0.07)                         # cuff
+    k.box(sc((0.2, 0.2, 0.2)), sc((0, 0.33, 0.7)), "#fff3b0", emit=2.0, bevel=0.05)                         # a jewel
+
+
+def pie(k):                           # a whole pie in a tin
+    k.cyl(0.95, 0.34, (0, 0, 0.17), "#e8b36a", sides=28, rough=0.7, bevel=0.06)
+    k.cyl(0.78, 0.1, (0, 0, 0.36), "#b4531a", sides=28, rough=0.6, bevel=0.03)
+    for a in (0, 60, 120):
+        k.box((1.5, 0.12, 0.08), (0, 0, 0.44), "#e8b36a", rot=(0, 0, a), bevel=0.02)
+
+
+def pie_half(k):                      # the same pie cut in half (a half disc)
+    for i in range(0, 181, 10):
+        a = math.radians(i)
+        k.box((0.3, 0.95, 0.34), (math.cos(a) * 0.48, math.sin(a) * 0.48, 0.17), "#e8b36a", rot=(0, 0, i - 90), rough=0.7, bevel=0.02)
+        k.box((0.26, 0.75, 0.1), (math.cos(a) * 0.4, math.sin(a) * 0.4, 0.37), "#b4531a", rot=(0, 0, i - 90), rough=0.6, bevel=0.01)
+
+
+def door_shadow(k):                   # a dark figure on frosted glass: too tall, narrow head tilted, arms to the knees
+    c = "#04060c"
+    k.box((0.5, 0.05, 0.55), (0.04, 0, 4.2), c, rot=(0, 9, 0), bevel=0.0)                    # head, tilted
+    k.box((0.38, 0.05, 0.4), (0.0, 0, 3.78), c, bevel=0.0)                                    # jaw
+    k.box((0.2, 0.05, 0.7), (0, 0, 3.4), c, bevel=0.0)                                        # a long neck
+    for sx in (-1, 1):
+        k.box((1.15, 0.05, 0.34), (sx * 0.62, 0, 3.05), c, rot=(0, sx * 16, 0), bevel=0.0)    # sloped shoulders
+        k.box((0.22, 0.05, 3.9), (sx * 1.12, 0, 1.15), c, bevel=0.0)                          # arms
+        for j in (-1, 0, 1):
+            k.box((0.07, 0.05, 0.75), (sx * 1.12 + j * 0.1, 0, -0.9), c, bevel=0.0)           # long fingers
+    k.box((0.85, 0.05, 2.5), (0, 0, 1.85), c, bevel=0.0)                                      # torso
+
+
+def door_feet(k):                     # two dark feet-shaped gaps in the strip of light under a door
+    k.box((0.7, 0.04, 0.22), (-0.8, 0, 0.11), "#04060c", bevel=0.0)
+    k.box((0.7, 0.04, 0.22), (0.8, 0, 0.11), "#04060c", bevel=0.0)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
-    "rocking_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
-    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember").split()}
+    "rocking_chair chair lawn_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
+    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember glove pie pie_half door_shadow door_feet bed bassinet fire_helmet toy_shelf bunting wall_clock notice_board billboard rock_golem birthday_cake party_table crate balloon headstone lantern cottage grocery_bag tv_screen lab_chair").split()}
 
 
 def build(name, parent=None):

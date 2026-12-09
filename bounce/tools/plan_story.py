@@ -29,8 +29,14 @@ plan.json
 Verbs: walk run scurry carry (to [x,y], "stop": false keeps walking), fall (face, direction), fall_back,
 drop (height: falls out of the sky, impact at "at"), sink (to/by, slam), pop (out of the floor), slide (dist, after a fall), backwards (dist, dur), get_up,
 help_up (target), jump (dx, dy, height), hop, pose (pose, face), look (turn, nod), nod, shock, wave (side),
-point (xy), face (face), turn (yaw), alive (until), hide, show, sfx (name, gain), hold (item), sit (on), stand,
-lie, sleep (on: bed), eat (item, until), ride (to, until), give (to, item). See STORY_PIPELINE "Using the set".
+point (xy), face (face), turn (yaw), alive (until), hide, show, sfx (name, gain), hold (item), sit (on: a set seat or a chair prop's name; "seated": true = already sitting), stand,
+lie, sleep (on: bed), eat (item, until), ride (to, until), give (to, item), fly (h, dur, "ease": "in" = gravity fall,
+"spin": tumble deg/s), drift (to, dur: glide, no steps), slump (goes limp: head drops, eyes shut, no more idle motion:
+dying, fainting), still (stops breathing/swaying from then on),
+shrink (to, dur; >1 grows),
+glow (to 0..1, dur; ghosts only). See STORY_PIPELINE "Using the set".
+Top-level "ghosts": {"<actor>": "#colour"} renders that actor see-through and glowing (STORY_PIPELINE "Quality kit").
+Faces: "face": "<expression>" uses the character's own faces/<expression>.png if they have one (CHARACTERS.md).
 Actors with no actions in a beat stay alive (breathing). Shots: omitted -> automatic coverage (a cut every
 <= 2.2 s, size/angle variety, follow on walkers, a low kick shot on every fall, a punch on reactions).
 """
@@ -339,6 +345,49 @@ def add_followers(S, b, at, actors, cast, seed):
                        scene=S, stop_at_end=False)
 
 
+def add_audience(S, b, at, cast, seed):
+    """beat["audience"]: [{"at": [x, y], "rows": 2, "cols": 5, "gap": 3.0, "row": 3.4, "yaw": 0, "chair": "lawn_chair",
+    "avatars": [...], "skip": [[r, c], ...], "faces": [...], "in_order": false, "arms_in": true}] -> extras already sitting in rows of chairs (an audience,
+    a ceremony, a waiting room, a classroom outdoors). Row 0 is the front (nearest "at" toward yaw); "chair": null
+    seats them on the ground. "avatars" defaults to the crowd pool minus the cast. They breathe, look about and react."""
+    import random
+    for k, ad in enumerate(b.get("audience", [])):
+        rng = random.Random(seed * 53 + k)
+        x0, y0 = ad["at"]
+        yaw = ad.get("yaw", 0.0)
+        hd = math.radians(yaw)
+        fx, fy = -math.sin(hd), math.cos(hd)              # the way they face
+        rx, ry = fy, -fx
+        rows, cols = ad.get("rows", 2), ad.get("cols", 5)
+        gap, row = ad.get("gap", 3.0), ad.get("row", 3.4)
+        chair = ad.get("chair", "lawn_chair")
+        pool = ad.get("avatars") or [a_ for a_ in crowd.EXTRAS if a_ not in set(cast.values())]
+        faces = ad.get("faces") or ["neutral", "happy", "smug", "neutral"]
+        skip = {tuple(q) for q in ad.get("skip", [])}
+        n = 0
+        for r in range(rows):
+            for c in range(cols):
+                if (r, c) in skip:
+                    continue
+                off_r = (c - (cols - 1) / 2) * gap + (gap / 2 if r % 2 else 0.0) * ad.get("stagger", 1)
+                sx = x0 + rx * off_r - fx * r * row + rng.uniform(-0.15, 0.15)
+                sy = y0 + ry * off_r - fy * r * row + rng.uniform(-0.15, 0.15)
+                a = S.actor(crowd._name(S), avatar=pool[n % len(pool)] if ad.get("in_order") else rng.choice(pool),
+                            x=sx, y=sy, yaw=yaw)
+                a.extra = True
+                n += 1
+                h = 0.0
+                if chair:
+                    S.props.append(dict(kind="lib", prop=chair, name="audience_chair", said=False, pos=(sx, sy, 0.0),
+                                        yaw=yaw, scale=1.0, size=propinfo.size(chair)))
+                    h = propinfo.PROPS[chair]["seat"]
+                done = SI.sit(a, -1.6 - rng.uniform(0, 0.3), seat=dict(x=sx, y=sy, yaw=yaw, h=h, box=False),
+                              face=rng.choice(faces))
+                if ad.get("arms_in", True):              # hands in laps, so elbows don't poke the next seat
+                    a.move(done, 0.2, {"arms.raise": 6, "arms.swing": 18}, ease="smooth")
+                SI.sit_idle(a, max(0.0, done) + 0.2, S.duration)
+
+
 # ------------------------------------------------------------------ sinking (heavy = sinks into the floor)
 
 def _sink_layer(a):
@@ -393,25 +442,46 @@ def _fly_layer(a):
     @a.layer
     def fn(actor, t):
         h = 0.0
-        for (t0, hh, dur) in sorted(actor.fly_keys):
+        bob = 1.0
+        for k in sorted(actor.fly_keys):
+            t0, hh, dur = k[:3]
+            ease = k[3] if len(k) > 3 else "out"
             if t >= t0 + dur:
                 h = hh
+                bob = 0.0 if ease == "in" else 1.0
             elif t > t0:
                 u = (t - t0) / dur
-                h = h + (hh - h) * (1 - (1 - u) ** 3)
+                h = h + (hh - h) * (u * u if ease == "in" else 1 - (1 - u) ** 3)
+                bob = 0.0 if ease == "in" else 1.0
                 break
             else:
                 break
         if h <= 0.01:
             return {}
-        return {"root.z": h + 0.25 * math.sin(t * 2 * math.pi * 1.6) * min(1.0, h / 1.5)}
+        return {"root.z": h + bob * 0.25 * math.sin(t * 2 * math.pi * 1.6) * min(1.0, h / 1.5)}
 
 
-def fly_to(a, t, h, dur=0.5):
-    if not hasattr(a, "fly_keys"):
-        a.fly_keys = [(0.0, getattr(a, "fly_start", 0.0), 0.0)]
-    a.fly_keys.append((t, h, dur))
+def fly_to(a, t, h, dur=0.5, ease="out"):
+    """ease "out" = glides and settles (take-off, hovering); "in" = gravity: starts slow, falls faster and faster."""
+    if t <= 0.15 and dur <= 0.05:              # instant fly at the beat start = already up there on the first frame
+        a.fly_keys = [(0.0, h, 0.0)]           #   (so cameras framed on frame 1 aim at the right height)
+    else:
+        if not hasattr(a, "fly_keys"):
+            a.fly_keys = [(0.0, getattr(a, "fly_start", 0.0), 0.0)]
+        a.fly_keys.append((t, h, dur, ease))
     _fly_layer(a)
+
+
+def tumble(a, t0, t1, rate=540.0):
+    """Spin head over heels from t0 to t1 (deg/s), arms and legs flailing: a body knocked out of the sky."""
+    @a.layer
+    def _tumble(actor, t):
+        if t <= t0 or t >= t1:
+            return {}
+        u = t - t0
+        f = math.sin(u * 2 * math.pi * 3.0)
+        return {"torso.pitch": -rate * u, "arms.raise": (40 + 25 * f, 40 - 25 * f),
+                "arms.swing": (60 * f, -60 * f), "legs.swing": (25 * f, -25 * f)}
 
 
 GIRTH_AT = 2.6     # sunk this deep (studs) = full belly (girth 1.0)
@@ -422,6 +492,15 @@ def girth_to(a, t, g, dur=0.35):
     if not hasattr(a, "girth_keys"):
         a.girth_keys = [(0.0, min(1.0, getattr(a, "sink_start", 0.0) / GIRTH_AT), 0.0)]
     a.girth_keys.append((t, max(0.0, min(1.0, g)), dur))
+
+
+def size_to(a, t, s, dur=0.35):
+    if not hasattr(a, "size_keys"):
+        a.size_keys = [(0.0, 1.0, 0.0)]
+    a.size_keys.append((t, max(0.05, s), dur))
+
+
+CONFETTI_AT = 2.4      # confetti bursts from about chest height
 
 
 def sink_to(a, t, depth, dur=0.35):
@@ -464,6 +543,10 @@ def build_beat(plan, i):
     for k, name in enumerate(sorted(who)):
         x, y, yaw = (b.get("place", {}).get(name) or [-3.5 * (len(who) - 1) / 2 + 3.5 * k, 0.0, 0.0])[:3]
         actors[name] = S.actor(name, avatar=cast.get(name, name), x=x, y=y, yaw=yaw)
+        gh = (plan.p.get("ghosts") or {}).get(name)       # "ghosts": {"spirit": "#ff8fd0"}: see-through glowing copy
+        if gh:
+            actors[name].ghost = gh if isinstance(gh, str) else gh.get("color", "#ff8fd0")
+            actors[name].ghost_keys = [(0.0, 1.0, 0.0)]
         pl = b.get("place", {}).get(name) or []
         if len(pl) > 3 and pl[3]:                      # 4th value: already sunk this deep (studs)
             actors[name].sink_start = pl[3]
@@ -556,6 +639,23 @@ def build_beat(plan, i):
             W.turn(a, t, d.get("yaw", 0.0), scene=S)
         elif verb == "alive":
             SI.hold(a, t, at(d["until"]) if "until" in d else dur, kind="alive")
+        elif verb == "still":                        # stops breathing / swaying from t on (dead, passed out, frozen)
+            a.still_from = t
+        elif verb == "slump":                        # goes limp where they are (seated, standing or lying): head
+            sd = d.get("dur", 0.6)                   #   drops, arms hang, eyes close, then no idle motion at all
+            seated_ = a.value("lleg.swing", t) > 45
+            lying_ = abs(a.value("torso.pitch", t)) > 60
+            if lying_:
+                pose_ = {"head.nod": 0.0, "head.turn": d.get("turn", 25.0), "head.tilt": 8.0,
+                         "larm.raise": 14.0, "rarm.raise": 14.0}
+            else:
+                pose_ = {"head.nod": 32.0, "head.tilt": d.get("tilt", 14.0), "head.turn": 0.0,
+                         "torso.pitch": 14.0 if seated_ else 8.0, "torso.roll": 5.0,
+                         "larm.swing": 8.0 if seated_ else 0.0, "rarm.swing": 8.0 if seated_ else 0.0,
+                         "larm.raise": 3.0, "rarm.raise": 3.0, "larm.twist": 0.0, "rarm.twist": 0.0}
+            a.move(t, sd, pose_, ease="smooth")
+            a.face(t + sd * 0.3, d.get("face", "sleep"))
+            a.still_from = t + sd
         elif verb == "turkey":                       # the person poofs into turkey `id` (its show time = t)
             a.show(t, False)
             S.effect(t, "sparkle", pos=(a.value("root.x", t), a.value("root.y", t), 2.5), n=4, area=1.2)
@@ -623,8 +723,10 @@ def build_beat(plan, i):
             if on == "floor":
                 st_ = dict(h=0.0)
             else:
-                st_ = propinfo.seat(b.get("set", "baseplate"), on, S.props)
+                st_ = propinfo.seat(b.get("set", "baseplate"), on, list(S.props) + list(b.get("props", [])))
             st_["box"] = False
+            if d.get("seated"):                      # already sitting when the beat starts (settled before t)
+                t = t - 1.6
             done = SI.sit(a, t, seat=st_, scene=S, face=d.get("face"))
             if on.startswith("swing"):
                 done = U.hold_ropes(a, done)
@@ -638,7 +740,10 @@ def build_beat(plan, i):
             else:
                 lx, ly = d.get("x", a.value("root.x", t)), d.get("y", a.value("root.y", t))
                 lz, lyaw = d.get("z", 0.0), d.get("yaw", 0.0)
-            done = U.lie(a, t, lx, ly, lz, lyaw, face="sleep" if verb == "sleep" else d.get("face"))
+            tl = t - 1.0 if d.get("already") else t      # "already": true = lying there when the beat opens
+            done = U.lie(a, tl, lx, ly, lz, lyaw, face="sleep" if verb == "sleep" else d.get("face"))
+            if d.get("already") and (verb == "sleep" or d.get("face")):
+                a.face(t, "sleep" if verb == "sleep" else d.get("face"))
             if verb == "sleep":
                 U.sleep_layer(a, done, dur)
         elif verb == "eat":                          # pair with "hold" of a cookie / pizza_slice
@@ -743,9 +848,16 @@ def build_beat(plan, i):
                   a.value("root.yaw", t) + 90.0, face=d.get("face"))
             S.effect(t, "sfx", name="whoosh", gain=0.4)
             reactions.append((t, a))
-        elif verb == "fly":                          # {"h": 5 (studs), "dur"}: hover with a buzz bob
-            fly_to(a, t, d.get("h", 5.0), d.get("dur", 0.6))
+        elif verb == "fly":                          # {"h": 5 (studs), "dur", "ease": "in" = gravity fall,
+            fd = d.get("dur", 0.6)                   #   "spin": deg/s tumble head over heels while it moves}
+            fly_to(a, t, d.get("h", 5.0), fd, d.get("ease", "out"))
+            if d.get("spin"):
+                tumble(a, t, t + fd, d["spin"])
             S.effect(t, "sfx", name="whoosh", gain=0.5)
+        elif verb == "drift":                        # {"to": [x, y], "dur", "ease"}: glide there without walking
+            # (ghosts, floating, sliding on ice, being pulled); pair with fly for height
+            tx, ty = d["to"]
+            a.move(t, d.get("dur", 0.8), {"root.x": float(tx), "root.y": float(ty)}, ease=d.get("ease", "smooth"))
         elif verb == "land":
             fly_to(a, t, 0.0, d.get("dur", 0.45))
         elif verb == "hide":
@@ -754,6 +866,30 @@ def build_beat(plan, i):
             a.show(t, False)
             S.effect(t, "sparkle", pos=(a.value("root.x", t), a.value("root.y", t), 2.5), n=6, area=1.6)
             S.effect(t, "sfx", name="ui_pop", gain=0.5)
+        elif verb == "poof":                         # {"n": pieces}: bursts into confetti and is gone (until "unpoof")
+            a.show(t, False)
+            S.effect(t, "confetti", pos=(a.value("root.x", t), a.value("root.y", t), CONFETTI_AT), n=d.get("n", 26))
+            S.effect(t, "sfx", name="ui_pop", gain=0.5)
+        elif verb == "unpoof":                       # comes back in a puff of confetti
+            a.show(t, True)
+            S.effect(t, "confetti", pos=(a.value("root.x", t), a.value("root.y", t), CONFETTI_AT), n=d.get("n", 22))
+            S.effect(t, "sfx", name="ui_pop", gain=0.5)
+        elif verb == "shrink":                       # {"to": 0.5, "dur"}: the whole body gets that size (1.0 = normal)
+            if d.get("quiet") and t <= 0.15:       # already that size from the first frame
+                a.size_keys = [(0.0, max(0.05, d.get("to", 0.5)), 0.0)]
+            else:
+                size_to(a, t, d.get("to", 0.5), d.get("dur", 0.35))
+            if not d.get("quiet"):                   # "quiet": already that size when the beat starts, no puff
+                S.effect(t, "dust", pos=(a.value("root.x", t), a.value("root.y", t), 0.0), n=7, spread=1.6)
+                S.effect(t, "sfx", name="fall", gain=0.5)
+                reactions.append((t, a))
+        elif verb == "glow":                         # ghosts only: {"to": 0..1, "dur"} fade the see-through glow
+            if not getattr(a, "ghost", None):
+                raise ValueError("beat %d: %s is not in \"ghosts\", so it cannot glow" % (i, d["who"]))
+            a.ghost_keys.append((t, max(0.0, min(1.0, d.get("to", 1.0))), d.get("dur", 0.4)))
+        elif verb == "snap":                         # {"xy": [x, y] aimed at}: a finger snap with the arm up
+            A.point(a, t, at_xy=tuple(d.get("xy", (0.0, 8.0))), face=d.get("face"))
+            S.effect(t + 0.12, "sfx", name="snap", gain=d.get("gain", 1.0))
         elif verb == "pet":                          # {"xy": [x, y] of the cat, "until"}: lean in, stroke the head, purr
             t_end = at(d["until"]) if "until" in d else min(dur, t + 1.2)
             px_, py_ = d["xy"]
@@ -800,6 +936,7 @@ def build_beat(plan, i):
             A.pose(actors[d["who"]], tr, "neutral")
     add_turkeys(S, b, at, actors)
     add_followers(S, b, at, actors, cast, i)
+    add_audience(S, b, at, cast, i)
     for (na, nb, c0, c1) in b.get("contacts", []):  # intended touching: [["kai", "red", "w8", "w12"]] (holding hands)
         _contact(S, actors[na], actors[nb], at(c0), at(c1) if c1 != "end" else dur)
     for fr in b.get("frames", []):                   # invisible framing box for "prop:<name>" shots (aerials):
@@ -828,6 +965,9 @@ def build_beat(plan, i):
             lp = dict(kind="lib", prop=pr["prop"], name=nm, said=said, pos=(px, py, pz),
                       yaw=pr.get("yaw", 0), scale=pr.get("scale", 1.0),
                       size=tuple(v * pr.get("scale", 1.0) for v in propinfo.size(pr["prop"])))
+            if pr.get("text"):          # words on a board / billboard ("\n" = new line); proplib LABELS says where
+                lp["text"] = pr["text"]
+                lp["text_color"] = pr.get("text_color")
             if pr.get("path"):          # moving prop: [[t, x, y, yaw(, z, pitch, scale)], ...], t = seconds or "wN"
                 lp["path"] = [tuple([at(k[0]) if isinstance(k[0], str) else at(k[0])] + [float(v) for v in k[1:]])
                               for k in pr["path"]]
@@ -862,7 +1002,7 @@ def build_beat(plan, i):
         said = bool(nm) and any(re.search(r"\b%s" % re.escape(w), b["text"].lower()) for w in nm.lower().split())
         S.props.append(dict(kind="box", pos=tuple(pr["pos"]), size=tuple(pr["size"]), color=pr.get("color", "#a3a2a5"),
                             yaw=pr.get("yaw", 0), name=nm, said=said))
-    for fx in b.get("fx", []):                       # {"kind": "flash"|"dust"|"sparkle"|"impact", "at": "w9", ...effect args}
+    for fx in b.get("fx", []):                       # {"kind": "flash"|"dust"|"sparkle"|"impact"|"streaks"|"ring"|"arcs"|"bubble"|"sparks", "at": "w9", ...effect args}
         args = {k_: (tuple(v_) if isinstance(v_, list) else v_) for k_, v_ in fx.items() if k_ not in ("kind", "at")}
         S.effect(at(fx["at"]), fx["kind"], **args)
     # extras

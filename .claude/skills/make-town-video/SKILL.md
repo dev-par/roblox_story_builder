@@ -32,6 +32,8 @@ python make_video.py cast
 That makes `bounce/clips/<name>/` with `script.txt` and a starter `plan.json` (one beat per sentence).
 Look at `assets/cast_lineup.jpg` to choose who plays whom. Ask the user only if they care ("Want to pick the
 characters, or should I?"). Need someone who doesn't exist (a coach, a robot kid)? Use the `new-character` skill.
+Prefer fresh leads for each story, each with their own faces (`new-character` step 2b). Then change the
+`"face"` through the beats as the mood turns, instead of one face the whole time.
 
 ## 3. Stage it: write plan.json
 
@@ -62,6 +64,9 @@ python make_video.py voice <name> --target <seconds>
 Uses the voice in settings.json (free Microsoft voice by default; falls back to free Kokoro if that fails).
 `--target` is the length they wanted. If the user recorded their own voice, put it at
 `bounce/clips/<name>/audio/vo_raw.mp3` first; it always wins. `--redo` makes a fresh voice after a script change.
+If settings.json uses ElevenLabs v3, first write `bounce/clips/<name>/voice_script.txt`: the same words with acting
+cues (`[whispers]`, `[shouting]`, `[nervous]`, CAPS on stressed words, `...` pauses) so the narrator doesn't sound
+flat. See STORY_PIPELINE section 2.
 
 ## 5. Check and fix (repeat until 0 problems)
 

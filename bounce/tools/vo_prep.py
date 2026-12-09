@@ -43,7 +43,11 @@ def write(path, a, sr):
 a = read(raw, SR)
 a = N.tidy(a, SR, maxp)
 d0 = len(a) / SR
-speed = min(1.25, max(1.0, d0 / target))
+MIN_SPEED = float(os.environ.get("VO_MIN_SPEED", 1.0))     # below 1.0 slows the voice down (0.85 = a slow, ominous read)
+speed = min(1.25, max(MIN_SPEED, d0 / target))
+TAPE = os.environ.get("VO_TAPE") == "1"     # "tape" voice (settings voice.tape): played faster like a sped-up tape,
+if TAPE:                                     #   so pitch and speed rise together (CapCut "keep pitch" off); the
+    speed = 1.0                              #   target length is ignored and the natural pauses are kept
 tight = os.path.join(A, "_tight.wav")
 write(tight, a, SR)
 out48 = os.path.join(A, "vo.wav")
@@ -53,6 +57,8 @@ pitch = float(sys.argv[5]) if len(sys.argv) > 5 else 0.0
 if abs(pitch) > 1e-6:
     p = 2 ** (pitch / 12.0)
     flt = "asetrate=%.2f,aresample=48000,atempo=%.4f" % (SR * p, speed / p)
+    if TAPE:
+        flt = "asetrate=%.2f,aresample=48000" % (SR * p)
 else:
     flt = "atempo=%.4f" % speed
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tight, "-filter:a", flt, "-ar", "48000",
@@ -63,6 +69,24 @@ toks = open(script, encoding="utf8").read().split()
 align = N.aligner()
 T = align(a, toks)
 T = N.fill(T, toks, dur)
+# dramatic pauses: VO_PAUSES="11:0.5,18:0.4" = that many seconds of silence after word 11 and after word 18
+pauses = {int(k): float(v) for k, v in (x.split(":") for x in os.environ.get("VO_PAUSES", "").split(",") if ":" in x)}
+if pauses:
+    T = [list(x) for x in T]
+    out, last = [], 0
+    for idx in sorted(i for i in pauses if 0 <= i < len(T)):     # word numbers past the end are ignored
+        cut = min(len(a), int((T[idx][1] + 0.03) * SR))
+        out += [a[last:cut], np.zeros(int(pauses[idx] * SR), np.float32)]
+        last = cut
+        for j in range(idx + 1, len(T)):
+            T[j][0] += pauses[idx]
+            T[j][1] += pauses[idx]
+    out.append(a[last:])
+    a = np.concatenate(out)
+    dur = len(a) / SR
+    tmp24 = os.path.join(A, "_paused.wav")
+    write(tmp24, a, SR)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp24, "-ar", "48000", "-ac", "1", out48], check=True)
 json.dump(dict(words=toks, times=[[round(s, 3), round(e, 3)] for s, e in T], duration=round(dur, 3)),
           open(os.path.join(clip, "timings.json"), "w"), indent=0)
 miss = sum(1 for x in align(a, toks) if x is None)

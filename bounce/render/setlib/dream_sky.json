@@ -1,0 +1,9 @@
+{
+  "use": "dreams, memories, visions, ghosts in a starry night sky, a grassy hilltop at night, constellations, a floating house",
+  "look": "night",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [-10, -5, 10, 8],
+  "lanes": [],
+  "spots": [[-3, 0, 0], [3, 0, 0]]
+}

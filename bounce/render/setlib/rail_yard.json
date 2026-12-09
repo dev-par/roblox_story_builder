@@ -1,0 +1,9 @@
+{
+  "use": "rail yard, train tracks, railroad, freight trains, industrial edge of the city, a night showdown or a body on the tracks, a hideout, a chase across the tracks (night by default; a beat's look can be day or dusk)",
+  "look": "city_night",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-18, -8, 18, 8],
+  "lanes": [],
+  "spots": []
+}

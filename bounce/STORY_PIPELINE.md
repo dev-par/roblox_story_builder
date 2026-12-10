@@ -100,6 +100,12 @@ Shared pieces for new sets, all in `render/sets.py`:
 | `S.leafy_tree(B, x, y, s, rng, leaves, trunk)` | a full round park tree, about 12 studs at s 1, made of lumpy leaf clumps |
 | `B.blob(center, r, material, rng)` | a lumpy ball, for bushes, rocks and leaf clumps |
 | `S.park_bench(B, x, y, yaw, wood, iron)` | a slatted bench with its seat at z 1.6 |
+| `S.cobble_mat(name, colors, scale)` | rounded cobblestones, one random muted colour per stone, dark gaps, domed bump (ground planes) |
+| `S.cottage(B, x, y, yaw, w, d, h, rng, wall, roof, trim, glass, door, ...)` | a storybook village house: plinth, corner stones, pitched roof, arched door, shuttered windows with flower boxes, optional chimney and wall lantern; (x, y) is the middle of its front wall; returns the ridge height |
+| `S.string_lights(B, a, b, rng, bulb, cord, flags)` | a sagging cord of glowing bulbs with bunting pennants between two points |
+| `S.clock_face(pos, r, "7:01", yaw)` | an upright round clock showing that time (tower clocks; `lit` glows at night) |
+| `S.moon(pos, r)` | a big full moon disc with craters and a halo, facing the origin |
+| `S.lit_look(lk)` | True for dusk/twilight/night looks: switch windows and lanterns on |
 
 Shared looks: `city_night` for any outdoor night in a city.
 
@@ -132,6 +138,33 @@ To add a character: `python new_character.py` (see CHARACTERS.md).
 Use the `roblox-story-scripts` skill. In the script's beat table, name the **place** of every beat. The place
 decides the set (section 3).
 
+### Script from a reference video (rebuilds)
+
+To remake an existing video, get its words with `tools/ref_transcript.py` (do not type them out by ear):
+
+```
+python tools/ref_transcript.py reference_videos/<name>.MP4 --out ../projects/my-videos/<name>_rebuild --sheet
+```
+
+- It combines two free, offline tools: **faster-whisper** hears every word with its start/end time, and
+  **EasyOCR** reads the video's own on-screen captions, but only at the words the captions can improve (not in the
+  dictionary, heard with low confidence, or swear words), 3 frames each. That keeps it to about 45 s for a 70 s
+  video; reading every word took minutes. The caption spelling wins only for made-up words and names that read the
+  same in 2+ frames, e.g. heard "hustling", caption "HUSSING". Ordinary words keep the speech spelling: caption
+  reading is noisy (stylised fonts glue words and read "!" as "l"). A made-up word that sounds like a real one
+  (heard "husks" for "husses") can slip through: skim the script against the sheet's captions.
+- Rebuild ONE reference video at a time: transcript, then staging, drafts and final for that video, then the next.
+- Out: `script.txt` (ready to voice), `words.tsv` (every word: time, heard, caption, kept, note), `changes.md` (what
+  changed + "worth a check": bleeps and doubtful words; listen at those times), `reference_sheet.jpg` (60 frames).
+- Read `changes.md`, fix what's left by hand, split `script.txt` into lines, then voice it (section 2). Bleeped
+  swear words: keep them bleeped in the captions like the original.
+- The word times in `words.tsv` give the original pacing: use them for beat lengths and where the cuts fall; the
+  sheet shows what each moment looks like (place, who, action).
+- Optional install (only for rebuilds; `setup_check.py` lists them): `pip install faster-whisper easyocr`. The first
+  run downloads the speech model (~250 MB) and the reading models. If faster-whisper fails with
+  `open() got an unexpected keyword argument 'metadata_errors'`, the tool already avoids it by passing the audio as
+  an array (a PyAV version clash).
+
 ## 2. Voice and timings
 
 ```
@@ -140,7 +173,16 @@ python make_video.py voice <name> --target <seconds>
 
 This makes `audio/vo_raw.*` (if there is none yet), tightens pauses, speeds the voice to the target length and force-aligns every word into `timings.json`.
 
-- `--redo` makes the narration again (after changing the voice). `--pauses "189:0.7"` adds silence after word 189.
+- `--redo` makes the narration again (after changing the voice).
+- **Match the reference narrator's pitch (2026-12):** it changes from video to video (three references measured
+  170, 205 and 271 Hz). `python tools/voice_pitch.py <reference video> bounce/clips/<name>`
+  measures both (median F0 of the voiced frames) and prints the voice.json to use. Put `voice.json` in the clip folder: `{"pitch": 9.3, "tape_pitch": 3.6}`. `pitch` = total
+  semitones up; `tape_pitch` = how much of that also speeds the voice up (the tape effect; the rest keeps the
+  tempo). Set tape_pitch so the length matches the reference. Each +1 semitone = +6 % Hz. `voice` (no `--redo`)
+  re-applies it to the same recording; words are aligned on a tape-pitch copy because the recogniser loses a voice
+  pitched that high.
+- Clock times: write them as `7:01` in script.txt (the caption shows 7:01; the aligner hears "seven oh one") and spell
+  them out in voice_script.txt ("seven oh one A.M.") so ElevenLabs doesn't say "seven point zero one". `--pauses "189:0.7"` adds silence after word 189.
 - **The "In this town" narrator sound (2026-12):** ElevenLabs Adam on the Flash engine, played back faster like a
   tape so the pitch rises with the speed (what CapCut does with "keep pitch" off). settings.json `voice`:
   `"provider": "elevenlabs", "elevenlabs_voice": "pNInz6obpgDQGcFmaJgB", "elevenlabs_model": "eleven_multilingual_v2",
@@ -207,11 +249,17 @@ Saved sets (render/setlib/, metadata next to each; the docstring at the top of e
 | `house_window` | outside a house at night looking into a lit living room with a TV | city_night |
 | `vault_gate` | round vault door in a concrete cliff, road into a dark tunnel, guards | day |
 | `lab` | dark blue lab, yellow floor square, white lab chair with wires (sit "on": "lab_chair") | room_night |
+| `cobble_lane` | storybook village street of cobblestones at a cat's eye level: cottages, string lights + bunting, a garden-wall ledge (z 3), a shop window with a lit display bay, a clock tower (look key `clock`), the highest roof in town (ridge z 43.1), a moon at night | dusk (day, twilight, night) |
+| `night_meadow` | tall grass taller than a cat, dark trees, hills, full moon, no houses: lost, following a firefly | twilight (night) |
 
 - Seats for plan `sit`: hospital_room `bed`, `visitor_chair`; party_yard `party_crate`; attic_bedroom `bed`,
   `bed_edge`; lab `lab_chair` (core/propinfo.py SEATS).
 - Looks: `dream` (soft purple-pink glow, for memories), `twilight` (blue hour: a deep blue sky gradient, lamps on).
   Any look can recolour the night sky with `night_sky` gradient stops.
+- **Set options through the look (2026-12):** a beat's `"look"` can be a dict with `"base"` (the look's name) plus
+  keys the set reads, e.g. `{"base": "day", "clock": "7:01"}` sets cobble_lane's tower clock by day. Each set's
+  docstring lists its keys.
+- Props for animal stories: `pet_bowl` (a blue food bowl of kibble; counts as "breakfast"), `cucumber`.
 - Never end a set's name in `_night`: the engine reads `<name>_night` as "set <name> at night".
 - `render/sets.py` helpers: `city_lights_below(rng, z)` (a lit night city seen from high up: a street grid of
   blocks with lit window bands and glowing roads; strike it with a `beam`, a big `bubble` dome and ground `arcs`), `plank_mat`,
@@ -458,6 +506,61 @@ Built for the "cooties" video; reusable for any creature or transformation premi
   marker, draw, high-five, fly, sandbox, doctor, wedding, noodles, mitts, tv, announcements, soccer, breakfast.
 - **Tests:** `python bounce/run.py bounce/scenes/bugtest.py --fps 24 --sheet-only` (stages + every bug);
   `ONLY=marker,sandbox python bounce/run.py bounce/scenes/proptest.py --fps 24 --sheet-only` (any props).
+
+### Loud sounds and camera shake (2026-12)
+
+- **`soundwave` fx:** `{"kind": "soundwave", "at": "w3", "pos": [x, y, z], "radius": 9, "n": 5, "gap": 0.1,
+  "dur": 0.85, "color": "#fff4d6", "strength": 4}`: glowing rings burst out of a point one after another, always
+  facing the camera (a shout, an alarm, a meow heard across town). Far away and faint (`strength` 1.5, big
+  `radius`) it shows a sound arriving from a distance.
+- **Shot `"shake"`:** `[["w3", "w3+0.7", 0.03]]` = a hard camera shake between those times (amp = fraction of the
+  frame width). Use it on the loudest moment of a beat.
+- **A sound heard far away:** the same sfx at gain 0.3-0.4 in the next beat (another place), plus a faint
+  `soundwave` in the sky.
+
+### Acting cats: the `kitty` creature (2026-12)
+
+For stories where the characters are animals that act (faces, looking around, talking in meows). Built in
+`render/creatures.py` (`kitty`), animated each frame by `sets.update_rigs`, keyed in `tools/plan_story.py`
+(`_kitty_rig`). Use it through a beat's `"turkeys"` list like any creature:
+
+```json
+{"id": "noodle", "style": "kitty:sit;fur=#f0902a;dark=#c4631a;eye=#58c46a;collar=#14b8a6;bell",
+ "at": [0, 0, 0], "face": [[0, "smug"], ["w4", "happy"]], "head": [[0, 0, 0], ["w3", 30, 25]],
+ "dots": [[0, 3]], "meows": ["w6"], "silent_meows": ["w9"]}
+```
+
+- **Style:** `kitty[:sit|:stand][;fur=#hex][;dark=#hex][;belly=#hex][;eye=#hex][;collar=#hex][;bell][;plain]`.
+  `sit` (default) sits upright; `stand` is on four legs, and its legs swing while it walks (`"walk"`, `"speed"`
+  as for any creature). `dark` paints the tabby stripes and ear tips, `plain` drops the stripes, `belly` is the
+  chest/muzzle colour, `collar` adds a collar and `bell` a gold bell. A sitting cat's head is about 3.5 studs up.
+- **Faces** (`"face"`): `neutral happy meow sad smug shock closed`. Neutral and happy blink by themselves
+  (each cat at its own moment). `meow` is the open mouth.
+- **Head** (`"head"`: `[time, turn, nod]` in degrees, eased): turn + is to the cat's own left, nod + looks up.
+- **Meow dots** (`"dots"`: `[time, n]`): three dots float above the head, `n` of them glowing, the rest empty
+  rings. Leave `dots` out for no dots.
+- **`"meows"`**: the mouth opens for 0.55 s, one dot goes out, and the `meow` sound plays (`meow_gain`, default
+  0.8; real meows from `assets/sfx/meow_*.wav` when present, made with `tools/make_sfx.py`, else a synth
+  meow). **`"loud_meows"`**: a huge meow: mouth open 0.9 s, a dot goes out, an echoing `meowbig` sound
+  (`tools/make_sfx.py --echo meow --name meowbig`), sound rings burst out of the head (`soundwave` fx,
+  `"meow_ring"` colour, `"ring_radius"`) and a soft white flash. Pair it with a shot `"shake"` for the camera.
+  **`"silent_meows"`**: the mouth opens and nothing comes out (no sound, no dot); the face falls back to sad.
+- Two cats can't swap pose on one object: a sitting cat that gets up is a `kitty:sit` that `hide`s and a
+  `kitty:stand` that `show`s at the same spot on the same word.
+- Framing cats: put an invisible box round each cat (beat `"frames"`) and shoot `"on": "prop:<box>"`. A box's
+  `pos` is its BOTTOM centre and the camera aims at 0.8 of its height: a sitting cat is `pos [x, y, z]`,
+  `size [2.4, 2.4, 3.2]` + `"size": "medium"` = chest-up with the dots; `pos [x, y, z + 0.8]`, `size [2.2, 2.2,
+  4.4]` + `"close"` = the face and dots (both tested side by side). For a cat
+  up high (a wall, a roof) give the shot a numeric `"height"` near the cat's own z: `"chest"` means a lens about 3
+  studs above the GROUND, so it looks steeply up. In a narrow street keep `az` within about ±35 of the street's
+  axis, or the camera ends up inside a house.
+- **Checks:** a kitty counts as `creature:cat`; a kitty with `dots`, `meows` or `silent_meows` shows the words
+  "meow"/"meows" (`verb:meow`).
+- **Test:** `SET=park python bounce/run.py bounce/scenes/kittytest.py --fps 24 --sheet-only` (every face, dots,
+  walking, looking up, four coats; sheet in `bounce/out/kittytest/`).
+- Coat ideas: orange tabby `fur=#f0902a;dark=#c4631a;eye=#58c46a`; grey-blue `fur=#7c84a8;dark=#4f5679;
+  belly=#e6e8f2;eye=#2a2340`; white `fur=#f2f0ec;dark=#d9d3c8;belly=#ffffff;eye=#22223a;plain`; cream and ginger
+  `fur=#f7efe2;dark=#e08a3c;belly=#ffffff;eye=#3a2a1a`.
 
 ### Maze kit: maze sets, the Gatekeeper, moving walls (2026-11-20)
 

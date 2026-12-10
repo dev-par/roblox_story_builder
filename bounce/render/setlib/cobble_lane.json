@@ -1,0 +1,9 @@
+{
+  "use": "a cosy storybook village street of cobblestones at a cat's eye level: cottages with flower boxes, string lights and bunting, a garden wall ledge, a shop window, a clock tower at the end (look key clock sets its time), the highest roof in town; town of cats, village, old town, little street (dusk by default; day, twilight, night)",
+  "look": "dusk",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-8, -10, 8, 14],
+  "lanes": [[0, 60, 0, -90], [-5, 60, -5, -90], [5, 60, 5, -90]],
+  "spots": [[-8.8, 5, -90], [6, -24, -90], [0, -6, 0], [-4, 10, 20], [5, 4, -20]]
+}

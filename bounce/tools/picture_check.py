@@ -70,6 +70,12 @@ def _evidence(b):
         style = str(tk.get("style", "turkey"))
         ev.add("creature:" + style)
         ev.add("creature:" + style.partition(":")[0])
+        base = style.partition(":")[0].partition(";")[0]
+        ev.add("creature:" + base)
+        if base == "kitty":                              # an acting cat is a cat; meow dots / meows show "meow"
+            ev.add("creature:cat")
+            if tk.get("dots") or tk.get("meows") or tk.get("silent_meows"):
+                ev.add("verb:meow")
         if tk.get("walk"):                               # a creature walking counts as walking (the Gatekeeper)
             ev.update({"verb:walk", "verb:run"} if tk.get("speed", 5.5) > 7 else {"verb:walk"})
         if style.partition(":")[0] in ("beetle", "ladybug", "firefly", "cootie", "queen"):  # (dog is not a bug)

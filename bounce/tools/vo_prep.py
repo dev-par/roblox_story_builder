@@ -59,6 +59,9 @@ if abs(pitch) > 1e-6:
     flt = "asetrate=%.2f,aresample=48000,atempo=%.4f" % (SR * p, speed / p)
     if TAPE:
         flt = "asetrate=%.2f,aresample=48000" % (SR * p)
+        tp = float(os.environ.get("VO_TAPE_PITCH", pitch))   # a clip's voice.json can raise the pitch further than
+        if abs(tp - pitch) > 1e-6:                            #   the tape speed: the speed stays at 2^(tp/12)
+            flt += ",atempo=%.4f" % (2 ** (tp / 12.0) / p)
 else:
     flt = "atempo=%.4f" % speed
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tight, "-filter:a", flt, "-ar", "48000",
@@ -67,7 +70,15 @@ a = read(out48, SR)
 dur = len(a) / SR
 toks = open(script, encoding="utf8").read().split()
 align = N.aligner()
-T = align(a, toks)
+a_al = a                                      # a voice pitched far above the tape speed (voice.json) confuses the
+tp_ = float(os.environ.get("VO_TAPE_PITCH", pitch)) if TAPE else pitch      # recogniser: align a copy at the tape
+if TAPE and abs(tp_ - pitch) > 1e-6:          # pitch, which has exactly the same timing
+    al = os.path.join(A, "_align.wav")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tight, "-filter:a",
+                    "asetrate=%.2f,aresample=48000" % (SR * 2 ** (tp_ / 12.0)), "-ar", "48000", "-ac", "1", al], check=True)
+    a_al = read(al, SR)
+T = align(a_al, toks)
+miss = sum(1 for x in T if x is None)
 T = N.fill(T, toks, dur)
 # dramatic pauses: VO_PAUSES="11:0.5,18:0.4" = that many seconds of silence after word 11 and after word 18
 pauses = {int(k): float(v) for k, v in (x.split(":") for x in os.environ.get("VO_PAUSES", "").split(",") if ":" in x)}
@@ -89,6 +100,5 @@ if pauses:
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp24, "-ar", "48000", "-ac", "1", out48], check=True)
 json.dump(dict(words=toks, times=[[round(s, 3), round(e, 3)] for s, e in T], duration=round(dur, 3)),
           open(os.path.join(clip, "timings.json"), "w"), indent=0)
-miss = sum(1 for x in align(a, toks) if x is None)
 print("raw %.1fs  tidy %.1fs  speed %.3f  final %.1fs  words %d  unaligned %d" % (
     len(read(raw, SR)) / SR, d0, speed, dur, len(toks), miss))

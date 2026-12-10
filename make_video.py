@@ -86,6 +86,12 @@ def cmd_voice(a):
     import settings
     pitch = float(settings.load()["voice"].get("pitch", 0) or 0)      # semitones up (settings.json: voice.pitch)
     env = dict(os.environ)
+    vj = os.path.join(d, "voice.json")              # per-video voice: {"pitch": 9.3, "tape_pitch": 3.6}: the narrator's
+    if os.path.exists(vj):                          #   pitch, and (tape voice) how much of it also speeds the voice up
+        import json as _json
+        clipv = _json.load(open(vj, encoding="utf8"))
+        env["VO_TAPE_PITCH"] = str(clipv.get("tape_pitch", pitch))
+        pitch = float(clipv.get("pitch", pitch))
     if getattr(a, "min_speed", None):
         env["VO_MIN_SPEED"] = str(a.min_speed)       # e.g. 0.85 = slower read
     if settings.load()["voice"].get("tape"):

@@ -37,3 +37,8 @@ avatars/*
 avatars_classic/*
 bounce/render/setlib/*
 # ---------------------------------------------------------------------------------------------------------------
+
+assets/sfx/meow_*.wav
+
+assets/sfx/meowbig_*.wav
+

@@ -19,6 +19,15 @@ If `settings.json` is missing or a command says something isn't installed, use t
 - **They gave an idea:** write the script with the `town-story-scripts` skill. Show them the script (just the text,
   plus the title) and ask "Want me to make this, or change anything?" Wait for a yes.
 - **They have nothing:** use `town-story-scripts` to pitch 3 ideas and let them pick.
+- **They want to rebuild an existing video** (a file, e.g. in `reference_videos/`): get the exact words with
+  `python tools/ref_transcript.py <video> --out <folder> --sheet` (speech-to-text + the video's own captions; see
+  STORY_PIPELINE "Script from a reference video"). Fix what `changes.md` lists, then use the script word for word.
+  Look at `reference_sheet.jpg` and the word times to match the original's places, actions and pacing.
+  Then, before staging: (1) write the original's **action list** line by line from dense frame sheets (LESSONS
+  section 1, step 10): who does what, in what order; every action must be in ours. (2) **Match the narrator's
+  pitch**: after the first `voice`, run `python tools/voice_pitch.py <reference> bounce/clips/<name>` and save the
+  `voice.json` it prints, then `voice` again (no `--redo`) (STORY_PIPELINE section 2).
+  (3) Big moments get the same weight as in the original (LESSONS section 2, "Show very loud").
 - **Length:** for a first video suggest 45-60 seconds (renders faster). Default otherwise ~90 s.
 - Pick a short folder name: lowercase, underscores (`nose_grows`).
 

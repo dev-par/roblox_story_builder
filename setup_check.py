@@ -27,6 +27,10 @@ PACKAGES = [  # (import name, pip name, what it is for)
     ("edge_tts", "edge-tts", "the free voice"),
     ("DracoPy", "DracoPy", "newer Roblox hair and accessories (3D format v6/v7)"),
 ]
+EXTRAS = [  # optional: only for rebuilding a reference video (tools/ref_transcript.py). Not installed by --fix.
+    ("faster_whisper", "faster-whisper", "writes down what a reference video says"),
+    ("easyocr", "easyocr", "reads a reference video's on-screen captions"),
+]
 
 problems = []
 
@@ -78,6 +82,11 @@ def check_packages(fix):
         missing = [m for m in missing if not _importable(m[0])]
     for mod, pip, why in missing:
         bad("Python package '%s' (%s)" % (pip, why), "Run:  python setup_check.py --fix")
+    for mod, pip, why in EXTRAS:
+        if _importable(mod):
+            ok("optional '%s' (%s)" % (pip, why))
+        else:
+            note("'%s' (%s), only for rebuilding reference videos:  pip install %s" % (pip, why, pip))
     if not missing:
         ok("Python packages (%d)" % len(PACKAGES))
 

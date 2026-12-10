@@ -20,13 +20,25 @@ Everything here was learned the hard way making real videos. It is about the eng
 4. **Loop: check → preview → read the contact sheets → fix.** A full preview is about 4-5 minutes.
 5. **Re-render only what changed:** `python bounce/tools/story_render.py bounce/clips/<name> --segs 20 --samples 8`
    (frames land in `bounce/clips/<name>/segs/N/frames/`, and it re-joins `out.mp4`). Use it to try a camera angle in
-   seconds instead of re-rendering everything.
+   seconds instead of re-rendering everything. It only works while the **timings are unchanged** since the last full
+   render: after a re-voice or a new `--pauses`, every later beat shifts and the join fails ("segment 17 has 53
+   frames, expected 61"). Then run a full `preview` once, and use `--segs` again after that.
 6. **Never start `final` until the user approved the preview.** `final` is about an hour of heavy CPU (3 Blender
    processes): keep the laptop plugged in.
 7. **Test anything new on its own first** (a new creature or prop): copy `bounce/scenes/cattest.py`, render a still
    sheet, look at it, then stage it.
 8. **To choose between options, render one frame of each and put them side by side in one image** (OpenCV `hstack`),
-   instead of guessing and re-rendering.
+   instead of guessing and re-rendering. Keep the winning numbers (an angle, a height): when a later shot needs the
+   same view, copy them exactly instead of guessing again.
+9. **See the whole video in one picture:** `ffmpeg -i out.mp4 -vf "fps=1,scale=180:-1,tile=11x4" -frames:v 1
+   sheet.jpg` (1 frame a second), and for one part `ffmpeg -ss 30 -i out.mp4 -vf "fps=2,scale=180:-1,tile=8x4"
+   -frames:v 1 part.jpg`. Read it before sending any draft: a wall where a roof should be, or a shot of the wrong
+   thing, shows at once.
+10. **Rebuilding a reference video: copy its ACTIONS, not just its places.** Before staging, cut the reference into
+   dense sheets (the same `fps=2 ... tile=8x4` command, one per 15 s) and write, line by line, who does what: who
+   hears the sound, who turns, who runs where, who watches from the doorways. Every action on that list must happen
+   in ours. Seeing the right *places* is not enough: one rebuild's first draft had every place right but
+   missed "the narrator hears the call and runs home", and the user caught it at once.
 
 ## 2. Numbers and rules of thumb
 
@@ -45,6 +57,19 @@ Everything here was learned the hard way making real videos. It is about the eng
   shot on the landing spot** so they enter from the top. A wide sky shot turns them into specks.
 - **Glow:** with bloom, strong `emit` washes out to flat yellow. `emit` 2-4 keeps the colour (10 gave a flat disc).
 - **Beats under ~0.9 s** are too short: merge them with a neighbour. No shot longer than 3 s.
+- **Give the big moment room.** A sound the story turns on (a call, a scream, a crash) gets about 1 s of silence in
+  the narration right after its line (`--pauses "<word>:1.0"`), so it is heard and seen on its own. A happy ending
+  holds 2-3 s after the last word (`--pauses "<last word>:3.0"`).
+- **Show "very loud" with everything at once:** a camera `shake` (amp ~0.03 for 0.7 s), sound rings (`soundwave`),
+  a soft white `flash` (peak ~0.2), and a louder sound with an echo. One of these alone reads as "a bit loud".
+  Size the rings to the shot: radius ~9 fills a medium shot, ~4.5 for a close-up (bigger shows only arcs).
+- **A sound heard far away:** cut to the listener in another place, play the same sound quietly (gain 0.3-0.4) and
+  put faint big rings in the sky; the listener's head snaps toward it with a `shock` face before they move.
+- **Night outdoors:** the `night` look turns rooftop and sky shots almost black on a phone. Use `twilight` (deep blue
+  sky, lamps on) for night stories; keep `night` for indoor darkness.
+- **Narrator pitch differs per reference video** (we measured 170, 205 and 271 Hz). `tools/voice_pitch.py <reference>
+  bounce/clips/<name>` measures both and prints the clip's `voice.json` (STORY_PIPELINE section 2). Users notice a voice that is
+  too low before they notice anything else about it.
 - **Same-spot swaps:** a creature or prop that changes pose is two objects: the first `hide`s and the second `show`s
   at the same spot on the same word (sitting cat → running cat, static skateboard → carried skateboard).
 
@@ -66,12 +91,14 @@ must start still, or be framed with a shot that tracks it. **So always read the 
 | to add | where |
 |---|---|
 | a creature (cat, dog, bugs) | `render/creatures.py`: a `def`, the `STYLES` list, the `build()` branch. Use in a beat: `"turkeys": [{"id","style":"cat:sit","at":[x,y,yaw],"walk":[["w3",x,y]],"speed","show","hide","petted_by":["leo"]}]` |
+| an animal that acts (faces, head turns, meows) | the `kitty` creature (STORY_PIPELINE "Acting cats"); another animal: copy its rig pattern (pivots + face groups in `creatures.py`, keys in `plan_story._kitty_rig`, animation in `sets.update_rigs`) |
 | a prop | `render/proplib.py` builder + its name in the `BUILDERS` list + a size in `core/propinfo.py` |
 | a word that needs evidence | `core/picture_words.json` (`creature:cat`, `prop:teddy`, `verb:pet`, `held:x`) |
 | a prop that rides with a creature | `{"prop": "...", "carried_by": "<creature id>", "off": [right, forward, up]}` |
 | effects in a beat | `"fx": [{"kind": "flash"/"dust"/"sparkle"/"impact", "at": "w9", ...}]` and `"sfx": [["boom","w9",0.9]]` |
 | a verb | `tools/plan_story.py` (see `pet`) |
 | a synth sound | `audio_tools/mix.py` `SFX` dict (`purr`, `boom`); real samples go in `assets/sfx/<name>_0.wav` |
+| a real-sounding effect (animal, voice-like) | `python tools/make_sfx.py "a single short cute cat meow, close up, no background" --name meow --n 6 --dur 1.0` (ElevenLabs credits), measure each take (one burst? a pitch glide?), keep the good ones as `<name>_0..k.wav`; the mixer picks one at random each time |
 | a set | `render/setlib/<name>.py` + `.json` (see `classroom`; outdoor city: `rail_yard` / `city_park`, built from the shared pieces listed in STORY_PIPELINE 0d). Check it with `settest.py` (render the 3rd frame of each 4-frame angle) |
 | an invisible framing box | beat `"frames": [{"name","pos","size"}]`, shoot it with `{"on": "prop:<name>"}` |
 | a character's own expression | `python tools/get_face.py <decal id> --for <name> --as <expr>` -> `assets/avatars_classic/<name>/faces/` (CHARACTERS.md "Faces") |
@@ -80,7 +107,10 @@ must start still, or be framed with a shot that tracks it. **So always read the 
 | something to sit on | a prop with `seat=` in `core/propinfo.py` PROPS (see `chair`); `"sit"` finds it by the beat prop's `name` |
 | rows of seated people | beat `"audience"` (STORY_PIPELINE "Audiences") |
 | words on a sign / billboard / TV / headstone | a prop with a `LABELS` line in `render/proplib.py`, then `"text"` on the beat prop |
+| a very loud sound you can see | `loud_meows` on a kitty, or any beat: `soundwave` fx + shot `"shake"` + a loud sfx (STORY_PIPELINE "Loud sounds") |
 | a power / screen effect | an `fx_<kind>` function in `render/sets.py`, added to `POWER_FX`, plus a row in STORY_PIPELINE's effects table |
+| a village / old-town street (any story) | `cobble_lane` or build one from `S.cottage`, `S.cobble_mat`, `S.string_lights` (STORY_PIPELINE 0d) |
+| options a set reads per beat (a clock time, a moon) | look keys: beat `"look": {"base": "day", "clock": "7:01"}`; read them with `lk.get(...)` in the set |
 | a new time of day | a `LOOKS[...]` entry in `render/sets.py` (`night_sky` recolours the night sky) |
 | a word the check doesn't know a set covers | add `set:<name>` to its entry in `core/picture_words.json` |
 | a ghost / spirit | plan `"ghosts": {"<actor>": "#colour"}` + verb `glow` (STORY_PIPELINE "Quality kit") |
@@ -118,6 +148,12 @@ checker allow the touch).
   settest and check that it actually appears.
 - **Test a set's cameras from the open side**: settest `AT=x,y,0`. With yaw 180 the test cameras end up inside the
   back wall.
+- **A name that is also a picture word** ("Noodle" -> pool noodle, "home" -> a house set) makes `check` demand that
+  thing. Add the `not_shown` waiver once in the `beat()` helper of make_plan.py, keyed on the word, with a reason.
+- **Something very high in a narrow street** (a cat on the highest roof): most angles put the camera in a house
+  across the street. Shoot it from the street's open end, low (`"height": "ground"`, `"wide"`), looking up at a box
+  round the roof top, so it stands against the sky; test angles side by side first. For close-ups up there give a
+  numeric `height` near the subject's z.
 - **Match a reference's camera, not just its set.** "wide" (0.25) looks tiny on a phone; most reference shots sit
   at medium (0.52) or a number between (0.35-0.45). A numeric `"height"` (studs) fixes the lens height when
   `chest` is too low and `high` too steep.

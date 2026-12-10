@@ -1,7 +1,7 @@
 """Set check: SET=<name> python bounce/run.py bounce/scenes/settest.py --fps 24 ... -> 6 angles, 4 frames each.
 AT=x,y,yaw moves the test pair (WHO=<avatar> picks the first one), CROWD=0 drops the walkers, ANGLES picks angles.
 Render the 3rd frame of each (--frames 3-3, 7-7, ... 23-23): a one-frame cut between angles comes out motion-blurred."""
-import math, os, sys
+import json, math, os, sys
 B = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(B, "core"), os.path.join(B, "moves"), os.path.join(B, "camera")]
 import anim, shots as C, crowd  # noqa
@@ -10,7 +10,8 @@ def build():
     name = os.environ.get("SET", "school_hall")
     S = anim.Scene("settest_" + name, duration=6 / 24, set_name=name)
     if os.environ.get("LOOK"):                 # LOOK=dusk|night|day: test a set under another look
-        S.look = os.environ["LOOK"]
+        lk = os.environ["LOOK"]
+        S.look = json.loads(lk) if lk.startswith("{") else lk
     ax, ay, ayaw = (float(v) for v in os.environ.get("AT", "0,0,0").split(","))   # AT=x,y,yaw: where the pair stands
     hd = math.radians(ayaw)
     leo = S.actor("leo", avatar=os.environ.get("WHO", "red"), x=ax, y=ay, yaw=ayaw)

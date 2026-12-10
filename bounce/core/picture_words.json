@@ -888,7 +888,8 @@
    ],
    "need": [
     "prop:cereal_bowl",
-    "set:dining_room"
+    "set:dining_room",
+    "prop:pet_bowl"
    ]
   },
   {
@@ -1223,6 +1224,24 @@
     "set:city_park",
     "set:rail_yard",
     "prop:tower"
+   ]
+  },
+  {
+   "words": [
+    "meow",
+    "meows"
+   ],
+   "need": [
+    "verb:meow"
+   ]
+  },
+  {
+   "words": [
+    "cucumber",
+    "cucumbers"
+   ],
+   "need": [
+    "prop:cucumber"
    ]
   }
  ]

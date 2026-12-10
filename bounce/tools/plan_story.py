@@ -239,6 +239,60 @@ def _turkey_keys(start, legs, pecks, dur, speed=5.5, z0=0.0):
     return keys
 
 
+def _kitty_rig(S, tk, at):
+    """Acting-cat keys from a turkeys entry with "style": "kitty...":
+    "face": [["w2", "sad"], ...]   expressions: neutral happy meow sad smug shock closed (neutral blinks by itself)
+    "head": [[0, turn, nod], ["w4", 30, 25]]   degrees; turn + = to the cat's left, nod + = looking up; eased
+    "dots": [[0, 3], ["w6", 0]]   meow dots shown above the head (n glowing of 3; leave out = no dots)
+    "meows": ["w5", ...]   a meow: mouth open 0.55 s, one dot goes out, a meow sound
+    "loud_meows": ["w8"]   a VERY loud meow: mouth open 0.9 s, a dot goes out, an echoing "meowbig" sound (falls
+                           back to "meow"), sound rings burst from the head and a soft white flash ("meow_ring" colour)
+    "silent_meows": ["w9"]  the mouth opens but nothing comes out (no sound, no dot change)"""
+    face = [[at(k[0]), k[1]] for k in tk.get("face", [])]
+    head = [[at(k[0]), k[1], k[2] if len(k) > 2 else 0.0] for k in tk.get("head", [])]
+    dots = [[at(k[0]), k[1]] for k in tk.get("dots", [])]
+
+    def face_at(t):
+        v = "neutral"
+        for k in sorted(face):
+            if k[0] <= t:
+                v = k[1]
+        return v
+
+    def dots_at(t):
+        v = None
+        for k in sorted(dots):
+            if k[0] <= t:
+                v = k[1]
+        return v
+    adds = []
+    for w in tk.get("meows", []):
+        t = at(w)
+        back = face_at(t + 0.56)
+        adds += [[t, "meow"], [t + 0.55, back if back != "meow" else "neutral"]]
+        n = dots_at(t)
+        if n:
+            dots.append([t + 0.15, n - 1])
+        S.effect(t, "sfx", name="meow", gain=tk.get("meow_gain", 0.8))
+    x_, y_ = (tk.get("at") or [0, 0, 0])[:2] if not isinstance(tk.get("at"), str) else (0.0, 0.0)
+    for w in tk.get("loud_meows", []):
+        t = at(w)
+        back = face_at(t + 0.91)
+        adds += [[t, "meow"], [t + 0.9, back if back != "meow" else "happy"]]
+        n = dots_at(t)
+        if n:
+            dots.append([t + 0.2, n - 1])
+        S.effect(t, "sfx", name="meowbig", gain=tk.get("meow_gain", 1.3))
+        S.effect(t + 0.05, "soundwave", pos=(x_, y_, tk.get("z", 0.0) + 3.4), color=tk.get("meow_ring", "#fff4d6"),
+                 radius=tk.get("ring_radius", 4.5), n=5, gap=0.1, dur=0.85)
+        S.effect(t + 0.05, "flash", color="#ffffff", half=2, peak=0.22, frames=5)
+    for w in tk.get("silent_meows", []):
+        t = at(w)
+        back = face_at(t + 0.9)
+        adds += [[t, "meow"], [t + 0.9, back if back != "meow" else "sad"]]
+    return dict(face=sorted(face + adds, key=lambda k: k[0]), head=sorted(head), dots=sorted(dots))
+
+
 def add_turkeys(S, b, at, actors):
     """beat["turkeys"]: [{"id": "t1", "at": [x, y, yaw] or actor name, "show": "w3" (default 0), "hide": "w9",
     "walk": [["w4", x, y], ...], "pecks": ["w12"], "scale": 1.0}] -> animated turkey props.
@@ -285,8 +339,14 @@ def add_turkeys(S, b, at, actors):
             keys = [(t, x_, y_, yw, (_lerp(zk, t, z) if zk else z) + hov * math.sin(t * 2 * math.pi * 1.4), pt,
                      base * _lerp(sk, t, 1.0))
                     for (t, x_, y_, yw, z, pt) in keys]
+        rig = None
+        if str(tk.get("style", "")).startswith("kitty"):     # acting cat: see _kitty_rig
+            z0_ = tk.get("z", 0.0)                  # no turkey rock; a softer walking bob around its own height
+            keys = [(k_[0], k_[1], k_[2], k_[3], k_[4] if (zk or hov) else z0_ + (k_[4] - z0_) * 0.35, 0.0)
+                    + tuple(k_[6:]) for k_ in keys]
+            rig = _kitty_rig(S, tk, at)
         S.props.append(dict(kind="turkey", pos=(x, y, 0.0), yaw=yaw, scale=tk.get("scale", 1.0), path=keys,
-                            vis=vis, style=tk.get("style", "turkey"), cid=tk["id"],
+                            vis=vis, style=tk.get("style", "turkey"), cid=tk["id"], rig=rig,
                             petted_by=tk.get("petted_by", [])))
         out[tk["id"]] = (x, y)
     return out
@@ -1072,6 +1132,8 @@ def build_beat(plan, i):
                 C.kick(c, at(sh["kick"]))
             if "punch" in sh:
                 C.punch(c, at(sh["punch"]), sh.get("punch_amount", 0.13))
+            for sk in sh.get("shake", []):          # "shake": [["w3", "w3+0.6", 0.03], ...]: a hard camera shake
+                C.shake(c, at(sk[0]), at(sk[1]), amp=sk[2] if len(sk) > 2 else None)
     else:
         _auto_shots(S, i, group, falls, walkers, reactions, dur)
     return S

@@ -73,6 +73,8 @@ PROPS = {
     "cottage":      dict(size=(7.0, 6.8, 7.6)),
     "grocery_bag":  dict(size=(1.3, 0.9, 1.9), hand=True),     # held: bread + milk in a paper bag
     "tv_screen":    dict(size=(7.4, 1.6, 6.0)),                 # "text": the caption under the picture
+    "pet_bowl":     dict(size=(1.9, 1.9, 0.7)),
+    "cucumber":     dict(size=(2.6, 0.8, 0.7)),
     "lab_chair":    dict(size=(3.4, 3.0, 12.3), seat=2.0),      # sit "on": "lab_chair" (wires hang from the lamp)                 # "text": "NAME\n1944 - 2026"               # "text" goes on the right half (art on the left)
     "shelf_photo":  dict(size=(3.0, 0.9, 1.4)),
     "sandbox":      dict(size=(9.0, 8.4, 0.9)),

@@ -970,12 +970,27 @@ def door_feet(k):                     # two dark feet-shaped gaps in the strip o
     k.box((0.7, 0.04, 0.22), (0.8, 0, 0.11), "#04060c", bevel=0.0)
 
 
+def pet_bowl(k):                      # a round pet food bowl full of kibble (blue by default), ~1.9 across
+    k.cyl(0.95, 0.55, (0, 0, 0.28), "#2f8fd8", r2=0.75, sides=28, rough=0.35, bevel=0.06)
+    k.cyl(0.72, 0.08, (0, 0, 0.5), "#7a4a2a", sides=24, bevel=0.0)
+    for i in range(22):
+        a, r = i * 2.4, 0.62 * math.sqrt((i + 0.5) / 22)
+        k.sphere(0.13, (math.cos(a) * r, math.sin(a) * r, 0.58), ("#c26a2c", "#8f4a22", "#d9893c")[i % 3])
+
+
+def cucumber(k):                      # a whole cucumber lying on the ground, ~2.4 long (along x)
+    k.sphere(0.36, (0, 0, 0.34), "#2f7a32", scale=(3.4, 1.0, 1.0), rough=0.45)
+    for i in range(9):
+        k.sphere(0.06, (-0.9 + 0.22 * i, 0.3 * (1 if i % 2 else -1), 0.5), "#8cc66a")
+    k.cyl(0.07, 0.25, (1.28, 0, 0.36), "#6b5a2a", rot=(0, 90, 0))
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair chair lawn_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
-    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember glove pie pie_half door_shadow door_feet bed bassinet fire_helmet toy_shelf bunting wall_clock notice_board billboard rock_golem birthday_cake party_table crate balloon headstone lantern cottage grocery_bag tv_screen lab_chair").split()}
+    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember glove pie pie_half door_shadow door_feet bed bassinet fire_helmet toy_shelf bunting wall_clock notice_board billboard rock_golem birthday_cake party_table crate balloon headstone lantern cottage grocery_bag tv_screen lab_chair pet_bowl cucumber").split()}
 
 
 def build(name, parent=None):

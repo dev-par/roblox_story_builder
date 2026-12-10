@@ -25,6 +25,8 @@ Effects (keyed per frame at build time, see build_effects):
     arcs     jagged electric bolts crackle around pos, new every 2 frames (radius, n, dur, jag, ground)
     bubble   see-through glowing sphere swells, pulses, pops into sparks (radius, grow, dur, pop)
     sparks   glowing bits burst out, fall and fade (n, speed, dur, size, up)
+    soundwave  rings burst out of pos facing the camera, one after another (a shout, a loud meow, an alarm):
+             radius=6, n=4, gap=0.12 s, dur=0.8, width=0.08 (fraction of the radius), color="#ffffff"
 """
 import math
 import os
@@ -150,6 +152,9 @@ def look_for(set_name, override=None):
         base = json.load(open(jp, encoding="utf8")).get("look", base)
     if isinstance(override, str):
         base, override = override, None
+    elif isinstance(override, dict) and override.get("base"):      # {"base": "day", "clock": "7:01"}: a look + set options
+        override = dict(override)
+        base = override.pop("base")
     lk = dict(LOOK_DEFAULTS)
     lk.update({k: (dict(v) if isinstance(v, dict) else v) for k, v in LOOKS[base].items()})
     lk["name"] = base
@@ -513,6 +518,215 @@ def tower_block(x, y, w=14.0, d=14.0, h=90.0, yaw=0.0, night=False, color="#a9b1
                 else:
                     put(n_x * (w / 2 + 0.06), u, z, (0.12, 0.8, 2.2), win)
     return B.build()
+
+
+# ------------------------------------------------------------------ village pieces (2026-12: cobble_lane, night_meadow)
+
+def cobble_mat(name="cobbles", colors=("#8b8f96", "#a3a7a0", "#7d8a8f", "#98a38a", "#b2a894", "#8a93a8", "#a99c8a"),
+               mortar="#5d5a55", scale=0.9, bump=0.9, rough=0.8):
+    """Rounded cobblestones in mixed muted colours (one random colour per stone), dark gaps between them and a domed
+    bump. scale = stones per stud (0.9 = stones about 1.1 studs across). For a flat ground plane (Object coords)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = rough
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (scale, scale * 1.15, scale)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    v1 = nt.nodes.new("ShaderNodeTexVoronoi")
+    v1.voronoi_dimensions = "2D"
+    v1.inputs["Randomness"].default_value = 0.75
+    nt.links.new(mp.outputs["Vector"], v1.inputs["Vector"])
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(v1.outputs["Color"], sep.inputs[0])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "CONSTANT"
+    els = ramp.color_ramp.elements
+    els[0].position, els[0].color = 0.0, hexcol(colors[0])
+    els[1].position, els[1].color = 1.0 / len(colors), hexcol(colors[1 % len(colors)])
+    for i, c in enumerate(colors[2:], start=2):
+        e = els.new(i / len(colors))
+        e.color = hexcol(c)
+    nt.links.new(sep.outputs[0], ramp.inputs[0])
+    v2 = nt.nodes.new("ShaderNodeTexVoronoi")
+    v2.voronoi_dimensions = "2D"
+    v2.feature = "DISTANCE_TO_EDGE"
+    v2.inputs["Randomness"].default_value = 0.75
+    nt.links.new(mp.outputs["Vector"], v2.inputs["Vector"])
+    edge = nt.nodes.new("ShaderNodeMapRange")                   # 0 in the gap -> 1 on the stone's crown
+    edge.inputs["From Min"].default_value = 0.04
+    edge.inputs["From Max"].default_value = 0.32
+    nt.links.new(v2.outputs["Distance"], edge.inputs["Value"])
+    dome = nt.nodes.new("ShaderNodeMath")                       # round the profile: sqrt
+    dome.operation = "SQRT"
+    nt.links.new(edge.outputs["Result"], dome.inputs[0])
+    gap = nt.nodes.new("ShaderNodeMapRange")
+    gap.inputs["From Min"].default_value = 0.03
+    gap.inputs["From Max"].default_value = 0.07
+    nt.links.new(v2.outputs["Distance"], gap.inputs["Value"])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(gap.outputs["Result"], mix.inputs[0])
+    mix.inputs[6].default_value = hexcol(mortar)
+    nt.links.new(ramp.outputs[0], mix.inputs[7])
+    nz = nt.nodes.new("ShaderNodeTexNoise")                     # a little grime so stones aren't flat colour
+    nz.inputs["Scale"].default_value = 3.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs[0].default_value = 0.25
+    nt.links.new(mix.outputs[2], mul.inputs[6])
+    nt.links.new(nz.outputs["Color"], mul.inputs[7])
+    nt.links.new(mul.outputs[2], b.inputs["Base Color"])
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = bump
+    bp.inputs["Distance"].default_value = 0.25
+    nt.links.new(dome.outputs[0], bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def lit_look(lk):
+    """True when a set's windows and lamps should glow (dusk, twilight and every night look)."""
+    return bool(lk.get("night")) or lk.get("name") in ("dusk", "twilight", "night", "city_night")
+
+
+def cottage(B, x, y, yaw, w, d, h, rng, wall, roof, trim, glass, door, shutters=None, flowers=None,
+            floors=2, chimney=False, lantern=None, roof_h=None, door_at=0.0):
+    """A storybook village house (stone/plaster walls, pitched roof, arched door, shuttered windows with flower
+    boxes). (x, y) = the middle of its FRONT wall at street level; the front faces yaw (0 = toward +y, like props).
+    w x d x h = width, depth, wall height. Sized for cats: door 5 x 10, windows 4 x 5, storeys h/floors.
+    wall/roof/trim/glass/door: materials (glass: emit it at night); shutters/flowers: lists of materials;
+    lantern: an emit material for a wall lamp beside the door; door_at: door offset along the front (-0.5..0.5 of w).
+    Returns the roof ridge height."""
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+
+    def W(lx, ly, lz):                                          # local (x along the front, y out of it) -> world
+        return (x + lx * c - ly * s, y + lx * s + ly * c, lz)
+
+    def bx(lx, ly, lz, sx, sy, sz, m):
+        B.box(W(lx, ly, lz), (sx, sy, sz), m, yaw=yaw)
+    rh = roof_h if roof_h is not None else d * 0.42
+    bx(0, -d / 2, h / 2, w, d, h, wall)
+    bx(0, -d / 2 + 0.15, 0.7, w + 0.3, d + 0.3, 1.4, trim)      # stone plinth
+    for sx in (-1, 1):                                          # corner stones
+        for k in range(int(h / 2.2)):
+            bx(sx * (w / 2 - 0.5), 0.12, 1.6 + k * 2.2, 1.3 if k % 2 else 0.9, 0.3, 1.0, trim)
+    ov = 1.2                                                    # roof: two slopes, ridge parallel to the front
+    for side in (-1, 1):
+        ey = 1.0 if side > 0 else -d - 1.0
+        B.quad([W(-w / 2 - ov, ey, h - 0.3), W(w / 2 + ov, ey, h - 0.3), W(w / 2 + ov, -d / 2, h + rh),
+                W(-w / 2 - ov, -d / 2, h + rh)][::side], roof, thick=0.6)
+    for sx in (-1, 1):                                          # gable ends
+        B.quad([W(sx * w / 2, 0.0, h), W(sx * w / 2, -d, h), W(sx * w / 2, -d / 2 - 0.01, h + rh - 0.1),
+                W(sx * w / 2, -d / 2 + 0.01, h + rh - 0.1)][::sx], wall, thick=0.3)
+    bx(0, -d / 2, h + rh + 0.15, w + 2 * ov, 0.9, 0.5, trim)    # ridge cap
+    if chimney:
+        bx(w * 0.28, -d * 0.35, h + rh + 1.0, 2.4, 2.4, rh * 1.2 + 3.0, trim)
+        bx(w * 0.28, -d * 0.35, h + rh * 0.55 + 3.4 + 0.3, 3.0, 3.0, 0.6, trim)
+    fh = h / floors
+    dx = door_at * (w - 8)
+    bx(dx, 0.1, 5.0, 5.0, 0.4, 10.0, door)                      # door with an arched stone surround
+    for k in range(6):
+        a = math.pi * k / 5
+        bx(dx + 3.0 * math.cos(a), 0.2, 10.0 + 1.6 * math.sin(a), 1.2, 0.5, 1.0, trim)
+    bx(dx - 3.0, 0.2, 5.0, 1.0, 0.5, 10.0, trim)
+    bx(dx + 3.0, 0.2, 5.0, 1.0, 0.5, 10.0, trim)
+    bx(dx, 0.4, 0.15, 6.5, 1.4, 0.3, trim)                      # step
+    bx(dx + 1.6, 0.4, 5.0, 0.4, 0.3, 0.4, trim)                 # knob
+    if lantern is not None:
+        bx(dx - 4.6, 0.6, 9.0, 0.9, 0.9, 1.4, lantern)
+        bx(dx - 4.6, 0.6, 9.9, 1.2, 1.2, 0.3, trim)
+    n = max(1, int((w - 4) // 8))
+    for fl in range(floors):
+        z0 = fl * fh + (4.5 if fl == 0 else 3.0)
+        for i in range(n):
+            wx = -w / 2 + w * (i + 0.5) / n
+            if fl == 0 and abs(wx - dx) < 6.0:
+                continue
+            bx(wx, 0.05, z0 + 2.5, 4.0, 0.3, 5.0, glass)
+            bx(wx, 0.15, z0 + 2.5, 0.35, 0.35, 5.0, trim)         # glazing bars
+            bx(wx, 0.15, z0 + 2.5, 4.0, 0.35, 0.35, trim)
+            bx(wx, 0.2, z0 + 5.2, 4.8, 0.5, 0.5, trim)            # lintel
+            bx(wx, 0.4, z0 - 0.2, 5.0, 0.9, 0.4, trim)            # sill
+            if shutters:
+                sm = rng.choice(shutters)
+                for sx in (-1, 1):
+                    bx(wx + sx * 3.0, 0.3, z0 + 2.5, 1.8, 0.25, 5.2, sm)
+            if flowers and rng.random() < 0.7:
+                bx(wx, 0.9, z0 - 0.75, 4.4, 1.1, 0.9, trim)
+                for k in range(7):
+                    B.blob(W(wx - 1.8 + 0.6 * k, 0.9 + rng.uniform(-0.2, 0.2), z0 - 0.1 + rng.uniform(0, 0.3)),
+                           rng.uniform(0.45, 0.6), rng.choice(flowers), rng)
+    return h + rh
+
+
+def string_lights(B, a, b, rng, bulb, cord, flags=None, sag=2.5, n=14):
+    """A sagging cord of glowing bulbs (and optional bunting flags) between two points a and b (x, y, z).
+    bulb: an emit material; flags: a list of materials for small pennants hanging between the bulbs."""
+    ax, ay, az = a
+    bx_, by, bz = b
+    pts = []
+    for k in range(n * 2 + 1):
+        u = k / (n * 2)
+        pts.append((ax + (bx_ - ax) * u, ay + (by - ay) * u, az + (bz - az) * u - sag * 4 * u * (1 - u)))
+    yaw = math.degrees(math.atan2(by - ay, bx_ - ax))
+    for p, q in zip(pts, pts[1:]):
+        L = math.dist(p, q)
+        B.box(((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2), (L, 0.08, 0.08), cord, yaw=yaw)
+    for k, p in enumerate(pts):
+        if k % 2 == 0 and 0 < k < len(pts) - 1:
+            B.blob((p[0], p[1], p[2] - 0.35), 0.32, bulb, None)
+        elif k % 2 == 1 and flags:
+            fm = rng.choice(flags)
+            B.cone((p[0], p[1], p[2] - 1.3), 0.02, 0.55, 1.2, fm, sides=3, rot=math.radians(yaw))
+
+
+def clock_face(pos, r=3.0, hhmm="10:10", yaw=0.0, name="clock", lit=False):
+    """A round clock (white face, 12 ticks, black hands showing hhmm "H:MM") standing upright at pos, its face
+    toward yaw (0 = +y). lit: the face glows softly (a tower clock at night)."""
+    hh, _, mm = str(hhmm).partition(":")
+    hh, mm = int(hh or 0) % 12, int(mm or 0)
+    B = Batch(name)
+    rim, black = mat(name + "_rim", "#2b2a2e", 0.5), mat(name + "_hand", "#16161a", 0.4)
+    face = mat(name + "_face", "#f6f1e4", 0.6, emit=0.6 if lit else 0.0)
+    B.cone((0, 0, -0.3), r * 1.12, r * 1.12, 0.3, rim, sides=40)
+    B.cone((0, 0, 0), r, r, 0.12, face, sides=40)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        L = 0.22 * r if k % 3 == 0 else 0.12 * r
+        B.box((-math.sin(a) * (r - L / 2 - 0.08 * r), math.cos(a) * (r - L / 2 - 0.08 * r), 0.16),
+              (0.06 * r, L, 0.06), black, yaw=math.degrees(a))
+    for (frac, L, wdt) in ((((hh + mm / 60.0) / 12.0), 0.5 * r, 0.09 * r), ((mm / 60.0), 0.78 * r, 0.06 * r)):
+        a = 2 * math.pi * frac                                  # clockwise as seen from the front
+        B.box((-math.sin(-a) * L / 2, math.cos(-a) * L / 2, 0.22), (wdt, L, 0.08), black, yaw=math.degrees(-a))
+    B.cone((0, 0, 0.2), 0.08 * r, 0.08 * r, 0.1, black, sides=12)
+    for ob in B.build():
+        ob.location = pos
+        ob.rotation_euler = (math.radians(90), 0, math.radians(yaw + 180))     # local x = viewer's right, y = up
+    return B
+
+
+def moon(pos, r=14.0, glow=6.0, halo=True, name="moon"):
+    """A big full moon (a glowing disc with soft grey craters and a faint halo) at pos, facing the origin."""
+    x, y, z = pos
+    yaw = math.degrees(math.atan2(-x, y)) if (x or y) else 0.0
+    B = Batch(name)
+    B.cone((0, 0, 0), r, r, 0.5, emit_mat(name + "_disc", "#fff6dc", glow), sides=40)
+    cm = emit_mat(name + "_crater", "#e6dcc0", glow * 0.85)
+    rng = random.Random(3)
+    for k in range(7):
+        a, rr = rng.uniform(0, 2 * math.pi), rng.uniform(0.2, 0.65) * r
+        B.cone((math.cos(a) * rr, math.sin(a) * rr, 0.52), r * rng.uniform(0.08, 0.18), r * 0.1, 0.05, cm, sides=14)
+    if halo:
+        B.cone((0, 0, -0.5), r * 2.2, r * 2.2, 0.1, emit_mat(name + "_halo", "#9fb6ff", 0.5, alpha=0.18), sides=40)
+    for ob in B.build(shadows=False):
+        ob.location = pos
+        ob.rotation_euler = (math.radians(90), 0, math.radians(yaw))
+    return B
 
 
 def plane(name, x0, y0, x1, y1, z, material):
@@ -1506,6 +1720,98 @@ def precompute_shot_hides(frames, fps):
                 SHOT_HIDE[("mov", mi, cut)] = True
 
 
+RIGS = []        # acting creatures (creatures.kitty): parts animated per frame by update_rigs
+
+
+def _register_rig(r, p, mover_index):
+    """p["rig"]: {"head": [[t, turn, nod]], "face": [[t, name]], "dots": [[t, n]]} (times in seconds)."""
+    obs = _all_children(r)
+    by = {o.name.split(".")[0]: o for o in obs if o.name.startswith("kitty_")}
+    faces = {}
+    for o in obs:
+        if o.name.startswith("kitty_face_"):
+            faces[o.name.split(".")[0][len("kitty_face_"):]] = _all_children(o)
+    rig = p.get("rig") or {}
+    RIGS.append(dict(root=r, mover=mover_index, blink=0.4 + (len(RIGS) * 1.37) % 2.6, head=by.get("kitty_head"), tail=by.get("kitty_tail"),
+                     legs=[o for n, o in by.items() if n.startswith("kitty_leg_")], faces=faces,
+                     dots=[(_all_children(by["kitty_dot%d_on" % i]), _all_children(by["kitty_dot%d_off" % i]))
+                           for i in range(3) if "kitty_dot%d_on" % i in by],
+                     path=p.get("path") or [], head_keys=sorted(rig.get("head", [])),
+                     face_keys=sorted(rig.get("face", []), key=lambda k: k[0]),
+                     dot_keys=sorted(rig.get("dots", []), key=lambda k: k[0]),
+                     body=[o for o in obs if not o.name.startswith(("kitty_face_", "kitty_dot"))
+                           and not any(par.name.startswith("kitty_face_") for par in _parents(o))]))
+
+
+def _parents(o):
+    out = []
+    while o.parent is not None:
+        o = o.parent
+        out.append(o)
+    return out
+
+
+def _lerp_keys(keys, t, n):
+    if not keys:
+        return [0.0] * n
+    if t <= keys[0][0]:
+        return list(keys[0][1:1 + n])
+    for a, b in zip(keys, keys[1:]):
+        if t < b[0]:
+            u = (t - a[0]) / max(1e-6, b[0] - a[0])
+            u = u * u * (3 - 2 * u)                                  # ease in and out
+            return [a[1 + i] + (b[1 + i] - a[1 + i]) * u for i in range(n)]
+    return list(keys[-1][1:1 + n])
+
+
+def _step_key(keys, t, default):
+    v = default
+    for k in keys:
+        if t + 1e-6 >= k[0]:
+            v = k[1]
+    return v
+
+
+def _path_pos(path, t):
+    if not path:
+        return None
+    for a, b in zip(path, path[1:]):
+        if a[0] <= t <= b[0]:
+            u = (t - a[0]) / max(1e-6, b[0] - a[0])
+            return (a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u)
+    k = path[0] if t < path[0][0] else path[-1]
+    return (k[1], k[2])
+
+
+def update_rigs(t):
+    """Per frame, after apply_shot_hides: pose the head, legs and tail; show one face and the meow dots."""
+    for g in RIGS:
+        hidden = g["body"][0].hide_render if g["body"] else False
+        if g["head"] is not None:
+            turn, nod = _lerp_keys(g["head_keys"], t, 2)
+            g["head"].rotation_euler = (math.radians(-nod + 2 * math.sin(t * 2.1)), math.radians(3 * math.sin(t * 1.3)),
+                                        math.radians(turn))
+        if g["tail"] is not None:
+            g["tail"].rotation_euler = (math.radians(6 * math.sin(t * 1.7)), 0, math.radians(18 * math.sin(t * 2.3)))
+        p0, p1 = _path_pos(g["path"], t), _path_pos(g["path"], t + 0.06)
+        moving = p0 is not None and math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 0.06 > 0.6
+        for leg in g["legs"]:
+            sw = 32 * math.sin(t * 15 + math.pi * leg.get("phase", 0)) if moving else 0.0
+            leg.rotation_euler = (math.radians(sw), 0, 0)
+        face = _step_key(g["face_keys"], t, "neutral")
+        if face in ("neutral", "happy") and ((t + g["blink"]) % 3.3) < 0.11:     # blink now and then
+            face = "closed"
+        for name, objs in g["faces"].items():
+            for o in objs:
+                o.hide_render = hidden or name != face
+        n = _step_key(g["dot_keys"], t, None)
+        for i, (on, off) in enumerate(g["dots"]):
+            for o in on:
+                o.hide_render = hidden or n is None or i >= n
+            for o in off:
+                o.hide_render = hidden or n is None or i < n
+
+
 def apply_shot_hides(cut, t):
     for gi, g in enumerate(OCCLUDERS):
         hide = SHOT_HIDE.get(("occ", gi, cut), False)
@@ -1624,6 +1930,8 @@ def prop(p, fps=24):
                     w.rotation_euler = (0, math.radians(-sx * (30 + 25 * math.sin(i / fps * 2 * math.pi * rate))),
                                         math.radians(sx * 10))           # V-shaped, beating around 30 deg up
                     w.keyframe_insert("rotation_euler", frame=i + 1)
+        if p.get("kind") == "turkey" and any(o.name.startswith("kitty_") for o in _all_children(r)):
+            _register_rig(r, p, len(MOVERS))            # acting cat: head, legs, tail, face, meow dots per frame
         if p.get("kind") == "turkey" and p.get("path"):
             sc = p.get("scale", 1.0) * (p.get("size_mult", 1.0))
             MOVERS.append(dict(objs=_all_children(r), keys=[(k[0], k[1], k[2], k[4] if len(k) > 4 else z)
@@ -1946,6 +2254,44 @@ def fx_ring(e, f0, fps, rng):
     _fx_light(e, pos, f0, f0 + dur)
 
 
+def fx_soundwave(e, f0, fps, rng):
+    """Sound made visible: n thin glowing rings burst out of pos one after another, always facing the camera,
+    growing to radius and fading (a very loud shout or meow). t, pos, color, radius=6, n=4, gap=0.12, dur=0.8,
+    width=0.08, strength=4."""
+    rad, n, wid = e.get("radius", 6.0), int(e.get("n", 4)), e.get("width", 0.08)
+    dur = max(4, int(round(e.get("dur", 0.8) * fps)))
+    gap = max(1, int(round(e.get("gap", 0.12) * fps)))
+    st = e.get("strength", 4.0)
+    pos = Vector(e["pos"])
+    for k in range(n):
+        m, sock = _fx_mat("soundwave", e.get("color", "#ffffff"), st)
+        vs, fs_ = [], []
+        seg = 64
+        for j in range(seg + 1):
+            th = 2 * math.pi * j / seg
+            for rr in (1.0 - wid, 1.0):
+                vs.append((math.cos(th) * rr, math.sin(th) * rr, 0.0))
+        for j in range(seg):
+            a0 = 2 * j
+            fs_.append((a0, a0 + 1, a0 + 3, a0 + 2))
+        me = bpy.data.meshes.new("soundwave")
+        me.from_pydata(vs, [], fs_)
+        me.materials.append(m)
+        ob = _link(bpy.data.objects.new("soundwave", me))
+        ob.visible_shadow = False
+        ob.location = pos
+        _billboard(ob)
+        s0 = f0 + k * gap
+        _key_life(ob, s0, s0 + dur)
+        for f in range(s0, s0 + dur + 1):
+            u = (f - s0) / dur
+            sc = rad * (0.12 + 0.88 * _ease_out(u))
+            ob.scale = (sc, sc, sc)
+            ob.keyframe_insert("scale", frame=f)
+        _key_strength(sock, [(s0, st), (s0 + int(dur * 0.4), st * 0.8), (s0 + dur, 0.0)])
+    _fx_light(e, pos, f0, f0 + dur + gap * n)
+
+
 def _bolt(name, a, b, rng, jag, depth, mat_):
     """A jagged glowing line from a to b (a lightning bolt), as a curve with a round bevel."""
     cu = bpy.data.curves.new(name, "CURVE")
@@ -2207,7 +2553,7 @@ def fx_sparks(e, f0, fps, rng):
 
 
 POWER_FX = dict(streaks=fx_streaks, ring=fx_ring, arcs=fx_arcs, bubble=fx_bubble, sparks=fx_sparks, portal=fx_portal, beam=fx_beam,
-                flicker=fx_flicker)
+                flicker=fx_flicker, soundwave=fx_soundwave)
 
 
 def update_effects(frame, data, fr):

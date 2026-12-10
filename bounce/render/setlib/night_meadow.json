@@ -1,0 +1,9 @@
+{
+  "use": "a meadow of tall grass far from town at blue hour or night: lost, wandering too far, following a firefly, a field under the moon, nothing looks like home, an open field, tall grass (twilight by default; night)",
+  "look": "twilight",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [-8, -8, 8, 12],
+  "lanes": [[0, 15, 0, -55]],
+  "spots": [[0, 0, 0], [-4, 3, 20], [4, -6, -20], [0, -30, 0]]
+}

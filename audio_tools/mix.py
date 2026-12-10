@@ -16,6 +16,16 @@ def env(d, a=0.005, r=None): t = t_(d); r = r or d; return np.minimum(1, t / a) 
 def tone(f, d, a=0.004, harm=(1, 0.3, 0.1)): t = t_(d); return sum(h * np.sin(2 * np.pi * f * (i + 1) * t) for i, h in enumerate(harm)) * env(d, a)
 def noise(d): return rs.randn(int(d * SR))
 def smooth(x, n): return np.convolve(x, np.ones(n) / n, 'same')
+def _meow(d=0.6):
+    t = t_(d); u = t / d
+    f0 = 560 + 380 * np.sin(np.pi * np.minimum(1, u * 1.15)) ** 1.4 - 160 * u + 14 * np.sin(2 * np.pi * 6 * t)
+    ph = 2 * np.pi * np.cumsum(f0) / SR
+    F = np.interp(u, [0, 0.25, 0.6, 1], [950, 1500, 1250, 700])                 # the mouth opens 'i' -> 'a' -> 'ow'
+    x = sum(np.sin(h * ph) * (np.exp(-((h * f0 - F) / 450) ** 2) + 0.35 / h) for h in range(1, 10))
+    env = np.minimum(1, t / 0.04) * np.minimum(1, (d - t) / 0.16) ** 1.5
+    return x * env * 0.5
+
+
 SFX = {
     'whoosh': lambda: smooth(noise(0.34), 60) * np.sin(np.pi * t_(0.34) / 0.34) ** 2 * 5.0,                       # big camera moves, entrances
     'pop': lambda: np.sin(2 * np.pi * (520 * t_(0.09) + 2600 * t_(0.09) ** 2)) * env(0.09, 0.002),                # things appearing, face snaps
@@ -29,6 +39,8 @@ SFX = {
     'tick': lambda: tone(2400, 0.04, 0.001, (1,)) * 0.5,
     'snap': lambda: smooth(noise(0.09), 3) * np.exp(-t_(0.09) * 70) * 5.0 + np.sin(2 * np.pi * 2100 * t_(0.09)) * np.exp(-t_(0.09) * 90) * 0.5,   # a finger snap
     'boom': lambda: np.sin(2 * np.pi * np.cumsum(120 * np.exp(-t_(1.1) * 5) + 34) / SR) * np.exp(-t_(1.1) * 3.2) * 1.2 + smooth(noise(1.1), 14) * np.exp(-t_(1.1) * 5.5) * 3.0,   # cartoon explosion
+    'meowbig': lambda: _meow(0.9),                                                                               # fallback for a loud echoing meow
+    'meow': lambda: _meow(),                                                                                     # a cat's meow (rising then falling 'mi-aa-ow')
     'purr': lambda: smooth(noise(1.7), 55) * (0.45 + 0.55 * np.sin(2 * np.pi * 25 * t_(1.7))) ** 2 * np.sin(np.pi * t_(1.7) / 1.7) ** 0.6 * 12.0,   # a cat purring (a low 25 Hz rumble)
 }
 def bed(d):  # 112 bpm, C major I-V-vi-IV, marimba plucks + soft bass + shaker. Deliberately simple and quiet.

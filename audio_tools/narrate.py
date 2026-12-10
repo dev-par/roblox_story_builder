@@ -24,7 +24,7 @@ GAP_SENTENCE = 0.32            # silence between sentences (a breath)
 MAX_INNER_PAUSE = 0.24         # longest pause allowed inside a sentence (commas)
 LEAD = 0.02
 
-norm = lambda w: re.sub(r"[^a-z0-9'\-$%]", "", w.lower().replace("’", "'"))
+norm = lambda w: re.sub(r"[^a-z0-9'\-$%:]", "", w.lower().replace("’", "'")).strip(":")   # keeps clock times (7:01)
 ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
 TENS = "x x twenty thirty forty fifty sixty seventy eighty ninety".split()
 
@@ -39,6 +39,11 @@ def num(n):
 
 def spoken(tok):
     out = []
+    m = re.fullmatch(r"(\d{1,2}):(\d\d)", tok)                 # a clock time: 7:01 -> seven oh one, 7:30 -> seven thirty
+    if m:
+        h, mi = int(m.group(1)), int(m.group(2))
+        return num(h) + ([] if mi == 0 else (["oh"] + num(mi) if mi < 10 else num(mi)))
+    tok = tok.replace(":", "")
     for part in re.split(r"-", tok):
         m = re.fullmatch(r"(\$?)(\d+)(%?)(st|nd|rd|th|s)?", part)
         if m:

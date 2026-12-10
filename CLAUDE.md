@@ -25,6 +25,7 @@ Most people using this folder are beginners: often young, often new to coding an
 | wants a video, has an idea or a script, says "make a video" | `make-town-video` |
 | wants ideas, a script, a hook or a title | `town-story-scripts` |
 | wants a new character, different clothes, their own avatar | `new-character` |
+| wants to rebuild / copy / remake an existing video (a reference video file) | `make-town-video` (step 1, "rebuild an existing video") |
 
 If `settings.json` does not exist yet, the user has not been set up: start with the `setup` skill before anything else.
 
@@ -45,6 +46,9 @@ python tools/shop_search.py "words" --kind hair      search the Roblox shop, sav
 python tools/get_face.py <id> --for <name> --as sad  give a character their own face for one expression
 python tools/lift_hair.py <name>                     shorten hair that hides a character's eyes
 python tools/make_outfit.py shirt out.png --torso ... draw a plain shirt/pants template (hero suits, uniforms)
+python tools/ref_transcript.py VIDEO --out DIR      write down a reference video's script (speech + its captions)
+python tools/make_sfx.py "words" --name meow --n 4  make a sound effect with ElevenLabs -> assets/sfx/meow_0..3.wav
+python tools/voice_pitch.py REF.mp4 bounce/clips/<name>  how high the reference narrator sits vs ours (-> voice.json)
 ```
 
 Where the newer tools are explained:

@@ -117,7 +117,10 @@ if pauses:
             return j0 + int(np.argmin(env[j0:j1:hop])) * hop
         return i0 + best
     for idx in sorted(i for i in pauses if 0 <= i < len(T)):     # word numbers past the end are ignored
-        cut = _gap_cut(T_raw[idx][1], T_raw[idx + 1][0] if idx + 1 < len(T_raw) else None)
+        if idx == len(T) - 1:            # the last word: the hold goes after the whole voice (the gap search
+            cut = len(a)                 #   could land in the pause BEFORE the last words, 2026-12)
+        else:
+            cut = _gap_cut(T_raw[idx][1], T_raw[idx + 1][0] if idx + 1 < len(T_raw) else None)
         fd = min(int(0.012 * SR), cut - last)                      # 12 ms fades either side: no click at the cut
         head, tail = a[last:cut].copy(), a[cut:]
         if fd > 0:

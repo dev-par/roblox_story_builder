@@ -61,8 +61,10 @@ class Kit:
             md.limit_method = "ANGLE"
         return ob
 
-    def box(self, size, loc, color, rot=(0, 0, 0), rough=0.5, emit=0.0, bevel=0.05, alpha=None):
-        """alpha (0-1): see-through (clear plastic, glass); None = solid."""
+    def box(self, size, loc, color, rot=(0, 0, 0), rough=0.5, emit=0.0, bevel=0.05, alpha=None, blink=None):
+        """alpha (0-1): see-through (clear plastic, glass); None = solid.
+        blink=(phase 0|1, hz): the part flashes (emit <-> off, phase 0 and 1 alternate, hz = swaps per second / 2);
+        the renderer keys it over the whole scene (sets.prop -> _blink_parts) and gives it a small point light."""
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=1.0)
         bmesh.ops.scale(bm, vec=size, verts=bm.verts)
@@ -71,6 +73,9 @@ class Kit:
             ob.data.materials.clear()
             ob.data.materials.append(_clear_m(color, alpha))
             ob.visible_shadow = False
+        if blink is not None:
+            ob.data.materials[0] = ob.data.materials[0].copy()          # own material: its glow is keyed alone
+            ob["blink"] = {"phase": float(blink[0]), "hz": float(blink[1]), "emit": float(emit), "color": color}
         return ob
 
     def cyl(self, r, h, loc, color, rot=(0, 0, 0), r2=None, sides=24, rough=0.5, emit=0.0, bevel=0.03):
@@ -646,6 +651,28 @@ def tv_screen(k):                     # a big flat TV on a low stand (faces +y),
     k.box((6.4, 0.06, 0.8), (0, 0.22, 2.6), "#ffffff", emit=1.5, bevel=0.0)              # caption strip
 
 
+def police_car(k):                    # a blocky police car, 9 long (x, front at +x) x 4.4 wide, 3.6 tall; the roof red and
+    navy, white = "#0f1a3a", "#f1f5f9"                                                   #   blue lights FLASH (blink)
+    k.box((9.0, 4.0, 1.5), (0, 0, 1.25), navy, rough=0.4, bevel=0.18)                    # lower body
+    k.box((9.04, 4.04, 0.55), (0, 0, 1.3), white, rough=0.4, bevel=0.05)                 # white door stripe
+    k.box((4.6, 3.6, 1.05), (-0.5, 0, 2.77), navy, rough=0.4, bevel=0.15)                # cabin
+    k.box((4.65, 3.65, 0.2), (-0.5, 0, 3.2), white, rough=0.4, bevel=0.05)               # white roof
+    k.box((3.6, 3.7, 0.7), (-0.5, 0, 2.75), "#7aa6d8", rough=0.05, bevel=0.04)           # side windows
+    k.box((0.1, 3.3, 0.6), (1.8, 0, 2.75), "#7aa6d8", rough=0.05, bevel=0.02)            # windscreen
+    k.box((0.1, 3.3, 0.6), (-2.8, 0, 2.75), "#4b6f9c", rough=0.05, bevel=0.02)           # rear window
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            k.cyl(0.85, 0.7, (sx * 2.9, sy * 2.15, 0.85), "#14161c", rot=(90, 0, 0), rough=0.8)
+            k.cyl(0.4, 0.74, (sx * 2.9, sy * 2.15, 0.85), "#9ca3af", rot=(90, 0, 0), rough=0.4)
+    for sy in (-1, 1):
+        k.box((0.12, 0.9, 0.45), (4.5, sy * 1.35, 1.6), "#fff6c8", emit=6.0, bevel=0.02)  # headlights
+        k.box((0.12, 0.8, 0.35), (-4.5, sy * 1.45, 1.6), "#b91c1c", emit=1.5, bevel=0.02) # tail lights
+    k.box((9.1, 0.3, 0.5), (0, 0, 0.6), "#111827", bevel=0.05)                           # bumper strip
+    k.box((1.3, 3.2, 0.12), (-0.5, 0, 3.36), "#0b0b10", bevel=0.02)                      # light bar base
+    k.box((1.0, 1.4, 0.34), (-0.5, -0.8, 3.52), "#ef2b2b", emit=14.0, bevel=0.04, blink=(0, 4.0))   # red
+    k.box((1.0, 1.4, 0.34), (-0.5, 0.8, 3.52), "#2b5bff", emit=14.0, bevel=0.04, blink=(1, 4.0))    # blue
+
+
 def lab_chair(k):                     # a white padded lab chair on a pedestal with wires hanging from above (faces +y);
     k.cyl(0.7, 1.4, (0, 0, 0.7), "#9ca3af", rough=0.4)                                  #   seat z 2.0
     k.box((3.0, 3.0, 0.7), (0, 0, 1.75), "#f3f4f6", rough=0.5, bevel=0.25)
@@ -661,8 +688,37 @@ def lab_chair(k):                     # a white padded lab chair on a pedestal w
               bevel=0.0)
 
 
+# where a picture goes when a plan gives a prop "image" (a png/jpg path): (x, y, z centre, width, height, glow), in the
+# prop's own space, facing +y. The picture fills the area, cropped to fit (never stretched).
+SCREENS = {"tv_screen": (0.0, 0.5, 4.0, 6.4, 3.6, 1.3), "billboard": (0.0, 0.7, 12.2, 16.0, 8.0, 1.5),
+           "picture": (0.0, 0.13, 2.8, 4.0, 5.2, 0.7), "screen_panel": (0.0, 0.2, 4.8, 16.0, 9.0, 1.4),
+           "cereal_box": (0.0, 0.42, 1.25, 1.9, 2.0, 0.8), "lunchbox": (0.0, 0.52, 0.85, 2.0, 1.4, 0.8)}
+
+
+def screen_panel(k):                  # a flat screen / jumbotron / sign face (faces +y), 16 x 9, bottom at z 0: hang it on
+    k.box((16.6, 0.3, 9.6), (0, 0, 4.8), "#111827", rough=0.5, bevel=0.05)  #   a building or over a billboard with
+    k.box((16.0, 0.1, 9.0), (0, 0.12, 4.8), "#0b1020", emit=0.3, bevel=0.0)  #   pos z; "image" = what it shows
+
+
+def cereal_box(k):                    # a tall cereal box (faces +y), 2.2 x 0.8 x 3.0; "image" = the front picture
+    k.box((2.2, 0.8, 3.0), (0, 0, 1.5), "#f59e0b", rough=0.6, bevel=0.03)
+    k.box((2.2, 0.82, 0.5), (0, 0, 2.75), "#dc2626", rough=0.6, bevel=0.02)                   # red band on top
+
+
+def lunchbox(k):                      # a metal lunchbox with a handle (faces +y), 2.4 x 1.0 x 1.8; "image" on the front;
+    k.box((2.4, 1.0, 1.8), (0, 0, 0.9), "#2563eb", rough=0.35, bevel=0.08)                  #   hold it with "hold"
+    k.box((1.0, 0.2, 0.15), (0, 0, 2.15), "#1e3a8a", rough=0.4, bevel=0.04)
+    for x in (-0.45, 0.45):
+        k.box((0.12, 0.2, 0.4), (x, 0, 1.95), "#1e3a8a", rough=0.4, bevel=0.02)
+
+
+def picture(k):                       # a framed poster / photo standing upright (faces +y), 4.4 x 5.6, bottom at z 0:
+    k.box((4.4, 0.2, 5.6), (0, 0, 2.8), "#1f2937", rough=0.6, bevel=0.04)   # pin it to a wall with pos z; "image" = what's
+    k.box((4.1, 0.05, 5.3), (0, 0.1, 2.8), "#f8fafc", bevel=0.0)              # on it (cropped to 4 x 5.2), "text" a caption
+
+
 # where a prop's words go when a plan gives it "text": (x, y, z, letter size, colour), in the prop's own space
-LABELS = {"slip": (0.0, 0.06, 0.36, 0.44, "#7f1d1d"), "tv_screen": (0.0, 0.3, 2.42, 0.42, "#1e3a8a"), "headstone": (0.0, 0.35, 2.5, 0.42, "#374151"), "notice_board": (0.0, 0.2, 5.0, 0.62, "#111827"), "billboard": (3.2, 0.35, 12.4, 1.25, "#9a3412"), "paper_list": (0.15, 0.08, 3.9, 0.4, "#1e3a8a"), "name_card": (0.0, 0.1, 0.48, 0.42, "#111827")}
+LABELS = {"slip": (0.0, 0.06, 0.36, 0.44, "#7f1d1d"), "tv_screen": (0.0, 0.3, 2.42, 0.42, "#1e3a8a"), "headstone": (0.0, 0.35, 2.5, 0.42, "#374151"), "notice_board": (0.0, 0.2, 5.0, 0.62, "#111827"), "billboard": (3.2, 0.35, 12.4, 1.25, "#9a3412"), "paper_list": (0.15, 0.08, 3.9, 0.4, "#1e3a8a"), "name_card": (0.0, 0.1, 0.48, 0.42, "#111827"), "picture": (0.0, 0.16, -0.7, 0.5, "#111827")}
 
 
 def shelf_photo(k):
@@ -1104,7 +1160,7 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair chair lawn_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
-    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember glove pie pie_half door_shadow door_feet bed bassinet fire_helmet toy_shelf bunting wall_clock notice_board billboard rock_golem birthday_cake party_table crate balloon headstone lantern cottage grocery_bag tv_screen lab_chair pet_bowl cucumber fridge bookshelf bookshelf_empty chess_table board_games card name_card ribbon fridge_open paper_list highlight").split()}
+    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember glove pie pie_half door_shadow door_feet bed bassinet fire_helmet toy_shelf bunting wall_clock notice_board billboard rock_golem birthday_cake party_table crate balloon headstone lantern cottage grocery_bag tv_screen lab_chair police_car pet_bowl cucumber fridge bookshelf bookshelf_empty chess_table board_games card name_card picture screen_panel cereal_box lunchbox ribbon fridge_open paper_list highlight").split()}
 
 
 def build(name, parent=None):

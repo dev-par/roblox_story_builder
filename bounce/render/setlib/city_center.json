@@ -1,0 +1,9 @@
+{
+  "use": "city center at night, blackout, power cut, city lights go out and come back on, big city street with billboards, tall red and white TV tower, broadcast tower climb, elevated train bridge, hiding under a bridge, searchlights, superhero city, skyline from a tower top",
+  "look": "city_night",
+  "surface": "concrete",
+  "ambience": ["amb_street", 30],
+  "stage": [-14, -10, 14, 10],
+  "lanes": [[-26, -2.5, 26, -2.5], [-26, 2.5, 26, 2.5], [-40, -8, -40, 12]],
+  "spots": [[0, 0, 0], [-6, 3, 0], [6, 3, 0], [-40, 0, 0], [0, -30, 0]]
+}

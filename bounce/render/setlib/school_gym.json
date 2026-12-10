@@ -1,0 +1,9 @@
+{
+  "use": "school gym, gymnasium, assembly, Hero Day assembly, pep rally, auditorium stage with curtain and banner (look key banner, default HERO DAY), bleachers full of cheering kids on both sides, basketball court, hoops, scoreboard, the whole school watching, superhero visit",
+  "look": "hall",
+  "surface": "wood",
+  "ambience": ["amb_school_hall", 26],
+  "stage": [-14, -12, 14, 10],
+  "lanes": [[-12, 8, 12, 8], [-12, 2, 12, 2], [-12, -6, 12, -6]],
+  "spots": [[0, 4, 0], [0, -8, 0], [-8, 2, 0], [8, 2, 0], [0, -13, 0], [-6, 6, 0], [6, 6, 0]]
+}

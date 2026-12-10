@@ -27,6 +27,10 @@ Most people using this folder are beginners: often young, often new to coding an
 | wants a new character, different clothes, their own avatar | `new-character` |
 | wants to rebuild / copy / remake an existing video (a reference video file) | `make-town-video` (step 1, "rebuild an existing video") |
 
+Making a video uses a lot of Claude usage: keep judgment work (script, staging, notes, reviewing renders, engine
+features) in the main conversation and hand recipe work (building a set from a spec, clearing `check`, renders,
+pictures) to Sonnet helpers. How, and how to brief them: `make-town-video` skill, "Who does what".
+
 If `settings.json` does not exist yet, the user has not been set up: start with the `setup` skill before anything else.
 
 ## The commands (you run these)

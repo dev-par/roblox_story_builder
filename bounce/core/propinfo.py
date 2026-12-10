@@ -67,6 +67,10 @@ PROPS = {
     "board_games":  dict(size=(2.2, 1.8, 1.4)),
     "card":         dict(size=(1.6, 1.1, 0.06)),                # "text" is printed on it, lying flat
     "name_card":    dict(size=(1.8, 0.6, 1.25)),               # standing card; "text" (a name) prints on its front
+    "picture":      dict(size=(4.4, 0.25, 5.6)),               # framed poster/photo; "image" = a png/jpg shown on it
+    "screen_panel": dict(size=(16.6, 0.3, 9.6)),               # a flat screen / jumbotron; "image" = what it shows
+    "cereal_box":   dict(size=(2.2, 0.8, 3.0)),                 # "image" on the front
+    "lunchbox":     dict(size=(2.4, 1.0, 2.2), hand=True),     # "image" on the front; a kid can hold it
     "ribbon":       dict(size=(3.6, 0.2, 1.6), hand=True),
     "fridge_open":  dict(size=(4.4, 3.4, 7.4)),                 # a kid fits inside (stand them at its centre)
     "paper_list":   dict(size=(5.2, 0.1, 7.6)),                 # "text" goes on it (11 lines fit)
@@ -87,6 +91,7 @@ PROPS = {
     "lantern":      dict(size=(0.7, 0.7, 2.2), hand=True, grip=(0.0, 0.0, -1.3)),     # held glowing lantern
     "cottage":      dict(size=(7.0, 6.8, 7.6)),
     "grocery_bag":  dict(size=(1.3, 0.9, 1.9), hand=True),     # held: bread + milk in a paper bag
+    "police_car":   dict(size=(9.0, 4.4, 3.6)),                 # red/blue roof lights flash; front at +x
     "tv_screen":    dict(size=(7.4, 1.6, 6.0)),                 # "text": the caption under the picture
     "pet_bowl":     dict(size=(1.9, 1.9, 0.7)),
     "cucumber":     dict(size=(2.6, 0.8, 0.7)),

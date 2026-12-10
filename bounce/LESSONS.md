@@ -23,6 +23,13 @@ Everything here was learned the hard way making real videos. It is about the eng
    seconds instead of re-rendering everything. It only works while the **timings are unchanged** since the last full
    render: after a re-voice or a new `--pauses`, every later beat shifts and the join fails ("segment 17 has 53
    frames, expected 61"). Then run a full `preview` once, and use `--segs` again after that.
+   **Test-render only the beats you changed before every full render** (`--segs a,b,c`, a few minutes) and look at
+   their frames (`segs/N/frames/`): a full 540x960 render of a 2.5-minute video is about 30 minutes, and in one
+   video three quick test rounds caught a mirrored picture, a camera backed out through a window and cameras inside
+   far buildings, each of which would have cost a full render. If the timings or the beat count changed, the
+   segments still render and only the final join fails (missing `bake.json` / wrong frame count): that is fine for
+   a test, look at the frames. Tell the user before every long render how long it takes, so it doesn't look stuck,
+   and don't render in two sessions at once (they share the CPU and both slow down).
 6. **Never start `final` until the user approved the preview.** `final` is about an hour of heavy CPU (3 Blender
    processes): keep the laptop plugged in.
 7. **Test anything new on its own first** (a new creature or prop): copy `bounce/scenes/cattest.py`, render a still
@@ -96,6 +103,44 @@ must start still, or be framed with a shot that tracks it. **So always read the 
   its sides get cut: frame the whole paper, not one strip of it.
 - With the camera at az 0 (on the +y side), +x is on the LEFT of the screen.
 
+### Gotchas: cameras, pictures, darkness and faces (2026-12)
+- **Where did the camera go?** Each rendered segment's `segs/N/bake.json` has `frames[0]["cam"]` (`pos`, `target`,
+  `fov`). A blank, foggy or wall-filled shot is usually a camera inside a building: read its `pos` and compare it
+  with the set's open areas.
+- **Framing something tall with a big box** (a crowd and a tower top, a flyer high over a street) puts the camera
+  far back, often inside the buildings behind. Instead frame a SMALL box near where you want to look and set the
+  angle and lens on the shot: `"el": -36` (negative = camera below, looking up) and `"fov": 75`. The distance is
+  about 1.9 x the box height at fov 75, so a 14-stud-tall box puts the camera ~27 studs away along `az` and `el`.
+  Behind a crowd looking up at someone on a tower: box between them, `el` -36, `fov` 75, crowd in the bottom third.
+- **Sets filmed through a window** (`house_window`): a big prop (a 6-stud TV) makes the camera back out through
+  the window. Scale the prop down (`"scale": 0.7`, more natural anyway) and give the shot `"fov": 80`.
+- **A 16:9 screen in a 9:16 frame:** `medium` on a box a little wider than the screen shows nearly all of it;
+  pictures meant to read on a TV should be built for it (big text, a lower-third bar). A "news report" reads as news
+  only with the TV chrome: LIVE tag, channel logo, a red BREAKING NEWS bar with a headline, a ticker (composite it
+  with PIL from portrait renders; keep the script next to the clip so it can be re-made).
+- **Pictures on props showed mirrored** before 2026-12-10 (`sets.image_panel` UVs). Re-render anything older that
+  shows text on a screen.
+- **Blackouts and power cuts:** a lights-off look needs fill so shapes still read on a phone: add
+  `"ambient": {"color": "#8a9cc8", "strength": 0.55}` to the look dict. "...and the room went dark" needs the dark
+  look ON those words: split the line into two beats and give the second a darker look (`"lights": 0.1`,
+  `"exposure": -0.6`, low ambient).
+- **`raised` is positive:** `{"kid": 50}` = standing 50 studs up (a tower platform). A negative number sinks them
+  underground and every shot of them is grey fog.
+- **Flyers hover over open ground.** A flyer placed over a set's building block shows half his body inside a wall
+  on most angles: read the set's no-go zones (its STORY_PIPELINE row) and put him over the street.
+- **Someone climbing stairs:** `run` along one flight while `fly` rises to the top step over the same time
+  (`"ease": "linear", "quiet": true`), and shoot the whole flight from a fixed camera (a `frames` box round the flight).
+  A `follow` camera on a climber slides into nearby buildings.
+- **Dropping something:** a library prop with a `"path"` from the hand (`[t, x, y, yaw, z, pitch]`, z ~3) to the floor
+  in 0.3 s, `show` on the word, `hide` as it lands, a broken-pieces prop shown at the same moment, and a crash sfx.
+- **Characters with only smiling faces of their own** (a "perfect hero") borrow every other expression from the
+  shared set, in a different style, so their angry or scared moments look wrong. Draw just the missing ones in a
+  matching style and look at the sheet first: `python tools/draw_face.py <name> --eyes dot --brows thick --only
+  furious,angry,shock,terror,evil,sus --out <tmp> --sheet <tmp>/sheet.png`, then copy them into
+  `assets/avatars_classic/<name>/faces/`.
+- **Checker blind spots seen again:** a camera behind a stage curtain, a glow bubble filling a close-up (keep a
+  glow on a person at radius ~0.8-1.2), a camera inside a far building. Only the contact sheets show these.
+
 ## 4. Extending the engine (the pattern that worked)
 
 | to add | where |
@@ -126,6 +171,9 @@ must start still, or be framed with a shot that tracks it. **So always read the 
 | a word the check doesn't know a set covers | add `set:<name>` to its entry in `core/picture_words.json` |
 | a ghost / spirit | plan `"ghosts": {"<actor>": "#colour"}` + verb `glow` (STORY_PIPELINE "Quality kit") |
 | a colour/lighting change for every video | `LOOK_DEFAULTS` in `render/sets.py`; one set only: its entry in `LOOKS` |
+| a picture on a screen, poster, box or billboard | `"image"` on a beat prop listed in `render/proplib.py` SCREENS (add a SCREENS line for a new prop); portraits for it: `bounce/scenes/portrait.py` (STORY_PIPELINE "Pictures on a prop") |
+| flashing lights on a prop (sirens, alarms) | `k.box(..., blink=(phase, hz))` in the builder; `sets._blink_parts` animates them |
+| a wider lens or a camera looking up / down | shot keys `"fov"` and `"el"` (STORY_PIPELINE "Lens and angle on a shot") |
 
 An explosion is: a white `flash`, a `fireball` prop whose path scale grows, `ember` props on arcs, `dust`, an
 `impact` ring and a `boom`. A pet is: stand ~2 studs from the cat, both facing each other (`petted_by` lets the
@@ -208,6 +256,11 @@ checker allow the touch).
   now moves each pause to the nearest real gap. When splicing a re-recorded line, check its end is silent first
   (plot loudness): a take that runs into the next line gets chopped mid-word. Print the 50 ms loudness strip
   around every join before rendering.
+- **Re-recording one line (a new tone, a changed word)** keeps the rest of the read identical: record the WHOLE
+  sentence with its cue (`[whispers] Max.`) so the tone fits, find the old line's word times with faster-whisper
+  (load audio with soundfile and pass the array: its own file loader can fail; it writes numbers as digits, "12"),
+  cut both at the quietest 10 ms between words, 12 ms fades, match the loudness (RMS) of the line it replaces, write
+  `vo_raw.mp3`, then run `voice` WITHOUT `--redo`. Update script.txt, voice_script.txt and the plan text together.
 - **Count the word index twice** when an effect must land on a word: "...but it came out as HUSS!" has HUSS at
   w13, not w12. Print `text.split()` with numbers. A sound one word early plays on top of the narrator.
 - **Sound variants from one sound:** pitch, layer and echo the user's sound into `<name>_big_0.wav`, `_tiny_`,

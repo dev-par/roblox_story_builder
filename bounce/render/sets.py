@@ -313,6 +313,26 @@ class Batch:
                 k2 = (k + 1) % 4
                 fs.append((o + k2, o + k, o + 4 + k, o + 4 + k2))
 
+    def beam(self, p0, p1, w, material, w1=None):
+        """A square-section bar from p0 to p1 (any slope: branches, sloped railings, rafters). w = its width at p0,
+        w1 = its width at p1 (default w: a taper makes a branch)."""
+        w1 = w if w1 is None else w1
+        d = [p1[i] - p0[i] for i in range(3)]
+        ln = math.sqrt(sum(c * c for c in d)) or 1.0
+        d = [c / ln for c in d]
+        ref = (0.0, 0.0, 1.0) if abs(d[2]) < 0.95 else (1.0, 0.0, 0.0)
+        u = (d[1] * ref[2] - d[2] * ref[1], d[2] * ref[0] - d[0] * ref[2], d[0] * ref[1] - d[1] * ref[0])
+        un = math.sqrt(sum(c * c for c in u)) or 1.0
+        u = [c / un for c in u]
+        v = (d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0])
+        vs, fs = self.parts.setdefault(material, ([], []))
+        o = len(vs)
+        for (p, ww) in ((p0, w), (p1, w1)):
+            for (su, sv) in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                vs.append(tuple(p[i] + (su * u[i] + sv * v[i]) * ww / 2 for i in range(3)))
+        for f_ in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+            fs.append(tuple(o + i for i in f_))
+
     def blob(self, center, r, material, rng=None, jitter=0.12, squash=1.0):
         """A lumpy ball (subdivided icosahedron, verts pushed in and out): leaf clumps, bushes, rocks, clouds."""
         cx, cy, cz = center
@@ -1892,6 +1912,43 @@ def update_cutaways(cam_pos, target=None):
                 oo.hide_render = hide
 
 
+def image_panel(path, w, h, glow=1.0, name="picture"):
+    """An upright w x h panel (faces +y, centred on its origin) showing a png/jpg: a screen, billboard or poster.
+    The image is cropped to the panel's shape (never stretched) and lit by itself (glow 1 = as bright as the
+    picture; less for a poster in a dim room), so it reads at night too."""
+    img = bpy.data.images.load(path, check_existing=True)
+    iw, ih = img.size if img.size[0] else (1, 1)
+    ia, pa = iw / float(ih), w / float(h)
+    u0, u1, v0, v1 = 0.0, 1.0, 0.0, 1.0
+    if ia > pa:                                     # image wider than the panel: crop the sides
+        c = (1.0 - pa / ia) / 2.0
+        u0, u1 = c, 1.0 - c
+    else:                                           # taller: crop top and bottom
+        c = (1.0 - ia / pa) / 2.0
+        v0, v1 = c, 1.0 - c
+    me = bpy.data.meshes.new(name)
+    a, b = w / 2.0, h / 2.0
+    me.from_pydata([(-a, 0, -b), (-a, 0, b), (a, 0, b), (a, 0, -b)], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new()
+    for li, (u, v) in enumerate(((u1, v0), (u1, v1), (u0, v1), (u0, v0))):   # seen from +y: picture's left at +x
+        uv.data[li].uv = (u, v)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    m = bpy.data.materials.new(name + "_img")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    tx = nt.nodes.new("ShaderNodeTexImage")
+    tx.image = img
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = glow
+    nt.links.new(tx.outputs["Color"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    me.materials.append(m)
+    return ob
+
+
 def _sign(p, fps):
     """Floating sign (plan "signs"): bold text on a dark rounded panel, facing the +y camera side, pops in."""
     import sets_school
@@ -1915,6 +1972,31 @@ def _sign(p, fps):
         root.scale = (sc, sc, sc)
         root.keyframe_insert("scale", frame=int(round(tt * fps)) + 1)
     return root
+
+
+def _blink_parts(r, fps):
+    """Flashing parts (proplib Kit.box blink=(phase, hz)): key the glow of each over the whole scene, phase 0 and 1
+    alternate hz times a second, and give each a small point light that flashes with it."""
+    f_end = bpy.context.scene.frame_end
+    for ob in _all_children(r):
+        if "blink" not in ob.keys():
+            continue
+        b_ = ob["blink"]
+        phase, hz, emit, color = b_["phase"], b_["hz"], b_["emit"], b_["color"]
+        bsdf = next(n for n in ob.data.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        sock = bsdf.inputs["Emission Strength"]
+        ld = bpy.data.lights.new("blink_light", "POINT")
+        ld.color = hexcol(color)[:3]
+        ld.shadow_soft_size = 0.6
+        lo = _link(bpy.data.objects.new("blink_light", ld))
+        lo.parent = ob
+        lo.location = (0, 0, 0.6)
+        for f in range(1, f_end + 2):
+            on = int(((f - 1) / fps) * hz * 2) % 2 == int(phase)
+            sock.default_value = emit if on else 0.0
+            sock.keyframe_insert("default_value", frame=f)
+            ld.energy = 900.0 if on else 0.0
+            ld.keyframe_insert("energy", frame=f)
 
 
 def prop(p, fps=24):
@@ -1942,6 +2024,12 @@ def prop(p, fps=24):
                 lx, ly, lz, lsz, lcol = proplib.LABELS[p["prop"]]
                 t_ = sets_school.text(str(p["text"]), (lx, ly, lz), lsz, p.get("text_color") or lcol, extrude=0.03)
                 t_.parent = r
+            if p.get("image") and p["prop"] in getattr(proplib, "SCREENS", {}):
+                sx_, sy_, sz_, sw_, sh_, glow_ = proplib.SCREENS[p["prop"]]
+                pic = image_panel(p["image"], sw_, sh_, p.get("image_glow", glow_))
+                pic.location = (sx_, sy_, sz_)
+                pic.parent = r
+            _blink_parts(r, fps)
         elif p.get("kind") == "bus":
             import sets_school
             r = sets_school.school_bus((x, y, z), p.get("yaw", 0))

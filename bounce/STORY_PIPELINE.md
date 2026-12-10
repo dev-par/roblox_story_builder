@@ -206,7 +206,9 @@ This makes `audio/vo_raw.*` (if there is none yet), tightens pauses, speeds the 
   on the word to stress, `...` for a beat of silence. It is used only for ElevenLabs; captions and timings still come
   from script.txt. Check the words match (ignore cues, case, punctuation) before spending credits. Use stability 0.5
   ("Natural"); 0.0 ("Creative") improvises extra words. With acting the read gets ~10 % longer; `--pause 0.7` trims.
-- **Hold at the end:** a pause after the LAST word (`--pauses "...,<last word number>:2.0"`) leaves 2 s of silence, and
+- **Hold at the end:** a pause after the LAST word (`--pauses "...,<last word number>:2.0"`; numbers count from 0, so
+  the last word of a 439-word script is 438) always goes after the whole voice (fixed 2026-12: it used to land in the
+  gap before the last few words, splitting the final sentence). It leaves 2 s of silence, and
   the final shot keeps running over it: a creepy ending that lingers instead of cutting off.
 - **Redo one line only:** record just that line (same voice and model) with the cues you want, cut the old line out
   of `audio/vo_raw.mp3` at a silence (find it with the aligner in audio_tools/narrate.py), join the new take in with
@@ -267,6 +269,8 @@ Saved sets (render/setlib/, metadata next to each; the docstring at the top of e
 | `cobble_lane` | storybook village street of cobblestones at a cat's eye level: cottages, string lights + bunting, a garden-wall ledge (z 3), a shop window with a lit display bay, a clock tower (look key `clock`), the highest roof in town (ridge z 43.1), a moon at night | dusk (day, twilight, night) |
 | `game_square` | a town square on game day: tiled plaza, a stage (top z 1.5) under a banner (look key `banner`, default "THE ANNUAL GAME"), bunting, a red game table piled with board games (`"table": false` hides it), a carved rules stone (`rules` = its text) and a wall of 100 tally marks, glass office blocks | day |
 | `race_track` | a straight running track: six lanes along y, a FINISH line and banner at y 0 (look key `finish`), bleachers on the left (rows at x -14.5, -16.1.. rising), a bench by the finish at (12, 3), grass | day (`sepia` for an old memory) |
+| `school_gym` | an indoor school gym: plank court with lines, a stage (x -10..10, y -24..-16, top z 2.5) with a curtain and a banner (look key `banner`, default "HERO DAY"), 5 bleacher rows a side (x ±16..26, tops z 1.4, 2.8, 4.2, 5.6, 7.0: stand kids on them with `"raised"`), hoops, a scoreboard; `"lights": false` turns the ceiling lights off | hall |
+| `city_center` | a big city at night at street level: road along x with sidewalks, lit buildings, 3 billboards (centres (-23.5,-11.4,24) 14x8, (37.5,-11.4,30) 20x11, (-72,-11.4,32) 18x10), a red-and-white TV tower at (0,-40) with an outside stair and a platform (deck top z 50, x -5..5, y -45..-35; open +y side for the camera), an elevated train bridge along y at x -40 (underside z 7; hide under it at (-40, 0)). `"lights": false` = BLACKOUT (everything dark, blue moonlight); `"searchlights": true` = pale see-through beams sweeping the sky. Camera no-go: y < -12 outside the avenue x -14..14 | city_night |
 | `night_meadow` | tall grass taller than a cat, dark trees, hills, full moon, no houses: lost, following a firefly | twilight (night) |
 | `capitol_plaza` | a white columned capitol on a stone plaza: red-carpet stage under an arch, a bowl of names on a pedestal, flag poles, roped rows for a standing crowd, brick buildings round the square (look keys `banner`, `arch`, `bowl`) | day |
 | `goo_arena` | a game-show stadium: a painted round fighting ring with torches, a glowing goo pool (centre (0, -21), r 6) with drips for whoever is knocked out, bleachers packed with a blocky crowd all round, flags, floodlights, a big screen (look keys `title`, default "THE GAMES"; `sign`, default "GOO POOL (YOU'RE OUT)") | day |
@@ -323,6 +327,8 @@ bevelled, Roblox-style) and `core/propinfo.py` (sizes, which can be held, furnit
   a long red finish ribbon held across the body), fridge_open (a kid fits inside; door open), name_card (a white card standing up with a name on it: `"text": "MAX"`), paper_list (a big lined
   sheet, 11 lines of `"text"`; pin it to a wall), highlight (a yellow marker bar: place it just BEHIND a line of
   raised words so the letters stick out through it; scale it to the line).
+- Also (2026-12): police_car (9 x 4.4 x 3.6, front at +x; red and blue roof lights FLASH about 4 times a second and
+  light the street: any proplib part built with `k.box(..., blink=(phase, hz))` does this, see `sets._blink_parts`).
 - Highlighting one line of words (rules, a list): cut between angles that each show the WHOLE text, and move the
   highlight from line to line on the words (`"show"`/`"hide"` on the highlight props). Find each line's real height
   with a ruler render (small coloured boxes every 0.2 studs beside the text) instead of guessing: text line spacing is
@@ -330,6 +336,26 @@ bevelled, Roblox-style) and `core/propinfo.py` (sizes, which can be held, furnit
 - Words on a prop: `{"prop": "notice_board", "pos": [...], "text": "NO POWERS\nWITHIN 1 MILE"}`. Works on the
   props listed in `proplib.LABELS` (notice_board, billboard, headstone, tv_screen, slip); `"text_color"` overrides. Add a
   LABELS line (x, y, z, letter size, colour in the prop's own space) to give another prop words.
+- **Running up stairs (2026-12):** `run` to the top of a flight together with `fly` to the top step's height over
+  the same time, with `"ease": "linear", "quiet": true` (steady rise, no hover bob, no whoosh). Put him on the
+  first step with an instant `fly` (`"dur": 0.01`, also linear and quiet).
+- **Lens and angle on a shot (2026-12):** `"fov": 80` = a wider lens (default about 40-50): the camera comes closer
+  for the same framing, so a whole TV or a big group fits inside a small room instead of the camera backing out
+  through a wall. `"el": -35` tilts the camera to look UP that many degrees (positive looks down): a low camera
+  behind a crowd looking up at someone in the sky. Both are degrees.
+- **Pictures on a prop** (a face on a billboard, a school photo on the news, a memory on every screen):
+  `{"prop": "tv_screen", "pos": [...], "image": "pictures/hero_poster.png"}`. The path is looked up in the clip
+  folder, then story_builder. Works on the props in `proplib.SCREENS`: tv_screen, billboard, screen_panel (a flat
+  16 x 9 screen to hang on a building), picture (a framed poster/photo, 4 x 5.2), cereal_box, lunchbox. The picture
+  fills the screen, cropped to fit (never stretched), and lights itself (`"image_glow"` overrides). A held prop
+  takes one too: `{"do": "hold", "item": "lunchbox", "image": "pictures/x.png"}`. Add a SCREENS line (x, y, z
+  centre, width, height, glow) to give another prop a picture.
+- **Making the picture:** `WHO=red FACE=grin BG=#f59e0b python bounce/run.py bounce/scenes/portrait.py --fps 24
+  --res 600x750` renders a head-and-shoulders still on a plain backdrop (bounce/out/portrait_<WHO>/frames/0003.png):
+  school photos, hero posters, WANTED posters, a face on the news. A portrait-shaped picture also reads well on
+  wide screens (they crop it to the face). For a picture of a SCENE (a memory on every screen), render that beat
+  first, pick a frame from bounce/clips/<name>/segs/<n>/frames, copy it into the clip's pictures/ folder, then
+  render the beats that show it.
 - See-through parts: `k.box(..., alpha=0.3)` in a builder (clear plastic, glass).
 - Add one: a builder in proplib.py + a size line in propinfo.py, then check it with
   `HANDS=1 python bounce/run.py bounce/scenes/proptest.py --fps 24 --sheet-only` (hand items) or without HANDS (all).

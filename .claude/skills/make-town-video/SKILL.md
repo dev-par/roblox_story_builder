@@ -8,6 +8,39 @@ description: Make a finished vertical "In this town..." Roblox-style story Short
 The user talks; you do the work. Keep them posted in short, friendly lines ("Writing the script...", "Now drawing
 the video, this part takes a while"). Never show them JSON or code unless they ask.
 
+## Who does what: the main model and helpers (saves usage limits)
+
+A full video uses a lot of Claude usage. Keep the judgment work in this conversation and hand recipe work to a
+cheaper helper: the Agent tool with `model: "sonnet"` and `run_in_background: true`, one job per helper.
+
+| this conversation (the strongest model) | a Sonnet helper |
+|---|---|
+| the script, the beat map, the acted voice script | building a new set from a written spec (new files only) |
+| staging (`make_plan.py`), the first `check` rounds | clearing the `check` list once staging is done (camera and spacing fixes) |
+| acting on the user's notes | props, pictures, sound effects and test scenes from a written spec |
+| new engine features and engine bug fixes | renders, overview sheets, transcripts, doc rows |
+| **looking at every render before the user sees it** | |
+
+**Writing the brief.** The helper starts with no memory of this conversation, so the brief must stand alone:
+- The folder to run in, `.venv/bin/python`, and which docs to read (LESSONS "Gotchas", the STORY_PIPELINE section).
+- What it may change and what not: no git; only new files when another session edits the engine; never the beat
+  texts. Name the exact files.
+- The facts it would otherwise guess: coordinates of the set's key spots, facing (`yaw` θ faces (-sin θ, cos θ)),
+  that `check` takes ~15 s and its PICTURE lines count as problems (waive picture words with `not_shown`, never
+  camera problems).
+- **Long jobs (renders) run with `run_in_background` and it waits for the notification. Never a `while pgrep ...;
+  sleep` loop:** those loops outlive the job (any later render keeps them alive) and show as "running" for hours.
+- What to hand back: paths of its outputs and of its best test frames, a one-line change list, anything still
+  wrong that it didn't fix, and anything in the brief or docs that confused it.
+
+**After every helper:** look at its test frames or contact sheets yourself before using the work. `check` can't
+see a camera behind a curtain, a glow filling the frame, a camera inside a far building or a mirrored picture. In
+one trial video the helpers' sets were right first time, but the helper that cleared `check` to 0 still left about
+12 shots that needed restaging.
+
+**Keep a log** in the video's own folder (outside the repo): one row per handoff with the job, the model, the
+result, whether it was right first time and what you had to fix. It shows what to hand off next time.
+
 ## 0. Ready?
 
 If `settings.json` is missing or a command says something isn't installed, use the `setup` skill first.
@@ -97,7 +130,8 @@ python make_video.py preview <name>
 
 Then **look at the contact sheets yourself**: `bounce/clips/<name>/sheet_01.jpg`, `sheet_02.jpg`, ... (one row = a
 few seconds). Check: the right place for each line, faces visible, nobody tiny or cut off, no camera inside a wall,
-the hook moves. Fix what's wrong in plan.json, then check + preview again. One or two rounds is normal.
+the hook moves. Fix what's wrong in plan.json, then check + preview again. One or two rounds is normal. Before re-rendering the
+whole video, re-render only the changed beats (`--segs`, LESSONS section 1 step 5) and look at those frames.
 
 You can offer the preview to the user too: `bounce/clips/<name>/out.mp4` (small, quick quality).
 

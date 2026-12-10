@@ -562,11 +562,11 @@ def _fly_layer(a):
             ease = k[3] if len(k) > 3 else "out"
             if t >= t0 + dur:
                 h = hh
-                bob = 0.0 if ease == "in" else 1.0
+                bob = 0.0 if ease in ("in", "linear") else 1.0
             elif t > t0:
-                u = (t - t0) / dur
-                h = h + (hh - h) * (u * u if ease == "in" else 1 - (1 - u) ** 3)
-                bob = 0.0 if ease == "in" else 1.0
+                u = (t - t0) / dur                 # "linear": steady rise, no hover bob (running up stairs)
+                h = h + (hh - h) * (u * u if ease == "in" else u if ease == "linear" else 1 - (1 - u) ** 3)
+                bob = 0.0 if ease in ("in", "linear") else 1.0
                 break
             else:
                 break
@@ -682,6 +682,15 @@ def sink_to(a, t, depth, dur=0.35):
     _sink_layer(a)
     if BELLY:
         girth_to(a, t, depth / GIRTH_AT, dur)            # heavier = bigger belly (and back when lifted)
+
+
+def find_image(plan, ip, i=0):
+    """A picture's png/jpg path, looked up in the clip folder, then the story_builder folder, then as given."""
+    root_ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    found = [c for c in (os.path.join(plan.clip, ip), os.path.join(root_, ip), ip) if os.path.exists(c)]
+    if not found:
+        raise SystemExit("beat %d: image not found: %s (looked in the clip folder and story_builder)" % (i, ip))
+    return os.path.abspath(found[0])
 
 
 def hold_item(a, item, t0, t1):
@@ -871,7 +880,10 @@ def build_beat(plan, i):
         elif verb == "hold":                         # {"item": any propinfo.HAND item, "until", "arm": "down"}
             t_end = at(d["until"]) if "until" in d else dur
             item = d.get("item", "phone")
+            if d.get("image"):                       # a held prop with a picture on it (proplib SCREENS)
+                item = "%s@%s" % (item, find_image(plan, d["image"], i))
             hold_item(a, item, t, t_end)
+            item = item.split("@")[0]
             if item not in ("phone", "camera") and d.get("arm") != "down":   # classic Roblox tool hold
                 A.pose(a, t, {"rarm.swing": 88, "rarm.raise": -4}, face=d.get("face"))
                 if t_end < dur - 0.2:
@@ -1035,7 +1047,8 @@ def build_beat(plan, i):
             fly_to(a, t, d.get("h", 5.0), fd, d.get("ease", "out"))
             if d.get("spin"):
                 tumble(a, t, t + fd, d["spin"])
-            S.effect(t, "sfx", name="whoosh", gain=0.5)
+            if not d.get("quiet"):                   # "quiet": true = no whoosh (rising up stairs with "run", a lift)
+                S.effect(t, "sfx", name="whoosh", gain=0.5)
         elif verb == "drift":                        # {"to": [x, y], "dur", "ease"}: glide there without walking
             # (ghosts, floating, sliding on ice, being pulled); pair with fly for height
             tx, ty = d["to"]
@@ -1159,6 +1172,10 @@ def build_beat(plan, i):
             if pr.get("text"):          # words on a board / billboard ("\n" = new line); proplib LABELS says where
                 lp["text"] = pr["text"]
                 lp["text_color"] = pr.get("text_color")
+            if pr.get("image"):         # a picture on a screen / billboard / poster (proplib SCREENS)
+                lp["image"] = find_image(plan, pr["image"], i)
+                if pr.get("image_glow") is not None:
+                    lp["image_glow"] = pr["image_glow"]
             if pr.get("path"):          # moving prop: [[t, x, y, yaw(, z, pitch, scale)], ...], t = seconds or "wN"
                 lp["path"] = [tuple([at(k[0]) if isinstance(k[0], str) else at(k[0])] + [float(v) for v in k[1:]])
                               for k in pr["path"]]
@@ -1250,7 +1267,7 @@ def build_beat(plan, i):
                 c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
                            az=base_az + daz, move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
                            follow=sh.get("follow", False), pose_t=at(sh["pose_at"]) if "pose_at" in sh else None,
-                           world_az=sh.get("world_az", False))
+                           world_az=sh.get("world_az", False), fov=sh.get("fov"), el=sh.get("el"))
                 if not others or not _blocked(S, t, others):
                     break
                 S.cuts.pop()
@@ -1258,7 +1275,8 @@ def build_beat(plan, i):
             if c is None:
                 c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
                            az=base_az, move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
-                           follow=sh.get("follow", False), world_az=sh.get("world_az", False))
+                           follow=sh.get("follow", False), world_az=sh.get("world_az", False),
+                           fov=sh.get("fov"), el=sh.get("el"))
             if "kick" in sh:
                 C.kick(c, at(sh["kick"]))
             if "punch" in sh:

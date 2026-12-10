@@ -1,0 +1,10 @@
+{
+  "use": "the poorest part of town: a dirt lane of dark wooden shacks under a grey sky, a poor village, a mining town, a slum, a forgotten neighbourhood; ready corners: a shopping cart used as a school bus, a wall map with one district missing, a lonely trophy on a table (day)",
+  "look": "day",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-12, -6, 12, 4],
+  "regions": [],
+  "lanes": [[-50, 1.0, 50, 1.0]],
+  "spots": [[22, -4, 0], [-24, -2, 0], [-36, -2, 0]]
+}

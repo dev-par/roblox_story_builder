@@ -369,7 +369,8 @@ class Actor:
         return dict(min=mn, max=mx, head=hw, top=max(mx[2], hw[2] + 0.6 + hair))
 
     def size_at(self, t):
-        """Body size at t (1.0 = normal), from size_keys [(t0, size, dur)] set by plan_story's shrink / grow."""
+        """Body size at t (1.0 = normal), from size_keys [(t0, size, dur)] set by plan_story's shrink / grow, times
+        the character's own height (avatar.json "height", e.g. 0.85 a small kid, 2.1 a giant: base_size)."""
         g = 1.0
         for (t0, val, dur) in sorted(getattr(self, "size_keys", None) or []):
             if t >= t0 + dur:
@@ -379,7 +380,7 @@ class Actor:
                 break
             else:
                 break
-        return g
+        return g * getattr(self, "base_size", 1.0)
 
     def event(self, t, name, **data):
         """Record a key moment of a move (e.g. "land", "impact", "contact", "sit", "stop") so cameras and
@@ -696,7 +697,7 @@ class Scene:
                         else:
                             break
                     fr["actors"][a.name]["bug"] = round(g, 4)
-                if getattr(a, "size_keys", None):                     # body size 1.0 = normal (plan_story shrink/grow)
+                if getattr(a, "size_keys", None) or getattr(a, "base_size", 1.0) != 1.0:   # body size (1.0 = normal)
                     fr["actors"][a.name]["size"] = round(a.size_at(t), 4)
                 if getattr(a, "ghost", None):                         # see-through glow 0..1 (plan_story glow)
                     g = 1.0

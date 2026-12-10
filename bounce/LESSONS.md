@@ -174,3 +174,33 @@ checker allow the touch).
   (tools/make_outfit.py).
 - "A kid with a villain's power" must show the kid USING it (beam out of the hand, lightning around them, things
   breaking), not just being hit by it.
+- A row of buildings close to the stage (shacks across a lane) traps the camera inside a wall on wide or reverse
+  shots. Build each building as its own `Batch` and pass it to `S.occluder(batch.build())`: it hides itself on the
+  shots where it would block (shack_district does this).
+- `check` PICTURE wants a *prop* named like the word ("bus", "map"): `frames` boxes and set dressing don't count.
+  A small library prop with text works as a label (`{"prop": "notice_board", "name": "bus", "scale": 0.35, "text":
+  "SCHOOL BUS"}`), or have a character `hold` the thing (`map_paper`).
+- A standing crowd = named extras placed in rows (cast them from the bundled kids). Leave the spot in front of a hero
+  empty, and don't `turn` a crowd member just before a shot of them: the shot's `az` is measured from where they
+  faced at the start of the beat, so the camera ends up behind them.
+- Two actors side by side in a small space (kids in a cart) get pushed apart and flagged as overlapping: use one.
+- **A hit with force** (someone blasted away): put the blow ON the word that says it ("blasted"), not a word
+  earlier, and launch within 0.05 s. Wind-up before (a face, `hips`), the blow pose (`hold_forward` + `scream`),
+  then `launch` with `splash`. On the blast: `flash` (peak 0.35), a ring at the mouth and a bigger one at the feet,
+  `streaks`, `dust`, the shot `kick` + 0.45 s `shake`; follow the flyer (`follow`, size medium, they get TINY in
+  wide). Cut to the landing spot just before they land and shake again. Layer two sounds (a big variant + `blast`).
+- **Listen with your eyes before reusing a sound:** plot a sound file's loudness (numpy, 50 ms steps). A
+  user's sound can hold several takes in a row (`huss_0.wav` is "huss, huss, huss"): cut ONE out before making
+  variants, or a "single loud huss" plays three times.
+- **Audio "cuts out" mid-word = a pause landed inside speech.** `--pauses i:sec` used to drop silence right
+  after the aligner's end time for word i, and the aligner can be a word off (worst near spliced takes). vo_prep
+  now moves each pause to the nearest real gap. When splicing a re-recorded line, check its end is silent first
+  (plot loudness): a take that runs into the next line gets chopped mid-word. Print the 50 ms loudness strip
+  around every join before rendering.
+- **Count the word index twice** when an effect must land on a word: "...but it came out as HUSS!" has HUSS at
+  w13, not w12. Print `text.split()` with numbers. A sound one word early plays on top of the narrator.
+- **Sound variants from one sound:** pitch, layer and echo the user's sound into `<name>_big_0.wav`, `_tiny_`,
+  `_duo_` (two copies 35 ms apart = "in stereo"), `_whisper_` (high-pass, quiet) with ffmpeg/numpy, then use each
+  where the line asks (quiet hero = tiny, big rival = big). The mixer finds `assets/sfx/<name>_N.wav` by name.
+- Floating `signs` always face +y. In a shot from the -y side (the camera on a stage looking at the crowd, or at
+  someone who faces -y) you see the sign's blank back as a coloured board: leave the sign out there.

@@ -335,10 +335,16 @@ def _hand_item(kind, arm):
         import proplib
         sys.path.insert(0, os.path.join(os.path.dirname(HERE), "core"))
         import propinfo
+        kind, _, words = kind.partition(":")      # "slip:BENJI" = a held prop with words on it (proplib.LABELS)
         loc, rot = propinfo.grip(kind)
         root = proplib.build(kind, parent=arm)
         root.location = loc
         root.rotation_euler = tuple(math.radians(a) for a in rot)
+        if words and kind in getattr(proplib, "LABELS", {}):
+            import sets_school
+            lx, ly, lz, lsz, lcol = proplib.LABELS[kind]
+            t_ = sets_school.text(words.replace("\\n", "\n"), (lx, ly, lz), lsz, lcol, extrude=0.03)
+            t_.parent = root
         return [root] + list(root.children_recursive)
     if kind == "phone":       # held at the hand, screen toward the face
         return [bx("phone", (0.55, 0.12, 0.95), (0, 0.18, -1.2), "#15161a"),

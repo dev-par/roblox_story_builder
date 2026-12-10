@@ -1,0 +1,31 @@
+{
+  "use": "a game-show stadium: a painted round fighting ring with torches, a glowing pool of green goo for whoever gets knocked out, bleachers packed with a cheering crowd all round, flags, floodlights and a big screen (set option title); a contest, a duel, a battle royale, a game show (day)",
+  "look": "day",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [
+    -12,
+    -12,
+    12,
+    12
+  ],
+  "regions": [],
+  "lanes": [],
+  "spots": [
+    [
+      -16,
+      4,
+      60
+    ],
+    [
+      16,
+      4,
+      -60
+    ],
+    [
+      0,
+      16,
+      180
+    ]
+  ]
+}

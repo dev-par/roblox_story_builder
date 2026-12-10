@@ -44,6 +44,7 @@ python make_video.py final <name>                    full 1080x1920 -> bounce/cl
 python new_character.py ...                          make a character (see CHARACTERS.md)
 python tools/shop_search.py "words" --kind hair      search the Roblox shop, saves a picture grid of results
 python tools/get_face.py <id> --for <name> --as sad  give a character their own face for one expression
+python tools/draw_face.py <name> --eyes anime ...   draw a character a whole face set in their own style
 python tools/lift_hair.py <name>                     shorten hair that hides a character's eyes
 python tools/make_outfit.py shirt out.png --torso ... draw a plain shirt/pants template (hero suits, uniforms)
 python tools/ref_transcript.py VIDEO --out DIR      write down a reference video's script (speech + its captions)

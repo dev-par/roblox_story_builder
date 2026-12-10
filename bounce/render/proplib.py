@@ -152,6 +152,11 @@ def ticket(k):
     k.box((0.5, 0.035, 0.12), (-0.15, 0, 0.32), "#7c2d12", bevel=0.0)
 
 
+def slip(k):                          # a paper slip with a name on it (prop "text"; faces +y), card 1.8 x 1.0, bottom
+    k.box((1.8, 0.05, 1.0), (0, 0, 0.5), "#fbf7ea", rough=0.7, bevel=0.01)      #   at z 0; held: "hold" item
+    k.box((1.8, 0.055, 0.03), (0, 0, 0.5), "#e2dccb", bevel=0.0)                 #   "slip:BENJI" (arm raised)
+
+
 def remote(k):
     k.box((0.36, 1.2, 0.16), (0, 0, 0.08), "#1f2937", bevel=0.08)
     k.cyl(0.07, 0.04, (0, 0.42, 0.17), "#ef4444", bevel=0.01)
@@ -657,7 +662,7 @@ def lab_chair(k):                     # a white padded lab chair on a pedestal w
 
 
 # where a prop's words go when a plan gives it "text": (x, y, z, letter size, colour), in the prop's own space
-LABELS = {"tv_screen": (0.0, 0.3, 2.42, 0.42, "#1e3a8a"), "headstone": (0.0, 0.35, 2.5, 0.42, "#374151"), "notice_board": (0.0, 0.2, 5.0, 0.62, "#111827"), "billboard": (3.2, 0.35, 12.4, 1.25, "#9a3412")}
+LABELS = {"slip": (0.0, 0.06, 0.36, 0.44, "#7f1d1d"), "tv_screen": (0.0, 0.3, 2.42, 0.42, "#1e3a8a"), "headstone": (0.0, 0.35, 2.5, 0.42, "#374151"), "notice_board": (0.0, 0.2, 5.0, 0.62, "#111827"), "billboard": (3.2, 0.35, 12.4, 1.25, "#9a3412")}
 
 
 def shelf_photo(k):
@@ -986,7 +991,7 @@ def cucumber(k):                      # a whole cucumber lying on the ground, ~2
 
 
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
-    "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
+    "controller mug knife soda toothbrush ticket slip remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair chair lawn_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "

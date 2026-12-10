@@ -1,0 +1,10 @@
+{
+  "use": "a grand plaza in front of a white columned capitol: a ceremony on a red-carpet stage under an arch, a draw from a bowl of names, a crowd in roped rows, an announcement, an election, an award, a parade, the government square of a city (day; banner and arch text are set options)",
+  "look": "day",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-11, -16, 11, -6],
+  "regions": [],
+  "lanes": [[-26, 30, -26, -14], [26, 30, 26, -14]],
+  "spots": [[-14, -10, 30], [14, -10, -30], [0, 24, 180]]
+}

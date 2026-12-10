@@ -107,6 +107,12 @@ Shared pieces for new sets, all in `render/sets.py`:
 | `S.moon(pos, r)` | a big full moon disc with craters and a halo, facing the origin |
 | `S.lit_look(lk)` | True for dusk/twilight/night looks: switch windows and lanterns on |
 
+The **bleak look** (poor, grey, overcast; put it in each beat's `look`):
+`{"base": "day", "sat": 0.62, "contrast": 0.03, "exposure": -0.1, "sky": [[0.0, "#b9bcbd"], [0.25, "#9a9fa3"],
+[1.0, "#6f767c"]], "clouds": [[0.4, "#8d9296"], [0.8, "#c2c5c6"]], "haze": {"color": "#a3a7a8", "start": 30.0,
+"scale": 110.0, "max": 0.75}, "sun": {"energy": 1.3, "elev": 60.0, "az": -30.0, "color": "#e6e9ec", "angle": 12.0},
+"ambient": {"color": "#aeb4ba", "strength": 0.95}}`.
+
 Shared looks: `city_night` for any outdoor night in a city.
 
 **Don't use these catalogue models:**
@@ -191,6 +197,9 @@ This makes `audio/vo_raw.*` (if there is none yet), tightens pauses, speeds the 
   flatter: about 2/3 of the pitch movement).
   `"tape": true` ignores `--target`, keeps the voice's own pauses (up to 1.2 s) and speeds it by 2^(pitch/12)
   (pitch 3 = 1.19x). Measured against a real video, this beat every other ElevenLabs voice we tried.
+  Too long for the reference? `voice <name> --target 64 --fit` speeds the tape voice up a little more (pitch kept,
+  at most 1.25x) to reach the target; pauses from `--pauses` come on top. ElevenLabs v3 ignores `--speed`, so use
+  `--fit` instead of re-recording.
 - **Acting, not reading (2026-12):** put `voice_script.txt` in the clip folder: the SAME words as script.txt, plus
   delivery cues for ElevenLabs v3 (`"elevenlabs_model": "eleven_v3", "elevenlabs_stability": 0.5`): `[whispers]`,
   `[shouting]`, `[nervous]`, `[sad]`, `[dramatic]`, `[mysterious]`, `[excited]`... at the start of a line, CAPITALS
@@ -202,6 +211,12 @@ This makes `audio/vo_raw.*` (if there is none yet), tightens pauses, speeds the 
 - **Redo one line only:** record just that line (same voice and model) with the cues you want, cut the old line out
   of `audio/vo_raw.mp3` at a silence (find it with the aligner in audio_tools/narrate.py), join the new take in with
   ffmpeg, then run `voice` again WITHOUT `--redo`. Lines you liked stay exactly as they were.
+- **Silencing the narrator under a sound:** an sfx `["vo_mute", "w12-0.03", 0.7]` (the third value is the
+  length in seconds) mutes the voice there, so a sound effect can BE the word (one single loud "HUSS!" instead of
+  the narrator and the effect on top of each other).
+- **A long silent ending:** after the voice step, pad `audio/vo.wav` with silence (`ffmpeg -i vo.wav -af
+  apad=pad_dur=1.4`) and add the same to timings.json `"duration"`; the last beat stretches and its last shot holds
+  (give it a slow push, `"amount": 0.12`). Running `voice` again undoes this, so redo it afterwards.
 - **No music:** settings.json `"music": "none"` leaves the music track silent (sound effects stay), for when the
   user adds their own music when posting. A clip's own `audio/music.*` still wins.
 
@@ -251,6 +266,9 @@ Saved sets (render/setlib/, metadata next to each; the docstring at the top of e
 | `lab` | dark blue lab, yellow floor square, white lab chair with wires (sit "on": "lab_chair") | room_night |
 | `cobble_lane` | storybook village street of cobblestones at a cat's eye level: cottages, string lights + bunting, a garden-wall ledge (z 3), a shop window with a lit display bay, a clock tower (look key `clock`), the highest roof in town (ridge z 43.1), a moon at night | dusk (day, twilight, night) |
 | `night_meadow` | tall grass taller than a cat, dark trees, hills, full moon, no houses: lost, following a firefly | twilight (night) |
+| `capitol_plaza` | a white columned capitol on a stone plaza: red-carpet stage under an arch, a bowl of names on a pedestal, flag poles, roped rows for a standing crowd, brick buildings round the square (look keys `banner`, `arch`, `bowl`) | day |
+| `goo_arena` | a game-show stadium: a painted round fighting ring with torches, a glowing goo pool (centre (0, -21), r 6) with drips for whoever is knocked out, bleachers packed with a blocky crowd all round, flags, floodlights, a big screen (look keys `title`, default "THE GAMES"; `sign`, default "GOO POOL (YOU'RE OUT)") | day |
+| `shack_district` | a poor, bleak dirt lane of grey weathered shacks (boarded and broken windows, rusty roofs, each hides itself when it blocks a shot) with dead trees, junk, litter, puddles, weeds, a broken fence and rags on a line; a district sign (look key `sign`), three ready corners: a shopping cart, a wall map with one blank square, a lonely trophy table (`map`, `trophy`); `capitol`: true = a huge lit capitol far down the lane (-x) for an ending stare. For the drained overcast feel use the bleak look below | day / dusk |
 
 - Seats for plan `sit`: hospital_room `bed`, `visitor_chair`; party_yard `party_crate`; attic_bedroom `bed`,
   `bed_edge`; lab `lab_chair` (core/propinfo.py SEATS).
@@ -294,9 +312,12 @@ bevelled, Roblox-style) and `core/propinfo.py` (sizes, which can be held, furnit
 - Also (2026-12): bed, bassinet (clear sides), fire_helmet, toy_shelf, bunting, wall_clock,
   notice_board, billboard, headstone, tv_screen, rock_golem (fly it with a `path`), birthday_cake, party_table,
   crate (a seat, h 1.8), balloon (each one the next colour), cottage, lab_chair (a seat with a ring lamp and wires),
-  lantern and grocery_bag (hand).
+  lantern and grocery_bag (hand); slip (a paper with a name: a draw or a lottery). Held with words:
+  `{"do": "hold", "item": "slip:BENJI", "arm": "down"}` plus a raised-arm pose
+  `{"rarm.swing": 172, "rarm.raise": -6}`: the slip stands upright above the fist, name to the front. Any held
+  prop in `proplib.LABELS` takes words this way (`item:WORDS`).
 - Words on a prop: `{"prop": "notice_board", "pos": [...], "text": "NO POWERS\nWITHIN 1 MILE"}`. Works on the
-  props listed in `proplib.LABELS` (notice_board, billboard, headstone, tv_screen); `"text_color"` overrides. Add a
+  props listed in `proplib.LABELS` (notice_board, billboard, headstone, tv_screen, slip); `"text_color"` overrides. Add a
   LABELS line (x, y, z, letter size, colour in the prop's own space) to give another prop words.
 - See-through parts: `k.box(..., alpha=0.3)` in a builder (clear plastic, glass).
 - Add one: a builder in proplib.py + a size line in propinfo.py, then check it with
@@ -311,6 +332,8 @@ Characters use the furniture and do the thing the line says, instead of standing
 |---|---|---|
 | sit | `{"do": "sit", "on": "chair3"}` | seats in `core/propinfo.py` SEATS: dining_room chair1-5 (behind the table), park bench1-4, school_front bench, bedroom bed (edge); `"floor"`; `"swing1"`/`"swing2"` on a swing_set prop in the beat (hands go up on the chains) |
 | sit on a placed chair | `{"do": "sit", "on": "chair"}` + a beat prop `{"prop": "chair", "name": "chair", "pos": [x, y, z], "yaw": 0}` | any prop with a `seat` height in propinfo PROPS works (`chair`, `lawn_chair`, `rocking_chair`); `"on"` is the prop's `name` (or `prop:<kind>`). Add `"seated": true` (with `"at": 0`) to start the beat already sitting instead of watching them sit down |
+| (beat key) girth | `"girth": {"mo": 0.9}` | a big round belly for the whole beat (0..1); with a tall character (`--height 2.1` and plan `"heights": true`) makes someone huge |
+| launch | `{"do": "launch", "to": [x, y], "h": 7, "dur": 1.4, "spins": 2, "splash": "goo", "face": "scream"}` | blasted away: leaves at full speed and slows on a smooth arc that peaks early, flips a whole number of times (lands upright), arms flailing, ends at `to`. `splash` goo/water/dust = burst, ring and sound on landing. For force: a shot `kick` + `shake` on the blast and a `shake` on the landing, a `flash`, two `ring`s, `streaks`, `dust` and a big sound (see LESSONS "A hit with force") |
 | drift | `{"do": "drift", "to": [x, y], "dur": 0.7}` | slides across the ground with no walk cycle: ghosts, floating, sliding on ice, being pulled. Pair with `fly`/`land` for height |
 | stand | `{"do": "stand"}` | gets up from sitting |
 | lie / sleep | `{"do": "sleep", "on": "bed"}` or `{"do": "lie", "x", "y", "z", "yaw"}` | on the back; sleep adds the closed-eye `sleep` face and breathing. `"already": true` (with `"at": 0`) = already lying there when the beat opens (a body on the tracks, someone asleep) |
@@ -339,6 +362,9 @@ reaction `pose` relaxes back to rest after ~1.6 s unless the next action comes f
   3/4 angle (az 60-90).
 - Dramatic pause in the voice: `make_video.py voice <name> --target <sec> --pauses "189:0.7,236:1.3"` adds silence
   after those word numbers (0-based, from timings.json). Plans use word times, so beats shift by themselves.
+  The silence goes in at the quietest spot between the word and the next one, with short fades, so a word is never
+  cut in half. A long pause is total silence and can sound like the audio dropping out: put a sound in it (a gasp,
+  a crowd murmur) with the beat's `sfx`, e.g. `["gasp", "w4+0.35", 0.9]` right after the last word.
 
 ### Start-of-beat states (2026-12)
 
@@ -613,6 +639,10 @@ faces lit in close-ups.
   - AgX shows ambient colour more, so night looks need a grey-blue ambient, not navy. `dark_home` was recalibrated
     to ambient `#5d6680`, strength 0.85, sat 0.85.
 - **Ghosts (see-through glowing people)**: spirits, powers, "the old him", a memory.
+  - Real character heights: plan.json top-level `"heights": true` makes each character the height they were made
+    with (`new_character.py --height`: 0.85 small kid, 1.2 grown-up, 2.1 a giant). Off by default because older
+    videos were staged with everyone the same size; turn it on for new videos and re-run `check` (taller people
+    overlap and block more).
   - In plan.json, add a top-level `"ghosts": {"spirit": "#ff8fd0"}`. The `"spirit"` actor (any avatar, often a
     copy of the lead) then renders see-through with a glowing rim, tinted toward that colour.
   - Verb `glow`: `{"who": "spirit", "do": "glow", "to": 0.3, "dur": 0.5}` fades the ghost. 0 is invisible and 1 is

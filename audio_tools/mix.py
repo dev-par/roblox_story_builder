@@ -74,11 +74,21 @@ def sample(name, t):
     if not v:
         return None
     return v[int(t * 1000 + 7) % len(v)]
+for ev in (json.load(open('sfx.json')) if os.path.exists('sfx.json') else []):   # ["vo_mute" at t, dur]: silence the
+    if ev[1] == 'vo_mute':                                                          # narrator there (a sound effect
+        i0, i1 = int(ev[0] * SR), int((ev[0] + ev[2]) * SR)                         # says the word instead)
+        f_ = int(0.015 * SR)
+        g = np.ones(n); g[i0:i1] = 0.0
+        g[max(0, i0 - f_):i0] = np.linspace(1, 0, len(g[max(0, i0 - f_):i0]))
+        g[i1:i1 + f_] = np.linspace(0, 1, len(g[i1:i1 + f_]))
+        vo = vo * g
 vr = rms(vo[np.abs(vo) > 0.01])
 K = 10 ** ((vr + 5 + float(os.environ.get("SFX_BOOST_DB", 3))) / 20) / 0.9   # a gain-1.0 effect peaks ~5 dB over the voice RMS (v2: was +11, too loud); SFX_BOOST_DB (default +3, set by user) raises every effect
 sfx = np.zeros(n)
 for ev in (json.load(open('sfx.json')) if os.path.exists('sfx.json') else []):
     t, name, gain = ev[:3]
+    if name == 'vo_mute':
+        continue
     x = sample(name, t)
     if x is None and name in SFX:
         x = SFX[name](); x = x / (np.abs(x).max() + 1e-9) * 0.9

@@ -25,7 +25,7 @@ python new_character.py coach --like dad --shirt-from principal --hair-from gary
 | `--hair-from zoe` | Zoe's hair (and hats) |
 | `--bald` | no hair or hat |
 | `--skin tan` | light, fair, tan, brown, dark, yellow (classic Roblox), green, blue, or a colour like `#E0AC86` |
-| `--height 1.15` | 1.0 = kid, 1.1-1.2 = grown-up |
+| `--height 1.15` | 1.0 = kid, 1.1-1.2 = grown-up, 2.0+ = a giant. Only shows when the plan has `"heights": true` |
 | `--role "the coach"` | a note about who they are |
 
 Then see them: `python tools/cast_picture.py coach` (saves `cast_lineup.png`).
@@ -126,6 +126,20 @@ each main character their own set, and the extras keep the shared faces.
 **Expression names** (the shared set; use the same names for own faces): neutral, happy, joy, grin, smug, sad, cry,
 sob, teary, worried, shock, terror, scream, angry, furious, evil, sus, love, blushing, sleep, pain, dizzy, talk,
 creepy, blank. A character only needs the ones their story uses. Anything missing falls back to the shared face.
+
+**Drawing a face set (fastest, most distinctive).** `tools/draw_face.py` draws all 25 expressions in one
+consistent style, no key needed. Pick a different look per character:
+
+```
+python tools/draw_face.py hero --eyes round --iris "#7a4a24" --eye-size 1.2 --brows thick --freckles --sheet look.png
+python tools/draw_face.py host --eyes anime --iris "#b46cf5" --lashes --brows thin --brow-color "#6b21a8" --blush
+python tools/draw_face.py elder --eyes dot --eye-size 0.85 --brows bushy --brow-color "#f4f4f4" --wrinkles
+```
+
+Eyes: round (white with a coloured iris), anime (tall shiny iris), dot (classic), sleepy. Brows thin/thick/bushy/
+none in any colour; freckles, blush, lashes, wrinkles. `--sheet` saves every expression on one picture to look at.
+The main character should get the biggest, most memorable eyes (`--eye-size 1.2`) and a mark of their own
+(freckles, a brow colour).
 
 **Getting faces from the shop.** Classic faces aren't sold any more (they became 3D heads), so use **decals**:
 flat face pictures people upload to the Creator Store.

@@ -31,7 +31,8 @@ drop (height: falls out of the sky, impact at "at"), sink (to/by, slam), pop (ou
 help_up (target), jump (dx, dy, height), hop, pose (pose, face), look (turn, nod), nod, shock, wave (side),
 point (xy), face (face), turn (yaw), alive (until), hide, show, sfx (name, gain), hold (item), sit (on: a set seat or a chair prop's name; "seated": true = already sitting), stand,
 lie, sleep (on: bed), eat (item, until), ride (to, until), give (to, item), fly (h, dur, "ease": "in" = gravity fall,
-"spin": tumble deg/s), drift (to, dur: glide, no steps), slump (goes limp: head drops, eyes shut, no more idle motion:
+"spin": tumble deg/s), drift (to, dur: glide, no steps), launch (to, h, dur, spins, splash: "goo"/"water"/"dust":
+blasted away on a smooth fast arc, flipping, landing at `to`), slump (goes limp: head drops, eyes shut, no more idle motion:
 dying, fainting), still (stops breathing/swaying from then on),
 shrink (to, dur; >1 grows),
 glow (to 0..1, dur; ghosts only). See STORY_PIPELINE "Using the set".
@@ -544,6 +545,64 @@ def tumble(a, t0, t1, rate=540.0):
                 "arms.swing": (60 * f, -60 * f), "legs.swing": (25 * f, -25 * f)}
 
 
+def launch(S, a, t0, to, h=6.0, dur=0.9, spins=2, splash=None, face=None):
+    """Blasted away: leaves the ground at full speed and slows (air drag) along a smooth arc that peaks early,
+    flipping head over heels a whole number of times so it lands upright, arms and legs flailing; then it is at
+    `to` (z 0). "splash": "goo" | "water" | "dust" | null = what it lands in (burst, sound, a small shake-free
+    plop of particles). Pair with a shot "kick"/"shake" at t0 and at the landing for force."""
+    sx, sy = a.value("root.x", t0), a.value("root.y", t0)
+    tx, ty = float(to[0]), float(to[1])
+    t1 = t0 + dur
+    a.move(t0 - 0.002, 0.001, {"root.x": sx, "root.y": sy})        # hold the start, snap to the target on landing
+    a.move(t1 - 0.001, 0.001, {"root.x": tx, "root.y": ty})
+    turns = 360.0 * max(0, int(spins))
+
+    def hor(u):                                                    # fast out of the blast, slowing down
+        return 1 - (1 - u) ** 2.4
+
+    @a.layer
+    def _launch(actor, t):
+        if t <= t0 or t >= t1:
+            return {}
+        u = (t - t0) / dur
+        f = hor(u)
+        z = h * math.sin(math.pi * u ** 0.7)                       # rises fast, hangs, drops
+        w = math.sin(u * 2 * math.pi * 3.5)
+        return {"root.x": (tx - sx) * f, "root.y": (ty - sy) * f, "root.z": z,
+                "torso.pitch": -turns * (u ** 0.85),
+                "arms.raise": (55 + 30 * w, 55 - 30 * w), "arms.swing": (70 * w, -70 * w),
+                "legs.swing": (30 * w, -30 * w)}
+    if face:
+        A.pose(a, t0, "neutral", face=face)
+    S.effect(t0, "sfx", name="whoosh", gain=0.6)
+    if splash:
+        col = {"goo": "#7dea3c", "water": "#7cc8ff", "dust": "#c9b28a"}.get(splash, splash)
+        S.effect(t1, "sparks", pos=(tx, ty, 1.0), color=col, n=60, speed=10, up=1.4)
+        S.effect(t1 + 0.04, "ring", pos=(tx, ty, 1.0), color=col, radius=4.5)
+        S.effect(t1, "sfx", name={"goo": "goo_splash", "water": "splash"}.get(splash, "bodyfall"), gain=0.9)
+    return t1
+
+
+_HEIGHTS = {}
+
+
+def _avatar_height(avatar):
+    """A character's own height (avatar.json "height", 1.0 = normal), cached."""
+    if avatar not in _HEIGHTS:
+        h = 1.0
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        for sub in ("avatars_classic", "avatars"):
+            p = os.path.join(root, "assets", sub, str(avatar), "avatar.json")
+            if os.path.exists(p):
+                try:
+                    h = float(json.load(open(p, encoding="utf8")).get("height", 1.0) or 1.0)
+                except (ValueError, OSError):
+                    pass
+                break
+        _HEIGHTS[avatar] = h
+    return _HEIGHTS[avatar]
+
+
 GIRTH_AT = 2.6     # sunk this deep (studs) = full belly (girth 1.0)
 BELLY = True       # plan.json "belly": false -> sinking does not grow a belly (e.g. grounded = sinks, not heavy)
 
@@ -603,6 +662,8 @@ def build_beat(plan, i):
     for k, name in enumerate(sorted(who)):
         x, y, yaw = (b.get("place", {}).get(name) or [-3.5 * (len(who) - 1) / 2 + 3.5 * k, 0.0, 0.0])[:3]
         actors[name] = S.actor(name, avatar=cast.get(name, name), x=x, y=y, yaw=yaw)
+        if plan.p.get("heights"):                      # plan "heights": true = characters get their own height
+            actors[name].base_size = _avatar_height(cast.get(name, name))   # (new_character --height: tall / small)
         gh = (plan.p.get("ghosts") or {}).get(name)       # "ghosts": {"spirit": "#ff8fd0"}: see-through glowing copy
         if gh:
             actors[name].ghost = gh if isinstance(gh, str) else gh.get("color", "#ff8fd0")
@@ -614,6 +675,9 @@ def build_beat(plan, i):
             _sink_layer(actors[name])
             if BELLY:
                 girth_to(actors[name], 0.0, pl[3] / GIRTH_AT, 0.0)
+    for name, g in (b.get("girth") or {}).items():      # "girth": {"mo": 0.8} = a big round belly all beat (0..1)
+        if name in actors:
+            girth_to(actors[name], 0.0, float(g), 0.0)
     for name, st in (b.get("bugs") or {}).items():      # "bugs": {"lily": 2} = starts the beat at that bug stage
         if name in actors:
             actors[name].bug_start = float(st)
@@ -918,6 +982,9 @@ def build_beat(plan, i):
             # (ghosts, floating, sliding on ice, being pulled); pair with fly for height
             tx, ty = d["to"]
             a.move(t, d.get("dur", 0.8), {"root.x": float(tx), "root.y": float(ty)}, ease=d.get("ease", "smooth"))
+        elif verb == "launch":                       # {"to": [x, y], "h": peak height, "dur", "spins": flips}
+            launch(S, a, t, d["to"], d.get("h", 6.0), d.get("dur", 0.9), d.get("spins", 2),
+                   d.get("splash"), d.get("face"))
         elif verb == "land":
             fly_to(a, t, 0.0, d.get("dur", 0.45))
         elif verb == "hide":

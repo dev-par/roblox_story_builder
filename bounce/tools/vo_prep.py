@@ -62,6 +62,10 @@ if abs(pitch) > 1e-6:
         tp = float(os.environ.get("VO_TAPE_PITCH", pitch))   # a clip's voice.json can raise the pitch further than
         if abs(tp - pitch) > 1e-6:                            #   the tape speed: the speed stays at 2^(tp/12)
             flt += ",atempo=%.4f" % (2 ** (tp / 12.0) / p)
+        if os.environ.get("VO_FIT") == "1":          # --fit: also speed the tape voice up (pitch kept) to reach
+            speed = min(1.25, max(1.0, d0 / p / target))    #   the target length, at most 1.25x
+            if speed > 1.0001:
+                flt += ",atempo=%.4f" % speed
 else:
     flt = "atempo=%.4f" % speed
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tight, "-filter:a", flt, "-ar", "48000",
@@ -84,10 +88,44 @@ T = N.fill(T, toks, dur)
 pauses = {int(k): float(v) for k, v in (x.split(":") for x in os.environ.get("VO_PAUSES", "").split(",") if ":" in x)}
 if pauses:
     T = [list(x) for x in T]
+    T_raw = [list(x) for x in T]        # word times in the unpaused audio: find each cut with these (T shifts as pauses go in)
     out, last = [], 0
+    hop = int(0.01 * SR)                                          # 10 ms loudness, to find the real gap
+    env = np.sqrt(np.convolve(a.astype(np.float64) ** 2, np.ones(hop) / hop, "same"))
+    floor = max(1e-4, float(np.percentile(env, 30)) * 0.5)
+
+    def _gap_cut(t_end, t_next=None):
+        """The middle of the longest quiet stretch near a word's aligned end (-0.6..+0.4 s). The aligner can be a
+        word off, and a pause dropped mid-word sounds like the audio cutting out."""
+        i0, i1 = max(0, int((t_end - 0.6) * SR)), min(len(a), int((t_end + 0.4) * SR))
+        q = env[i0:i1] < floor
+        best, run, st = None, 0, None
+        for k in range(0, len(q), hop):
+            if q[k]:
+                st = k if st is None else st
+                if k - st > run:
+                    run, best = k - st, (st + k) // 2
+            else:
+                st = None
+        if best is None or run < int(0.04 * SR):
+            # no clear gap (pauses already tightened): cut at the quietest 10 ms between the word's end and the next
+            # word, never inside the word's tail (2026-12: a cut at end + 0.03 s split "said." into "sai- ... -d")
+            j0 = max(0, int((t_end - 0.05) * SR))
+            j1 = min(len(a) - 1, int(t_next * SR) if t_next else int((t_end + 0.4) * SR))
+            if j1 - j0 < hop:
+                return min(len(a), int((t_end + 0.03) * SR))
+            return j0 + int(np.argmin(env[j0:j1:hop])) * hop
+        return i0 + best
     for idx in sorted(i for i in pauses if 0 <= i < len(T)):     # word numbers past the end are ignored
-        cut = min(len(a), int((T[idx][1] + 0.03) * SR))
-        out += [a[last:cut], np.zeros(int(pauses[idx] * SR), np.float32)]
+        cut = _gap_cut(T_raw[idx][1], T_raw[idx + 1][0] if idx + 1 < len(T_raw) else None)
+        fd = min(int(0.012 * SR), cut - last)                      # 12 ms fades either side: no click at the cut
+        head, tail = a[last:cut].copy(), a[cut:]
+        if fd > 0:
+            head[-fd:] *= np.linspace(1.0, 0.0, fd, dtype=np.float32)
+            a = a.copy()
+            n_in = min(fd, len(tail))
+            a[cut:cut + n_in] *= np.linspace(0.0, 1.0, n_in, dtype=np.float32)
+        out += [head, np.zeros(int(pauses[idx] * SR), np.float32)]
         last = cut
         for j in range(idx + 1, len(T)):
             T[j][0] += pauses[idx]

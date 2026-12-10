@@ -18,6 +18,9 @@ PROPS = {
     "soda":         dict(size=(0.55, 0.55, 1.0), hand=True),
     "toothbrush":   dict(size=(0.18, 1.5, 0.2), hand=True),
     "ticket":       dict(size=(1.0, 0.04, 0.55), hand=True),
+    "slip":         dict(size=(1.8, 0.06, 1.0), hand=True,  # a paper slip with a name: a draw, a lottery. Placed:
+                         grip=(0.0, 0.0, -1.5), hold_rot=(180.0, 0.0, 0.0)),   # "text"; held: item "slip:NAME",
+                                                                 # shown upright above the fist with the arm raised
     "remote":       dict(size=(0.4, 1.3, 0.18), hand=True),
     "cookie":       dict(size=(0.6, 0.6, 0.15), hand=True),
     "pizza_slice":  dict(size=(1.0, 1.4, 0.15), hand=True),

@@ -96,6 +96,8 @@ def cmd_voice(a):
         env["VO_MIN_SPEED"] = str(a.min_speed)       # e.g. 0.85 = slower read
     if settings.load()["voice"].get("tape"):
         env["VO_TAPE"] = "1"                         # speed and pitch rise together, natural pauses kept
+    if getattr(a, "fit", False):
+        env["VO_FIT"] = "1"                          # tape voice: also speed up (pitch kept) to reach --target
     if getattr(a, "pauses", None):
         env["VO_PAUSES"] = a.pauses                  # e.g. "11:0.5,18:0.4" = silence (s) after those word numbers
     subprocess.run([sys.executable, os.path.join(B, "tools", "vo_prep.py"), d, os.path.join(d, "script.txt"),
@@ -254,6 +256,8 @@ def main():
     ap.add_argument("--script")
     ap.add_argument("--text")
     ap.add_argument("--target", type=float, default=89.0)
+    ap.add_argument("--fit", action="store_true",
+                    help="voice: with the tape voice, also speed it up (up to 1.25x, pitch kept) to reach --target")
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--min-speed", type=float, default=None, help="voice: slowest speed (0.85 = slow, ominous)")

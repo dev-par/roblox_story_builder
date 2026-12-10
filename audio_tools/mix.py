@@ -38,6 +38,7 @@ SFX = {
     'fall': lambda: np.sin(2 * np.pi * np.cumsum(1100 - 800 * (t_(0.5) / 0.5)) / SR) * np.sin(np.pi * t_(0.5) / 0.5) * 0.6,
     'tick': lambda: tone(2400, 0.04, 0.001, (1,)) * 0.5,
     'snap': lambda: smooth(noise(0.09), 3) * np.exp(-t_(0.09) * 70) * 5.0 + np.sin(2 * np.pi * 2100 * t_(0.09)) * np.exp(-t_(0.09) * 90) * 0.5,   # a finger snap
+    'chomp': lambda: SFX['snap']() * 1.6,   # fallback for a monster bite (assets/sfx/chomp_*.wav)
     'boom': lambda: np.sin(2 * np.pi * np.cumsum(120 * np.exp(-t_(1.1) * 5) + 34) / SR) * np.exp(-t_(1.1) * 3.2) * 1.2 + smooth(noise(1.1), 14) * np.exp(-t_(1.1) * 5.5) * 3.0,   # cartoon explosion
     'meowbig': lambda: _meow(0.9),                                                                               # fallback for a loud echoing meow
     'meow': lambda: _meow(),                                                                                     # a cat's meow (rising then falling 'mi-aa-ow')

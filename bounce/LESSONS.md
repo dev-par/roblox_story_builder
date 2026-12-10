@@ -86,12 +86,23 @@ must start still, or be framed with a shot that tracks it. **So always read the 
 (`sheet_01`), the first appearance of every new thing, and the last beat. Zoom with
 `ffmpeg -ss <t> -i out.mp4 -frames:v 1 -vf crop=...`. You cannot hear audio: say so and ask the user to listen.
 
+### Gotchas: monsters, stages and signs (2026-12)
+- Floating `"signs"` start with `"show"`, not `"at"`: a sign with `"at"` is on screen from the first frame.
+- Someone standing on a stage, a bleacher row or a bench needs `"raised": {"name": height}` in the beat; without it
+  they stand inside the stage. A smaller person (a little cousin) is `{"do": "shrink", "to": 0.72, "dur": 0.01, "quiet": true}`.
+- Two people facing each other: the one on the +x side gets a POSITIVE yaw (yaw 60 faces toward -x and the camera).
+  Facing direction for yaw a is (-sin a, cos a); a shot with `az` equal to someone's yaw sees their face.
+- In a vertical frame, a wide flat thing (a sign, a paper) needs a frame box about as tall as the thing is wide, or
+  its sides get cut: frame the whole paper, not one strip of it.
+- With the camera at az 0 (on the +y side), +x is on the LEFT of the screen.
+
 ## 4. Extending the engine (the pattern that worked)
 
 | to add | where |
 |---|---|
 | a creature (cat, dog, bugs) | `render/creatures.py`: a `def`, the `STYLES` list, the `build()` branch. Use in a beat: `"turkeys": [{"id","style":"cat:sit","at":[x,y,yaw],"walk":[["w3",x,y]],"speed","show","hide","petted_by":["leo"]}]` |
 | an animal that acts (faces, head turns, meows) | the `kitty` creature (STORY_PIPELINE "Acting cats"); another animal: copy its rig pattern (pivots + face groups in `creatures.py`, keys in `plan_story._kitty_rig`, animation in `sets.update_rigs`) |
+| a monster or any creature with joints | name its pivots `rig_<joint>` in `creatures.py`; `sets._update_joint_rigs` poses them, friendly keys go in a `plan_story._<name>_rig` (copy `_grinner_rig`; STORY_PIPELINE "Monsters") |
 | a prop | `render/proplib.py` builder + its name in the `BUILDERS` list + a size in `core/propinfo.py` |
 | a word that needs evidence | `core/picture_words.json` (`creature:cat`, `prop:teddy`, `verb:pet`, `held:x`) |
 | a prop that rides with a creature | `{"prop": "...", "carried_by": "<creature id>", "off": [right, forward, up]}` |

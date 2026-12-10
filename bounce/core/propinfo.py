@@ -59,6 +59,18 @@ PROPS = {
     "chair":        dict(size=(2.3, 2.2, 4.0), seat=1.62),     # "seat": a person can sit on it ("on": its name)
     "lawn_chair":   dict(size=(2.1, 2.0, 3.0), seat=1.45),
     "bed":          dict(size=(4.1, 7.4, 4.4), seat=2.1),       # lie on it: z 2.2 (head at -y, so yaw 180 lies head-first)
+    # monster story props (2026-12)
+    "fridge":       dict(size=(3.2, 2.8, 6.6)),
+    "bookshelf":    dict(size=(5.0, 1.4, 7.2)),
+    "bookshelf_empty": dict(size=(5.0, 1.4, 7.2)),
+    "chess_table":  dict(size=(2.2, 2.2, 2.9)),
+    "board_games":  dict(size=(2.2, 1.8, 1.4)),
+    "card":         dict(size=(1.6, 1.1, 0.06)),                # "text" is printed on it, lying flat
+    "name_card":    dict(size=(1.8, 0.6, 1.25)),               # standing card; "text" (a name) prints on its front
+    "ribbon":       dict(size=(3.6, 0.2, 1.6), hand=True),
+    "fridge_open":  dict(size=(4.4, 3.4, 7.4)),                 # a kid fits inside (stand them at its centre)
+    "paper_list":   dict(size=(5.2, 0.1, 7.6)),                 # "text" goes on it (11 lines fit)
+    "highlight":    dict(size=(8.0, 0.05, 0.6)),                # yellow marker bar: place it just behind a line of words
     "bassinet":     dict(size=(3.0, 2.4, 3.9)),                 # a baby lies in it at z 3.2
     "fire_helmet":  dict(size=(1.7, 1.8, 0.8)),
     "toy_shelf":    dict(size=(3.6, 0.7, 1.3)),

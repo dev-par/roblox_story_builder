@@ -1,0 +1,9 @@
+{
+  "use": "a straight running track with a FINISH banner (look key finish), bleachers on the left, a bench by the finish line, grass; a race, sprint, running, finish line, sports day (day; sepia for an old memory)",
+  "look": "day",
+  "surface": "grass",
+  "ambience": ["amb_park", 34],
+  "stage": [-9, -12, 9, 8],
+  "lanes": [[-6, -100, -6, 10], [0, -100, 0, 10], [6, -100, 6, 10]],
+  "spots": [[0, -4, 0], [12, 3, 90], [-16, 0, -90]]
+}

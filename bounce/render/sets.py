@@ -132,6 +132,14 @@ LOOKS["city_night"] = dict(    # outdoors at night in a city (streets, rail yard
     dof=((18.0, 1.5), (10.0, 6.0), (5.5, 9.0)),
     sun=dict(energy=0.9, elev=48.0, az=35.0, color="#b9c8ff", angle=2.0),
     ambient=dict(color="#4f5a78", strength=0.45), lights=1.0, night=True)
+LOOKS["sepia"] = dict(         # an old memory in daylight: washed-out brown-gold film, soft dusty haze (2026-12)
+    exposure=0.25, sat=0.3, contrast=0.02, lift=(0.04, 0.022, 0.0),
+    bloom=0.5, bloom_threshold=0.85, bloom_size=0.6,
+    haze=dict(color="#c8b08a", start=30.0, scale=110.0, max=0.8),
+    dof=((18.0, 0.5), (10.0, 3.5), (5.5, 6.0)),
+    sun=dict(energy=2.2, elev=40.0, az=-38.0, color="#ffe2b0", angle=3.0),
+    ambient=dict(color="#d8c2a0", strength=0.7),
+    sky=[(0.0, "#e8d6b0"), (0.4, "#d4bd94"), (1.0, "#b49d78")])
 LOOKS["aerial"] = dict(LOOKS["day"], haze=None,
                        dof=((18.0, 0.0), (10.0, 0.0), (5.5, 0.0)))     # high aerials: no haze wash, no blur
 # Every look starts from these (2026-12-08, from the reference-video teardown: the references never clip to white and
@@ -1783,8 +1791,46 @@ def _path_pos(path, t):
     return (k[1], k[2])
 
 
+JOINT_RIGS = []  # creatures with named joints (pivots called rig_<joint>, e.g. creatures.grinner)
+
+
+def _register_joint_rig(r, p):
+    """p["rig"]: {"joints": {"<joint>": [[t, rx, ry, rz], ...]}, "scale": {"<joint>": [[t, sx, sy, sz], ...]}}
+    (degrees, seconds, eased between keys). Joints named rig_leg_* swing while the creature walks its path."""
+    joints = {}
+    for o in _all_children(r):
+        nm = o.name.split(".")[0]
+        if nm.startswith("rig_"):
+            joints[nm[4:]] = o
+    rig = p.get("rig") or {}
+    JOINT_RIGS.append(dict(joints=joints, rot={j: sorted(k) for j, k in (rig.get("joints") or {}).items()},
+                           scl={j: sorted(k) for j, k in (rig.get("scale") or {}).items()},
+                           path=p.get("path") or [], phase=len(JOINT_RIGS) * 0.9))
+
+
+def _update_joint_rigs(t):
+    for g in JOINT_RIGS:
+        p0, p1 = _path_pos(g["path"], t), _path_pos(g["path"], t + 0.06)
+        moving = p0 is not None and math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 0.06 > 0.6
+        for name, ob in g["joints"].items():
+            if name in g["rot"]:
+                rx, ry, rz = _lerp_keys(g["rot"][name], t, 3)
+            else:
+                rx = ry = rz = 0.0
+            if name == "spine":                                       # breathing, so it is never frozen
+                rx += 1.2 * math.sin(t * 1.6 + g["phase"])
+            if name.startswith("leg_") and moving:
+                rx += 28 * math.sin(t * 9 + math.pi * ob.get("phase", 0))
+            if name.startswith("arm_") and moving:                    # arms swing against the legs
+                rx -= 14 * math.sin(t * 9 + (math.pi if name.endswith("L") else 0))
+            ob.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(rz))
+            if name in g["scl"]:
+                ob.scale = tuple(_lerp_keys(g["scl"][name], t, 3))
+
+
 def update_rigs(t):
     """Per frame, after apply_shot_hides: pose the head, legs and tail; show one face and the meow dots."""
+    _update_joint_rigs(t)
     for g in RIGS:
         hidden = g["body"][0].hide_render if g["body"] else False
         if g["head"] is not None:
@@ -1863,6 +1909,7 @@ def _sign(p, fps):
     t = sets_school.text(txt, (0, 0.2, -0.45 * sz), 1.15 * sz, "#ffffff", emit=2.5)
     t.parent = root
     root.location = (x, y, z)
+    root.rotation_euler = (0.0, 0.0, math.radians(p.get("yaw", 0.0)))   # yaw 0 faces +y; yaw 180 faces -y
     s0 = p.get("show", 0.0)
     for (tt, sc) in ((max(0.0, s0 - 0.01), 0.001), (s0, 0.2), (s0 + 0.12, 1.2), (s0 + 0.22, 1.0)):
         root.scale = (sc, sc, sc)
@@ -1932,6 +1979,8 @@ def prop(p, fps=24):
                     w.keyframe_insert("rotation_euler", frame=i + 1)
         if p.get("kind") == "turkey" and any(o.name.startswith("kitty_") for o in _all_children(r)):
             _register_rig(r, p, len(MOVERS))            # acting cat: head, legs, tail, face, meow dots per frame
+        elif p.get("kind") == "turkey" and any(o.name.startswith("rig_") for o in _all_children(r)):
+            _register_joint_rig(r, p)                   # a creature with named joints (grinner): poses per frame
         if p.get("kind") == "turkey" and p.get("path"):
             sc = p.get("scale", 1.0) * (p.get("size_mult", 1.0))
             MOVERS.append(dict(objs=_all_children(r), keys=[(k[0], k[1], k[2], k[4] if len(k) > 4 else z)

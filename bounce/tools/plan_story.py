@@ -294,6 +294,55 @@ def _kitty_rig(S, tk, at):
     return dict(face=sorted(face + adds, key=lambda k: k[0]), head=sorted(head), dots=sorted(dots))
 
 
+def _grinner_rig(S, tk, at):
+    """Monster keys from a turkeys entry with "style": "grinner..." (all degrees, eased between keys):
+    "lean": [[0, 0], ["w4", 40]]        bends forward at the waist (+ = toward what it faces)
+    "head": [[0, turn, nod]]            turn + = to its own left, nod + = looking up (- = looking down)
+    "jaw":  [["w3", 30]]                opens the mouth (0 shut, 35 wide)
+    "grin": [["w6", 1.15]]              grin width (1 = normal, 1.15 = the widest)
+    "arms": [["w2", raise_l, raise_r, spread]]   0 = hanging; 90 = straight forward; spread opens them sideways
+    "eats": ["w5"]                      lunges down with the jaw wide and snaps it shut ON the word (+ chomp sound)
+    "laughs": ["w3"]                    head back, jaw flapping for 1.2 s
+    Its eyes never blink. The rig itself (pivots) is in render/creatures.py grinner()."""
+    lean = [[at(k[0]), k[1]] for k in tk.get("lean", [])]
+    head = [[at(k[0]), k[1], k[2] if len(k) > 2 else 0.0] for k in tk.get("head", [])]
+    jaw = [[at(k[0]), k[1]] for k in tk.get("jaw", [])]
+    arms = [[at(k[0]), k[1], k[2] if len(k) > 2 else k[1], k[3] if len(k) > 3 else 0.0] for k in tk.get("arms", [])]
+
+    def val(keys, t, i=1, d=0.0):
+        v = d
+        for k in sorted(keys):
+            if k[0] <= t:
+                v = k[i]
+        return v
+    for w in tk.get("eats", []):
+        t = at(w)
+        l0, j0 = val(lean, t - 0.6), val(jaw, t - 0.6)
+        lean += [[t - 0.6, l0], [t - 0.15, l0 + 38], [t + 0.25, l0 + 30], [t + 0.9, l0]]
+        jaw += [[t - 0.6, j0], [t - 0.2, 40], [t - 0.02, 40], [t + 0.06, 0], [t + 0.9, j0]]
+        S.effect(t, "sfx", name="chomp", gain=tk.get("chomp_gain", 1.0))
+    for w in tk.get("laughs", []):
+        t = at(w)
+        n0 = val(head, t - 0.2, 2)
+        tr = val(head, t - 0.2, 1)
+        head += [[t - 0.2, tr, n0], [t + 0.15, tr, n0 + 18], [t + 1.2, tr, n0 + 14], [t + 1.6, tr, n0]]
+        jaw += [[t - 0.1, 0]] + [[t + 0.15 * i, 22 if i % 2 else 6] for i in range(1, 9)] + [[t + 1.5, 0]]
+    rot = {}
+    if lean:
+        rot["spine"] = [[k[0], -k[1], 0.0, 0.0] for k in sorted(lean)]
+    if head:
+        rot["head"] = [[k[0], k[2], 0.0, k[1]] for k in sorted(head)]
+    if jaw:
+        rot["jaw"] = [[k[0], -k[1], 0.0, 0.0] for k in sorted(jaw)]
+    if arms:
+        rot["arm_L"] = [[k[0], k[1], 0.0, -k[3]] for k in sorted(arms)]
+        rot["arm_R"] = [[k[0], k[2], 0.0, k[3]] for k in sorted(arms)]
+    scl = {}
+    if tk.get("grin"):
+        scl["grin"] = [[at(k[0]), k[1], 1.0, 1.0] for k in tk["grin"]]
+    return {"joints": rot, "scale": scl}
+
+
 def add_turkeys(S, b, at, actors):
     """beat["turkeys"]: [{"id": "t1", "at": [x, y, yaw] or actor name, "show": "w3" (default 0), "hide": "w9",
     "walk": [["w4", x, y], ...], "pecks": ["w12"], "scale": 1.0}] -> animated turkey props.
@@ -346,6 +395,10 @@ def add_turkeys(S, b, at, actors):
             keys = [(k_[0], k_[1], k_[2], k_[3], k_[4] if (zk or hov) else z0_ + (k_[4] - z0_) * 0.35, 0.0)
                     + tuple(k_[6:]) for k_ in keys]
             rig = _kitty_rig(S, tk, at)
+        elif str(tk.get("style", "")).startswith("grinner"):  # the monster: see _grinner_rig
+            z0_ = tk.get("z", 0.0)
+            keys = [(k_[0], k_[1], k_[2], k_[3], k_[4] if (zk or hov) else z0_, 0.0) + tuple(k_[6:]) for k_ in keys]
+            rig = _grinner_rig(S, tk, at)
         S.props.append(dict(kind="turkey", pos=(x, y, 0.0), yaw=yaw, scale=tk.get("scale", 1.0), path=keys,
                             vis=vis, style=tk.get("style", "turkey"), cid=tk["id"], rig=rig,
                             petted_by=tk.get("petted_by", [])))
@@ -682,6 +735,11 @@ def build_beat(plan, i):
         if name in actors:
             actors[name].bug_start = float(st)
             bug_to(actors[name], 0.0, float(st), 0.0)
+    for name, h in (b.get("raised") or {}).items():     # "raised": {"kid": 1.5} = stands on something that high all
+        if name in actors and h:                          #   beat (a stage, a bleacher row, a step); walks stay up there
+            actors[name].sink_start = -float(h)
+            actors[name].sink_keys = []
+            _sink_layer(actors[name])
     for name, h in (b.get("flying") or {}).items():     # "flying": {"fogg": 5} = starts the beat in the air
         if name in actors:
             actors[name].fly_start = float(h)
@@ -1078,8 +1136,14 @@ def build_beat(plan, i):
         vis = [[0.0, show <= 0.0]] + ([[show, True]] if show > 0 else [])
         if "hide" in sg:
             vis.append([at(sg["hide"]), False])
+        yaw = sg.get("yaw")                          # which way the sign faces (yaw, like people). Default: toward
+        if yaw is None:                              #   the world-angle shot on screen when it pops in (a sign seen
+            yaw = 0.0                                #   from behind is a blank coloured box)
+            for sh_ in b.get("shots", []):
+                if sh_.get("world_az") and at(sh_.get("at", 0)) <= show + 1e-6:
+                    yaw = float(sh_.get("az", 0))
         S.props.append(dict(kind="sign", text=sg["text"], pos=pos, vis=vis, show=show, color=sg.get("color", "#facc15"),
-                            size=sg.get("size", 1.0), name="sign"))
+                            size=sg.get("size", 1.0), yaw=yaw, name="sign"))
         S.effect(show, "sfx", name=sg.get("sfx", "ding"), gain=0.5)
     for pr in b.get("props", []):
         if pr.get("prop"):                           # prop library: {"prop": "cookie_jar", "on": "dining_table", "x"}

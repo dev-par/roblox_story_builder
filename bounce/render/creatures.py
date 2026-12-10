@@ -7,6 +7,8 @@ Styles (all face +y at yaw 0, base at z = 0, kid-sized so `scale` sets the size 
   cootie      the small cootie bug that spreads it (green, big eyes); scale 0.3-0.5 for swarms
   queen       the Cootie Queen: crowned, angry face, purple-spotted, big wings; use scale 3.5-4.5
   dog         a friendly brown dog with floppy ears and a red collar (scale 0.8)
+  grinner     a tall gray monster with a jagged wrap-around grin and glowing eyes ("grinner"); rigged (lean, jaw...)
+  covered     something big and secret under an old sheet (slides along its path, as if dragged)
   gatekeeper  the maze's stone giant ("gatekeeper[:reach|:wide][:red]"); use scale 3.5-4.5
 
 Wing pivots are empties named "bugwing_L/R"; sets.prop() keyframes their flap along the prop's path.
@@ -17,7 +19,7 @@ import re
 
 import proplib
 
-STYLES = ("beetle", "ladybug", "firefly", "cootie", "queen", "dog", "gatekeeper", "cat", "kitty")
+STYLES = ("beetle", "ladybug", "firefly", "cootie", "queen", "dog", "gatekeeper", "cat", "kitty", "grinner", "covered")
 
 
 def _eyes(k, x0, y, z, r=0.32, angry=False):
@@ -399,6 +401,146 @@ def kitty(k, arg=""):
         off.name = "kitty_dot%d_off" % i
 
 
+# ------------------------------------------------------------------ grinner: a tall grinning monster (2026-12)
+def _prism(k, pts, y, depth, color, emit=0.0, rough=0.5):
+    """A flat shape on a face that looks along +y: pts = [(x, z), ...] (one outline, any order around), extruded
+    `depth` back from y. Eyes, teeth, cracks."""
+    import bmesh
+    bm = bmesh.new()
+    front = [bm.verts.new((x, y, z)) for x, z in pts]
+    back = [bm.verts.new((x, y - depth, z)) for x, z in pts]
+    bm.faces.new(front)
+    bm.faces.new(list(reversed(back)))
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((front[i], back[i], back[j], front[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return k._ob(bm, color, (0, 0, 0), (0, 0, 0), rough, emit, 0.0, False)
+
+
+def _side_prism(k, pts, x, depth, color, emit=0.0, rough=0.5):
+    """Like _prism, on a side face that looks along +x (x > 0) or -x: pts = [(y, z), ...]."""
+    import bmesh
+    bm = bmesh.new()
+    sgn = 1 if x > 0 else -1
+    front = [bm.verts.new((x, y_, z)) for y_, z in pts]
+    back = [bm.verts.new((x - sgn * depth, y_, z)) for y_, z in pts]
+    bm.faces.new(front)
+    bm.faces.new(list(reversed(back)))
+    for i in range(len(pts)):
+        j = (i + 1) % len(pts)
+        bm.faces.new((front[i], back[i], back[j], front[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return k._ob(bm, color, (0, 0, 0), (0, 0, 0), rough, emit, 0.0, False)
+
+
+def _grinner_opts(arg):
+    o = dict(skin="#4a4f59", dark="#2a2d34", eye="#f4f7ff", teeth="#f3f1e6", mouth="#140708", glow=4.0)
+    for tok in [t for t in re.split(r"[;:]", arg or "") if t]:
+        if "=" in tok:
+            key, val = tok.split("=", 1)
+            o[key] = float(val) if key == "glow" else val
+    return o
+
+
+def grinner(k, arg=""):
+    """A tall grinning monster (2026-12): about 12.5 studs at scale 1 (twice a grown-up), gray and
+    blocky, arms so long the claws hang a stud above the ground, two huge slanted white eyes that glow and never
+    blink, and a jagged grin that wraps round the sides of its head past where ears would be.
+    Spec "grinner[;skin=#hex][;dark=#hex][;eye=#hex][;teeth=#hex][;glow=4]".
+    Rig (named pivots, posed per frame by sets.update_rigs from the plan's keys, see plan_story _grinner_rig):
+    rig_spine (lean forward), rig_head (turn / nod), rig_jaw (open), rig_grin (x-scale: a wider grin),
+    rig_arm_L / rig_arm_R (raise / spread), rig_leg_0 / rig_leg_1 (walk)."""
+    o = _grinner_opts(arg)
+    skin, dark, eye, teeth, mouth = o["skin"], o["dark"], o["eye"], o["teeth"], o["mouth"]
+    for i, sx in enumerate((-1, 1)):                                                     # long thin legs
+        leg = _pivot(k, "rig_leg_%d" % i, (sx * 0.7, 0, 5.0))
+        leg["phase"] = i
+        with _Group(k, leg):
+            k.box((0.9, 0.9, 4.7), (sx * 0.7, 0, 2.75), skin, rough=0.8, bevel=0.08)
+            k.box((0.95, 0.95, 0.25), (sx * 0.7, 0, 2.6), dark, rough=0.8, bevel=0.04)    # knee band
+            k.box((1.05, 1.6, 0.45), (sx * 0.7, 0.3, 0.23), dark, rough=0.8, bevel=0.08)  # feet
+    k.box((2.3, 1.25, 0.9), (0, 0, 5.25), dark, rough=0.8, bevel=0.1)                    # hips
+    spine = _pivot(k, "rig_spine", (0, 0, 5.5))
+    with _Group(k, spine):
+        k.box((1.9, 1.1, 1.6), (0, 0, 6.3), skin, rough=0.8, bevel=0.1)                  # thin waist
+        k.box((3.1, 1.45, 2.7), (0, 0.05, 8.35), skin, rough=0.8, bevel=0.12)            # chest
+        for j in range(4):                                                               # ribs showing
+            k.box((2.3 - j * 0.25, 0.08, 0.13), (0, 0.8, 7.55 + j * 0.45), dark, rough=0.8, bevel=0.02)
+        k.box((3.8, 1.35, 0.75), (0, 0.0, 9.55), skin, rough=0.8, bevel=0.12)            # hunched shoulders
+        k.box((0.9, 0.9, 0.7), (0, 0.1, 10.1), dark, rough=0.8, bevel=0.06)              # neck
+        for sx, nm in ((-1, "L"), (1, "R")):                                             # arms to the ground
+            arm = _pivot(k, "rig_arm_" + nm, (sx * 2.15, 0, 9.5))
+            with _Group(k, arm):
+                ax = sx * 2.15
+                k.box((0.8, 0.8, 3.5), (ax, 0, 7.75), skin, rough=0.8, bevel=0.08)       # upper arm
+                k.box((0.85, 0.85, 0.3), (ax, 0, 5.95), dark, rough=0.8, bevel=0.04)     # elbow
+                k.box((0.72, 0.72, 3.4), (ax, 0, 4.1), skin, rough=0.8, bevel=0.08)      # forearm
+                k.box((1.0, 0.6, 0.85), (ax, 0.05, 2.0), dark, rough=0.8, bevel=0.08)    # hand
+                for f in (-1, 0, 1):                                                     # claws
+                    k.box((0.17, 0.17, 0.95), (ax + f * 0.32, 0.12, 1.1), dark, rough=0.6, bevel=0.03)
+                    k.box((0.13, 0.13, 0.3), (ax + f * 0.32, 0.12, 0.5), teeth, rough=0.4, bevel=0.02)
+        head = _pivot(k, "rig_head", (0, 0.1, 10.4))
+        with _Group(k, head):
+            hy, fy = 0.25, 1.42                                                          # head centre y, face y
+            k.box((2.8, 2.35, 1.9), (0, hy, 11.75), skin, rough=0.75, bevel=0.1)         # skull (above the mouth)
+            k.box((2.4, 1.9, 1.0), (0, hy - 0.1, 10.75), mouth, rough=0.9, bevel=0.05)   # inside the mouth
+            for sx in (-1, 1):                                                           # the eyes: slanted blades
+                pts = [(sx * 0.18, 12.0), (sx * 1.25, 12.5), (sx * 1.25, 11.95), (sx * 0.55, 11.8)]
+                _prism(k, pts, fy + 0.02, 0.08, eye, emit=o["glow"], rough=0.2)
+                k.box((1.3, 0.12, 0.16), (sx * 0.72, fy - 0.01, 12.62), dark, rot=(0, sx * -20, 0), bevel=0.02)
+            grin = _pivot(k, "rig_grin", (0, fy, 10.8))
+            with _Group(k, grin):
+                k.box((2.5, 0.06, 0.5), (0, fy + 0.0, 11.0), mouth, rough=0.9, bevel=0.0)  # upper half of the grin
+                n = 12
+                for j in range(n):                                                         # upper teeth (down)
+                    x0 = -1.2 + 2.4 * j / n
+                    w = 2.4 / n
+                    _prism(k, [(x0, 11.25), (x0 + w, 11.25), (x0 + w * 0.5, 10.78)], fy + 0.05, 0.06, teeth,
+                           emit=0.6, rough=0.3)
+            for sx in (-1, 1):                                                             # the grin goes round
+                x = sx * 1.42                                                              #   the sides of the head
+                k.box((0.06, 0.9, 0.45), (x, 0.95, 10.98), mouth, rough=0.9, bevel=0.0)
+                for j in range(4):
+                    y0 = 1.4 - 0.22 * j
+                    _side_prism(k, [(y0, 11.2), (y0 - 0.2, 11.2), (y0 - 0.1, 10.8)], x + sx * 0.04, 0.05, teeth,
+                                emit=0.6, rough=0.3)
+            jaw = _pivot(k, "rig_jaw", (0, -0.9, 10.75))
+            with _Group(k, jaw):
+                k.box((2.75, 2.3, 0.7), (0, hy, 10.42), skin, rough=0.75, bevel=0.08)    # chin
+                k.box((2.5, 0.06, 0.4), (0, fy + 0.0, 10.6), mouth, rough=0.9, bevel=0.0)
+                n = 12
+                for j in range(n):                                                         # lower teeth (up)
+                    x0 = -1.2 + 2.4 * (j + 0.5) / n - 1.2 / n
+                    w = 2.4 / n
+                    _prism(k, [(x0, 10.4), (x0 + w, 10.4), (x0 + w * 0.5, 10.85)], fy + 0.05, 0.06, teeth,
+                           emit=0.6, rough=0.3)
+                for sx in (-1, 1):
+                    x = sx * 1.42
+                    k.box((0.06, 0.9, 0.35), (x, 0.95, 10.62), mouth, rough=0.9, bevel=0.0)
+                    for j in range(4):
+                        y0 = 1.3 - 0.22 * j
+                        _side_prism(k, [(y0, 10.45), (y0 - 0.2, 10.45), (y0 - 0.1, 10.82)], x + sx * 0.04, 0.05,
+                                    teeth, emit=0.6, rough=0.3)
+
+
+def covered(k, arg=""):
+    """Something big and secret under an old sheet (2026-12): a tall flat shape (a mirror, a painting, a door),
+    7 studs tall at scale 1, draped in a creased off-white sheet that bunches on the floor. "covered[;sheet=#hex]".
+    No legs: give it a path ("walk" keys) and it slides along, as if someone drags it."""
+    sheet = "#e9e2d0"
+    for tok in [t for t in re.split(r"[;:]", arg or "") if t]:
+        if tok.startswith("sheet="):
+            sheet = tok.split("=", 1)[1]
+    k.box((3.6, 1.3, 6.4), (0, 0, 3.5), sheet, rough=0.95, bevel=0.35)              # the shape under it
+    k.box((3.9, 1.6, 0.7), (0, 0, 0.35), sheet, rough=0.95, bevel=0.3)               # bunched at the floor
+    k.box((3.75, 1.45, 0.5), (0, 0, 6.6), sheet, rough=0.95, bevel=0.25)             # over the top
+    for x, rz in ((-1.2, 4), (-0.3, -3), (0.7, 5), (1.4, -4)):                       # creases hanging down
+        k.box((0.16, 0.12, 5.6), (x, 0.68, 3.3), "#d9d1bc", rot=(0, rz, 0), rough=0.95, bevel=0.05)
+        k.box((0.16, 0.12, 5.6), (x, -0.68, 3.3), "#d9d1bc", rot=(0, -rz, 0), rough=0.95, bevel=0.05)
+
+
 def build(style_spec, loc=(0, 0, 0), yaw=0.0, scale=1.0):
     style, _, arg = str(style_spec).partition(":")
     k = proplib.Kit("bug_" + style)
@@ -418,6 +560,10 @@ def build(style_spec, loc=(0, 0, 0), yaw=0.0, scale=1.0):
         cat(k, sit=(arg == "sit"))
     elif style == "kitty":                           # an acting cat (see kitty)
         kitty(k, arg)
+    elif style == "grinner":                         # a tall grinning monster (see grinner)
+        grinner(k, arg)
+    elif style == "covered":                         # something big under an old sheet (see covered)
+        covered(k, arg)
     elif style == "gatekeeper":                     # "gatekeeper", "gatekeeper:reach", "gatekeeper:wide:red"
         opts = arg.split(":") if arg else []
         gatekeeper(k, pose=next((o for o in opts if o in ("down", "reach", "wide")), "down"), red="red" in opts)

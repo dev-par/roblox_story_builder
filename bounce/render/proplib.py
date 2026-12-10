@@ -662,7 +662,7 @@ def lab_chair(k):                     # a white padded lab chair on a pedestal w
 
 
 # where a prop's words go when a plan gives it "text": (x, y, z, letter size, colour), in the prop's own space
-LABELS = {"slip": (0.0, 0.06, 0.36, 0.44, "#7f1d1d"), "tv_screen": (0.0, 0.3, 2.42, 0.42, "#1e3a8a"), "headstone": (0.0, 0.35, 2.5, 0.42, "#374151"), "notice_board": (0.0, 0.2, 5.0, 0.62, "#111827"), "billboard": (3.2, 0.35, 12.4, 1.25, "#9a3412")}
+LABELS = {"slip": (0.0, 0.06, 0.36, 0.44, "#7f1d1d"), "tv_screen": (0.0, 0.3, 2.42, 0.42, "#1e3a8a"), "headstone": (0.0, 0.35, 2.5, 0.42, "#374151"), "notice_board": (0.0, 0.2, 5.0, 0.62, "#111827"), "billboard": (3.2, 0.35, 12.4, 1.25, "#9a3412"), "paper_list": (0.15, 0.08, 3.9, 0.4, "#1e3a8a"), "name_card": (0.0, 0.1, 0.48, 0.42, "#111827")}
 
 
 def shelf_photo(k):
@@ -990,12 +990,121 @@ def cucumber(k):                      # a whole cucumber lying on the ground, ~2
     k.cyl(0.07, 0.25, (1.28, 0, 0.36), "#6b5a2a", rot=(0, 90, 0))
 
 
+# monster story props (2026-12)
+def fridge(k):                        # a tall white kitchen fridge (door toward +y), 3.2 wide, 6.6 tall
+    k.box((3.2, 2.8, 6.6), (0, 0, 3.3), "#eef1f4", rough=0.35, bevel=0.15)
+    k.box((3.1, 0.06, 0.06), (0, 1.42, 4.3), "#b8c0c8", bevel=0.0)                       # the freezer seam
+    for z in (5.4, 2.9):
+        k.box((0.18, 0.25, 1.4), (1.2, 1.5, z), "#9ca3af", rough=0.3, bevel=0.05)            # handles
+    k.box((0.7, 0.04, 0.5), (-0.6, 1.42, 3.4), "#f59e0b", bevel=0.0)                       # a magnet and a drawing
+    k.box((1.0, 0.03, 0.8), (0.2, 1.42, 3.2), "#fde68a", bevel=0.0)
+
+
+def bookshelf(k):                     # a tall wooden bookshelf (front toward +y), 5 wide, 7 tall, 4 shelves
+    wood = "#8a5a34"
+    k.box((5.0, 1.4, 0.25), (0, 0, 7.0), wood, bevel=0.03)
+    for x in (-2.4, 2.4):
+        k.box((0.25, 1.4, 7.0), (x, 0, 3.5), wood, bevel=0.03)
+    k.box((5.0, 0.15, 7.0), (0, -0.62, 3.5), "#6e4526", bevel=0.0)
+    cols = ("#2563eb", "#dc2626", "#16a34a", "#f59e0b", "#7c3aed", "#0ea5e9", "#f97316")
+    for i, z in enumerate((0.15, 1.85, 3.55, 5.25)):
+        k.box((4.6, 1.3, 0.2), (0, 0, z), wood, bevel=0.02)
+        x = -2.05
+        j = i * 3
+        while x < 2.0:
+            w = 0.25 + (j * 7 % 5) * 0.06
+            k.box((w, 0.95, 1.05 + (j * 3 % 4) * 0.12), (x + w / 2, 0.05, z + 0.65), cols[j % len(cols)], bevel=0.02)
+            x += w + 0.04
+            j += 1
+
+
+def bookshelf_empty(k):               # the same bookshelf with nothing on it (an empty section)
+    wood = "#8a5a34"
+    k.box((5.0, 1.4, 0.25), (0, 0, 7.0), wood, bevel=0.03)
+    for x in (-2.4, 2.4):
+        k.box((0.25, 1.4, 7.0), (x, 0, 3.5), wood, bevel=0.03)
+    k.box((5.0, 0.15, 7.0), (0, -0.62, 3.5), "#6e4526", bevel=0.0)
+    for z in (0.15, 1.85, 3.55, 5.25):
+        k.box((4.6, 1.3, 0.2), (0, 0, z), wood, bevel=0.02)
+
+
+def chess_table(k):                   # a small square table with a chess board and pieces on it; top z 2.6
+    k.box((2.2, 2.2, 0.2), (0, 0, 2.5), "#d8c3a0", bevel=0.05)
+    k.box((0.3, 0.3, 2.4), (0, 0, 1.2), "#8a5a34", bevel=0.03)
+    for i in range(8):
+        for j in range(8):
+            k.box((0.22, 0.22, 0.04), (-0.77 + i * 0.22, -0.77 + j * 0.22, 2.62), "#f5f5f4" if (i + j) % 2 else "#292524",
+                  bevel=0.0)
+    for n, (x, y) in enumerate(((-0.66, -0.66), (-0.22, -0.66), (0.22, -0.44), (0.66, -0.66), (-0.44, 0.66),
+                                (0.0, 0.44), (0.44, 0.66), (0.66, 0.22))):
+        c = "#fafaf9" if y < 0 else "#1c1917"
+        k.cyl(0.07, 0.2, (x, y, 2.74), c, sides=10, bevel=0.0)
+        k.sphere(0.07, (x, y, 2.9 + (0.08 if n % 3 == 0 else 0)), c)
+
+
+def board_games(k):                   # a stack of four board game boxes (on a table); 2.2 x 1.8, 1.4 tall
+    for i, c in enumerate(("#2563eb", "#facc15", "#dc2626", "#16a34a")):
+        k.box((2.2 - i * 0.1, 1.8 - i * 0.08, 0.34), (0.04 * (i % 2), 0, 0.17 + i * 0.35), c, rot=(0, 0, (i * 7) % 11 - 5),
+              bevel=0.03)
+
+
+def name_card(k):                     # a white card standing up, leaning back a little (a name card on a pillow or a
+    k.box((1.8, 0.06, 1.2), (0, 0, 0.62), "#fbf8f0", rough=0.7, bevel=0.01, rot=(-8, 0, 0))   # desk); words go on
+    k.box((1.7, 0.02, 0.05), (0, 0.06, 1.1), "#c9a227", bevel=0.0, rot=(-8, 0, 0))            # it with "text"
+    k.box((1.7, 0.02, 0.05), (0, -0.04, 0.16), "#c9a227", bevel=0.0, rot=(-8, 0, 0))
+    k.box((1.2, 0.5, 0.05), (0, -0.3, 0.03), "#ece6d6", bevel=0.0)                            # its stand
+
+
+def card(k):                          # a white card lying flat (an invitation on a pillow); words go on it with "text"
+    k.box((1.6, 1.1, 0.05), (0, 0, 0.025), "#fbf8f0", rough=0.7, bevel=0.01)
+    k.box((1.5, 0.04, 0.01), (0, -0.48, 0.05), "#c9a227", bevel=0.0)
+    k.box((1.5, 0.04, 0.01), (0, 0.48, 0.05), "#c9a227", bevel=0.0)
+
+
+def ribbon(k):                        # a long red finish ribbon held across the body (hand item; runs 3.2 to the left)
+    k.cyl(0.22, 0.45, (0, 0, 0), "#dc2626", rot=(0, 90, 0), sides=14)
+    for i in range(8):                                                                    # a sagging strip
+        x = -0.2 - i * 0.4
+        u = (i + 0.5) / 8
+        k.box((0.42, 0.06, 0.55), (x, 0.0, -0.9 * 4 * u * (1 - u)), "#ef4444", rough=0.6, bevel=0.0)
+    k.box((0.06, 0.06, 1.2), (-0.1, 0.0, -0.6), "#ef4444", bevel=0.0)                   # an end hanging down
+
+
+def fridge_open(k):                   # an open fridge, big enough for a kid to hide inside (opening toward +y); 4.4 x 3.4,
+    white, in_ = "#eef1f4", "#f8fafc"  #   7.4 tall; the door stands open to the +x side
+    k.box((4.4, 0.3, 7.4), (0, -1.55, 3.7), white, rough=0.35, bevel=0.1)               # back
+    for x in (-2.05, 2.05):
+        k.box((0.3, 3.4, 7.4), (x, 0, 3.7), white, rough=0.35, bevel=0.1)               # sides
+    k.box((4.4, 3.4, 0.3), (0, 0, 7.25), white, rough=0.35, bevel=0.1)                  # top
+    k.box((4.4, 3.4, 0.2), (0, 0, 0.1), "#dfe5ea", rough=0.4, bevel=0.05)               # floor
+    k.box((3.7, 2.9, 0.08), (0, -0.1, 6.3), "#cfe8f5", alpha=0.5)                       # a glass shelf above
+    k.box((1.0, 0.8, 0.5), (-1.1, -0.9, 6.62), "#f59e0b", bevel=0.05)                   # food on it
+    k.cyl(0.3, 0.8, (0.9, -0.9, 6.75), "#16a34a", sides=12)
+    k.box((2.8, 0.06, 0.3), (0, -1.38, 6.95), "#fffbe6", emit=6.0, bevel=0.0)           # the fridge light
+    k.box((0.3, 3.2, 7.2), (2.2 + 1.6 * 0.94, 1.7 + 1.6 * 0.34 - 0.2, 3.7), white, rot=(0, 0, 70), rough=0.35,
+          bevel=0.1)                                                                     # the door, swung open
+    k.box((0.2, 0.25, 1.6), (3.9, 2.9, 4.6), "#9ca3af", rot=(0, 0, 70), bevel=0.05)
+
+
+def paper_list(k):                    # a big lined sheet of paper standing up (pin it to a wall; face toward +y), 5.2 x 7.6;
+    k.box((5.2, 0.08, 7.6), (0, 0, 3.8), "#fdfcf7", rough=0.8, bevel=0.0)      # words go on it with "text"
+    for i in range(16):
+        k.box((5.0, 0.02, 0.03), (0, 0.05, 0.5 + i * 0.44), "#bfdbfe", bevel=0.0)
+    k.box((0.04, 0.02, 7.4), (-2.0, 0.05, 3.8), "#fca5a5", bevel=0.0)
+    k.cyl(0.14, 0.1, (0, 0.06, 7.35), "#dc2626", rot=(90, 0, 0), sides=12)            # a pin
+
+
+def highlight(k):                     # a yellow marker bar, 8 x 0.6: put it just BEHIND a line of raised words (the
+    k.box((8.0, 0.04, 0.6), (0, 0, 0.3), "#facc15", emit=0.25, bevel=0.0)   # letters stick out through it), scale it
+
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket slip remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair chair lawn_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
-    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember glove pie pie_half door_shadow door_feet bed bassinet fire_helmet toy_shelf bunting wall_clock notice_board billboard rock_golem birthday_cake party_table crate balloon headstone lantern cottage grocery_bag tv_screen lab_chair pet_bowl cucumber").split()}
+    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember glove pie pie_half door_shadow door_feet bed bassinet fire_helmet toy_shelf bunting wall_clock notice_board billboard rock_golem birthday_cake party_table crate balloon headstone lantern cottage grocery_bag tv_screen lab_chair pet_bowl cucumber fridge bookshelf bookshelf_empty chess_table board_games card name_card ribbon fridge_open paper_list highlight").split()}
 
 
 def build(name, parent=None):

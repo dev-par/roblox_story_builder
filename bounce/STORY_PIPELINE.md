@@ -113,7 +113,7 @@ The **bleak look** (poor, grey, overcast; put it in each beat's `look`):
 "scale": 110.0, "max": 0.75}, "sun": {"energy": 1.3, "elev": 60.0, "az": -30.0, "color": "#e6e9ec", "angle": 12.0},
 "ambient": {"color": "#aeb4ba", "strength": 0.95}}`.
 
-Shared looks: `city_night` for any outdoor night in a city.
+Shared looks: `city_night` for any outdoor night in a city; `sepia` for an old daytime memory (washed brown-gold film).
 
 **Don't use these catalogue models:**
 - `park_bench` (model 14874085291) renders as a dark block. It is still in the old `park` and `school_front` sets.
@@ -265,6 +265,8 @@ Saved sets (render/setlib/, metadata next to each; the docstring at the top of e
 | `vault_gate` | round vault door in a concrete cliff, road into a dark tunnel, guards | day |
 | `lab` | dark blue lab, yellow floor square, white lab chair with wires (sit "on": "lab_chair") | room_night |
 | `cobble_lane` | storybook village street of cobblestones at a cat's eye level: cottages, string lights + bunting, a garden-wall ledge (z 3), a shop window with a lit display bay, a clock tower (look key `clock`), the highest roof in town (ridge z 43.1), a moon at night | dusk (day, twilight, night) |
+| `game_square` | a town square on game day: tiled plaza, a stage (top z 1.5) under a banner (look key `banner`, default "THE ANNUAL GAME"), bunting, a red game table piled with board games (`"table": false` hides it), a carved rules stone (`rules` = its text) and a wall of 100 tally marks, glass office blocks | day |
+| `race_track` | a straight running track: six lanes along y, a FINISH line and banner at y 0 (look key `finish`), bleachers on the left (rows at x -14.5, -16.1.. rising), a bench by the finish at (12, 3), grass | day (`sepia` for an old memory) |
 | `night_meadow` | tall grass taller than a cat, dark trees, hills, full moon, no houses: lost, following a firefly | twilight (night) |
 | `capitol_plaza` | a white columned capitol on a stone plaza: red-carpet stage under an arch, a bowl of names on a pedestal, flag poles, roped rows for a standing crowd, brick buildings round the square (look keys `banner`, `arch`, `bowl`) | day |
 | `goo_arena` | a game-show stadium: a painted round fighting ring with torches, a glowing goo pool (centre (0, -21), r 6) with drips for whoever is knocked out, bleachers packed with a blocky crowd all round, flags, floodlights, a big screen (look keys `title`, default "THE GAMES"; `sign`, default "GOO POOL (YOU'RE OUT)") | day |
@@ -316,6 +318,15 @@ bevelled, Roblox-style) and `core/propinfo.py` (sizes, which can be held, furnit
   `{"do": "hold", "item": "slip:BENJI", "arm": "down"}` plus a raised-arm pose
   `{"rarm.swing": 172, "rarm.raise": -6}`: the slip stands upright above the fist, name to the front. Any held
   prop in `proplib.LABELS` takes words this way (`item:WORDS`).
+- Also (2026-12): fridge (someone hides inside), bookshelf and bookshelf_empty (a library), chess_table
+  (top z 2.6, board and pieces), board_games (a stack of boxes), card (a white invitation lying flat), ribbon (hand:
+  a long red finish ribbon held across the body), fridge_open (a kid fits inside; door open), name_card (a white card standing up with a name on it: `"text": "MAX"`), paper_list (a big lined
+  sheet, 11 lines of `"text"`; pin it to a wall), highlight (a yellow marker bar: place it just BEHIND a line of
+  raised words so the letters stick out through it; scale it to the line).
+- Highlighting one line of words (rules, a list): cut between angles that each show the WHOLE text, and move the
+  highlight from line to line on the words (`"show"`/`"hide"` on the highlight props). Find each line's real height
+  with a ruler render (small coloured boxes every 0.2 studs beside the text) instead of guessing: text line spacing is
+  about 0.97 x the text size.
 - Words on a prop: `{"prop": "notice_board", "pos": [...], "text": "NO POWERS\nWITHIN 1 MILE"}`. Works on the
   props listed in `proplib.LABELS` (notice_board, billboard, headstone, tv_screen, slip); `"text_color"` overrides. Add a
   LABELS line (x, y, z, letter size, colour in the prop's own space) to give another prop words.
@@ -365,6 +376,8 @@ reaction `pose` relaxes back to rest after ~1.6 s unless the next action comes f
   The silence goes in at the quietest spot between the word and the next one, with short fades, so a word is never
   cut in half. A long pause is total silence and can sound like the audio dropping out: put a sound in it (a gasp,
   a crowd murmur) with the beat's `sfx`, e.g. `["gasp", "w4+0.35", 0.9]` right after the last word.
+- Floating signs (`"signs"`) turn to face the camera of the world-angle shot that is on screen when they pop in
+  (seen from behind they are a blank coloured box). Give `"yaw"` to point one yourself.
 
 ### Start-of-beat states (2026-12)
 
@@ -515,6 +528,8 @@ Built for the "cooties" video; reusable for any creature or transformation premi
   Start a beat already infected with `"bugs": {"lily": 2}`.
 - **Flying:** `{"do": "fly", "h": 5}` hovers at that height with a buzz bob; `{"do": "land"}`. Start a beat in
   the air with `"flying": {"fogg": 5}`. Pair with bug stage 3 for wings.
+- `"raised": {"kid": 1.5}` (2026-12): someone stands on something that high for the whole beat (a stage, a
+  bleacher row, a step); their walks stay up there. Without it a person "on" a stage stands inside it.
 - **Bug creatures** (`render/creatures.py`), through the turkey system (`"turkeys": [...]` + `turkey`/`unturkey`
   verbs to poof a person into one and back): styles `beetle` (`"beetle:#ef4444"` = wearing a cap in that colour),
   `ladybug` (`"ladybug:sash"` = the mayor), `firefly` (glowing tail, flapping wings; use `"z"` or `"hover"`),
@@ -587,6 +602,40 @@ For stories where the characters are animals that act (faces, looking around, ta
 - Coat ideas: orange tabby `fur=#f0902a;dark=#c4631a;eye=#58c46a`; grey-blue `fur=#7c84a8;dark=#4f5679;
   belly=#e6e8f2;eye=#2a2340`; white `fur=#f2f0ec;dark=#d9d3c8;belly=#ffffff;eye=#22223a;plain`; cream and ginger
   `fur=#f7efe2;dark=#e08a3c;belly=#ffffff;eye=#3a2a1a`.
+
+### Monsters: the `grinner` creature and the joint rig (2026-12)
+
+A tall grinning monster (about 12.5 studs, twice a grown-up): grey blocky body with ribs, long arms whose claws
+almost touch the ground, slanted glowing white eyes that never blink, and a jagged grin that wraps past where
+its ears would be. Built in `render/creatures.py` (`grinner`), keyed in `tools/plan_story.py` (`_grinner_rig`).
+
+```json
+{"id": "it", "style": "grinner", "at": [0, -15, 0], "z": 0,
+ "lean": [[0, 0], ["w8", 78]], "head": [[0, 0, -10], ["w8", 0, 58]], "jaw": [[0, 0], ["w3", 20]],
+ "grin": [[0, 1.0], ["w4", 1.16]], "arms": [[0, 0, 0, 0], ["w8", 50, 50, 30]],
+ "eats": ["w5"], "laughs": ["w2"]}
+```
+
+- **Style:** `grinner[;skin=#hex][;dark=#hex][;eye=#hex][;teeth=#hex][;glow=4]`.
+- **Keys** (all `[time, ...]` lists, eased): `lean` (degrees forward from the hips), `head` `[t, turn, nod]` (nod
+  + looks up), `jaw` (degrees open), `grin` (width, 1 = normal, 1.16 = "smiled wider"), `arms`
+  `[t, raise_left, raise_right, spread]` (raise 80 = reaching forward). `"eats": [word]` lunges, opens the jaw and
+  snaps it shut on the word with a `chomp` sound; `"laughs": [word]` throws the head back and flaps the jaw 1.2 s.
+- **Leaning down to a kid:** lean 78 + head nod 58 puts its face about 5.9 studs in front of its feet at z ~4.6
+  (a kid standing 10 studs in front looks it in the eye). Frame the face with a box at `(x, y + 5.6, 4.6)`.
+- **Framing boxes** (monster standing straight at `(x, y)`, feet at z): head `pos (x, y+0.8, z+9.0)` size
+  `[3.6, 3.0, 3.4]` + `close`, numeric `height` z+12; eyes `(x, y+1.2, z+11.3)` size `[3, 2, 1.3]`; grin
+  `(x, y+1.2, z+9.7)` size `[2.8, 2, 1.5]`.
+- **The joint rig (any creature):** name a creature's pivot groups `rig_<joint>` (`rig_spine`, `rig_head`,
+  `rig_jaw`, `rig_arm_L`, `rig_leg_0` ...) and `sets._update_joint_rigs` poses them every frame from
+  `p["rig"] = {"joints": {j: [[t, rx, ry, rz]]}, "scale": {j: [[t, sx, sy, sz]]}}`. `rig_leg_*` and `rig_arm_*`
+  swing while the creature walks, and `rig_spine` breathes. Signs: rx + tilts a part's top backward, so a forward
+  lean or an open jaw is rx −. Write friendly keys for a new creature the way `_grinner_rig` does.
+- **Sounds:** `chomp`, `gasp`, `rumble` (make real ones with `tools/make_sfx.py`; `chomp` falls back to a loud snap).
+- **`covered`** creature: something big under an old sheet (7 studs). Give it a `walk` path and it slides along,
+  as if someone drags it (pair with the dragger's `backwards`).
+- **Test:** `python bounce/run.py bounce/scenes/grintest.py --fps 24 --sheet-only` (full body, face, jaw, widest
+  grin, leaning down to a kid, arms reaching, from below).
 
 ### Maze kit: maze sets, the Gatekeeper, moving walls (2026-11-20)
 

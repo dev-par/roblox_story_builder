@@ -829,6 +829,43 @@ inside a wall or counter). Then:
   duration and an audio stream.
 - You cannot hear the audio: say so, and list what was placed.
 
+### Night-story kit: indoor/outdoor sets, acting loops, spreading smile (2026-12)
+
+Saved sets (`render/setlib/`, built in code; they are git-ignored, so `git add -f render/setlib/<set>.*` to keep one).
+Test any of them with `settest.py` (`SET=<name> [LOOK=..] [AT=x,y,yaw] [CROWD=0] [ANGLES="size,height,az;.."]`).
+
+| set | use it for | facts that matter |
+|---|---|---|
+| `night_town` | a red-brick promenade at night: lamp posts, houses, bare trees, a lit diner, a church tower with a clock | default look `city_night`; look keys `diner`, `clock` |
+| `buddy_bedroom` | a kid's blue bedroom: bed, window, doorway, nightstand | bed at (3,-4.2), mattress top z 2.4, head toward -y; chair spot (-2.6,-3.6); room spans y -9..40; camera `az` must stay within about +-10 (it is a closed room) |
+| `long_hallway` | a hotel-like hallway that goes on forever: doors every 13 studs, lamps every 14, a window far away at y -165 | ceiling is 13 high; camera `az` within about +-4; runs along y |
+| `stairwell` | a long straight staircase climbing toward -y (rise 0.55 per 1.0 run, z = 0.55*(30-y)+0.6 at the feet) | see LESSONS "steep stairs"; az within about +-4 |
+| `bathroom` | a pink-tile bathroom: tub at (0,-6.4) with its inside floor at z 0.7, window, sink | stand someone "in" the tub with `fly` `"h": 0.7` |
+| `elder_porch` | a suburban porch in daylight: porch floor z 0.9, rocking chair spot (-4.5,-6.2), picket fence, neighbours' houses | default look `day`; a `dusk` look dict reads well |
+| `dream_clouds` | a lilac cloud floor under a big moon and stars | nothing stands between the stage and the camera, so the camera never ends up inside a cloud |
+
+Set helpers (`render/sets.py`): `Batch.beam(p0, p1, w, material, w1=None)` (a tapered square bar between two points),
+`townhouse(...)` (a kid-scale two-storey house: door 3.4 x 6.8, windows 2.8 x 3.8), `bare_tree(...)`.
+
+Props: `frying_pan` (held by the handle, a pancake in it, `hand`), `pancake_stack`, `stove`, `stopwatch` (held),
+`alarm_clock`, `pillow`.
+
+Acting:
+- `loop` kinds `clap` (hands in front, brought together about 3 times a second; the whole class: one `loop` per
+  person with the same `at`) and `flip` (cooking: the arm holding a pan lifts and dips). A cook: `{"do":"hold","item":"frying_pan","arm":"down"}` then `{"do":"loop","kind":"flip","at":0.3}`. Sound: `sizzle`, `applause`.
+- `sit` takes `"sway": 0..1` (default 1 = the full rocking idle; use 0.1 for a person who just sits, or the whole
+  cast rocks like a metronome).
+- `"sfx": [["hum", "w5", 0.5, 6.0]]`: an optional 4th value plays only that many seconds of a long sample.
+
+Faces: `spread1`, `spread2`, `spread3` (a smile that widens, unblinking). Swap them on three words:
+`face(who, "spread1", "w6")`, `"spread2", "w9"`, `"spread3", "w11"`; draw them for a character with
+`tools/draw_face.py <name> --only spread1,spread2,spread3` (the shared set is in `assets/generated/faces`).
+
+Creature colours: the style string is `"grinner:skin=#hex;dark=#hex;eye=#hex;teeth=#hex;mouth=#hex;glow=N"`; the FIRST
+separator must be `:` (with `;` there it silently turns into a turkey). Colours are 6-digit hex.
+
+Looks can be a dict that tweaks a named look: `{"base": "room_night", "sat": 0.8, "exposure": 0.2}`.
+
 ## 6. Assets added for this pipeline
 
 | path | what |

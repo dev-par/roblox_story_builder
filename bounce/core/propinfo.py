@@ -23,12 +23,15 @@ PROPS = {
                                                                  # shown upright above the fist with the arm raised
     "remote":       dict(size=(0.4, 1.3, 0.18), hand=True),
     "cookie":       dict(size=(0.6, 0.6, 0.15), hand=True),
+    "frying_pan":   dict(size=(1.9, 3.4, 0.5), hand=True),
     "pizza_slice":  dict(size=(1.0, 1.4, 0.15), hand=True),
     "homework":     dict(size=(1.3, 1.7, 0.12), hand=True),
     "phone":        dict(size=(0.55, 0.12, 0.95), hand=True),          # built in blender_render._hand_item
     "camera":       dict(size=(1.0, 0.6, 0.65), hand=True),
     # table / floor props
     "lamp":         dict(size=(1.4, 1.4, 3.2)),
+    "pancake_stack": dict(size=(2.0, 2.0, 1.2)),
+    "stove":        dict(size=(4.0, 2.4, 2.8)),
     "lamp_broken":  dict(size=(3.0, 2.4, 0.6)),
     "mud":          dict(size=(4.5, 3.5, 0.06)),
     "cookie_jar":   dict(size=(1.3, 1.3, 1.7)),
@@ -80,6 +83,9 @@ PROPS = {
     "toy_shelf":    dict(size=(3.6, 0.7, 1.3)),
     "bunting":      dict(size=(8.2, 0.1, 1.0)),
     "wall_clock":   dict(size=(1.6, 0.2, 1.6)),
+    "stopwatch":    dict(size=(1.3, 0.4, 1.6), hand=True),     # a big silver stopwatch, red zone on the dial
+    "alarm_clock":  dict(size=(1.3, 0.5, 1.5)),                 # red alarm clock, two bells
+    "pillow":       dict(size=(2.2, 1.4, 0.7)),
     "notice_board": dict(size=(6.2, 0.6, 6.7)),                 # "text": "NO POWERS\nWITHIN 1 MILE" goes on the board
     "billboard":    dict(size=(16.4, 1.8, 16.4)),
     "rock_golem":   dict(size=(7.0, 3.0, 10.0)),

@@ -692,6 +692,97 @@ def cottage(B, x, y, yaw, w, d, h, rng, wall, roof, trim, glass, door, shutters=
     return h + rh
 
 
+def townhouse(B, x, y, yaw, w, d, h, rng, wall, roof, trim, glass, door, floors=2, porch=0.0, chimney=False,
+              shutters=None, door_at=0.0):
+    """A neat suburban house sized for kids (door 3.4 x 6.8, windows 2.8 x 3.8, storeys about 7.5): clapboard wall,
+    white trim, pitched roof, a chimney, and an optional front porch. (x, y) = the middle of its FRONT wall at
+    ground level; the front faces yaw (0 = toward +y). w x d x h = width, depth, wall height. porch > 0 adds a
+    covered porch that deep (white posts, railing, a step) with the door at door_at (-0.5..0.5 of w).
+    glass: material for the windows (emit it at night). Returns the roof ridge height."""
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+
+    def W(lx, ly, lz):
+        return (x + lx * c - ly * s, y + lx * s + ly * c, lz)
+
+    def bx(lx, ly, lz, sx, sy, sz, m):
+        B.box(W(lx, ly, lz), (sx, sy, sz), m, yaw=yaw)
+    rh = d * 0.38
+    bx(0, -d / 2, h / 2, w, d, h, wall)
+    bx(0, -d / 2 + 0.1, 0.5, w + 0.3, d + 0.3, 1.0, trim)                  # foundation band
+    for side in (-1, 1):                                                   # roof
+        ey = 1.2 if side > 0 else -d - 1.2
+        B.quad([W(-w / 2 - 1.0, ey, h - 0.4), W(w / 2 + 1.0, ey, h - 0.4), W(w / 2 + 1.0, -d / 2, h + rh),
+                W(-w / 2 - 1.0, -d / 2, h + rh)][::side], roof, thick=0.5)
+    for sx in (-1, 1):                                                     # gable ends
+        B.quad([W(sx * w / 2, 0.0, h), W(sx * w / 2, -d, h), W(sx * w / 2, -d / 2 - 0.01, h + rh - 0.1),
+                W(sx * w / 2, -d / 2 + 0.01, h + rh - 0.1)][::sx], wall, thick=0.3)
+    bx(0, -d / 2, h + rh + 0.1, w + 2.0, 0.6, 0.4, trim)                   # ridge cap
+    for sx in (-1, 1):
+        bx(sx * (w / 2 - 0.15), 0.1, h / 2, 0.4, 0.3, h, trim)             # corner boards
+    bx(0, 0.1, h - 0.2, w, 0.3, 0.4, trim)                                 # eave board
+    if chimney:
+        bx(w * 0.3, -d * 0.4, h + rh * 0.9 + 1.2, 1.8, 1.8, rh * 0.8 + 3.4, mat("th_chim", "#7b4a3d", 0.9))
+    fh = h / floors
+    dx = door_at * (w - 5.0)
+    bx(dx, 0.15, 3.4, 3.4, 0.4, 6.8, door)                                 # front door, white frame
+    bx(dx - 1.9, 0.25, 3.5, 0.4, 0.4, 7.0, trim)
+    bx(dx + 1.9, 0.25, 3.5, 0.4, 0.4, 7.0, trim)
+    bx(dx, 0.25, 7.0, 4.2, 0.4, 0.5, trim)
+    bx(dx + 1.0, 0.45, 3.2, 0.25, 0.25, 0.25, mat("th_knob", "#d9b45a", 0.3))
+    n = max(1, int((w - 2.0) // 6.0))
+    for fl in range(floors):
+        z0 = fl * fh + (2.4 if fl == 0 else 1.8)
+        for i in range(n):
+            wx = -w / 2 + w * (i + 0.5) / n
+            if fl == 0 and abs(wx - dx) < 3.4:
+                continue
+            bx(wx, 0.05, z0 + 1.9, 2.8, 0.3, 3.8, glass)
+            for (ox, oy, sx_, sz_) in ((0, 0, 0.25, 3.8), (0, 0, 2.8, 0.25)):
+                bx(wx + ox, 0.2, z0 + 1.9 + oy, sx_, 0.3, sz_, trim)       # cross bars
+            for (ox, oz, sx_, sz_) in ((-1.5, 0, 0.3, 4.3), (1.5, 0, 0.3, 4.3), (0, 2.1, 3.3, 0.3), (0, -2.1, 3.5, 0.4)):
+                bx(wx + ox, 0.25, z0 + 1.9 + oz, sx_, 0.4, sz_, trim)      # frame and sill
+            if shutters:
+                sm = rng.choice(shutters)
+                for sx in (-1, 1):
+                    bx(wx + sx * 2.1, 0.3, z0 + 1.9, 1.0, 0.25, 4.0, sm)
+    if porch > 0:                                                          # covered porch with railing and a step
+        pw = min(w - 1.0, 9.0)
+        bx(dx, porch / 2, 0.45, pw, porch, 0.9, trim)
+        for sx in (-1, 1):
+            bx(dx + sx * (pw / 2 - 0.3), porch - 0.3, 4.5, 0.5, 0.5, 8.0, trim)
+        bx(dx, porch - 0.3, 9.0, pw + 0.6, 0.8, 0.5, trim)
+        B.quad([W(dx - pw / 2 - 0.5, porch + 0.6, 8.8), W(dx + pw / 2 + 0.5, porch + 0.6, 8.8),
+                W(dx + pw / 2 + 0.5, 0.0, 10.4), W(dx - pw / 2 - 0.5, 0.0, 10.4)][::-1], roof, thick=0.3)
+        for sx in (-1, 1):
+            bx(dx + sx * (pw / 2 - 0.3), porch - 0.3, 1.9, 0.2, 0.2, 2.0, trim)
+        bx(dx, porch - 0.3, 2.9, pw, 0.2, 0.2, trim)
+        bx(dx, porch + 0.7, 0.2, 3.4, 1.0, 0.4, trim)
+    return h + rh
+
+
+def bare_tree(B, x, y, s, rng, bark, spread=1.0):
+    """A leafless tree about 14 studs at s 1: a tapering trunk and three levels of forked branches (a spooky
+    street tree). spread widens the branches."""
+    h = 6.5 * s
+    B.beam((x, y, 0.0), (x + rng.uniform(-0.3, 0.3) * s, y, h), 1.5 * s, bark, w1=0.9 * s)
+    top = (x, y, h)
+    for lvl in range(3):
+        z = h * (0.7 + 0.15 * lvl)
+        n = 4 - lvl
+        for k in range(n):
+            a = 2 * math.pi * (k / n) + rng.uniform(0, 1.2) + lvl
+            L = (5.0 - 1.2 * lvl) * s * spread
+            tip = (x + math.cos(a) * L, y + math.sin(a) * L, z + (3.0 - lvl * 0.5) * s)
+            B.beam((x, y, z), tip, 0.7 * s, bark, w1=0.2 * s)
+            mid = ((x + tip[0]) / 2, (y + tip[1]) / 2, (z + tip[2]) / 2 + 0.2 * s)
+            a2 = a + rng.uniform(-0.8, 0.8)
+            B.beam(mid, (mid[0] + math.cos(a2) * 2.4 * s, mid[1] + math.sin(a2) * 2.4 * s, mid[2] + 2.0 * s),
+                   0.3 * s, bark, w1=0.1 * s)
+    B.beam((x, y, h * 0.95), (x + rng.uniform(-1, 1) * s, y + rng.uniform(-1, 1) * s, h + 4.0 * s), 0.6 * s, bark,
+           w1=0.1 * s)
+    return top
+
+
 def string_lights(B, a, b, rng, bulb, cord, flags=None, sag=2.5, n=14):
     """A sagging cord of glowing bulbs (and optional bunting flags) between two points a and b (x, y, z).
     bulb: an emit material; flags: a list of materials for small pennants hanging between the bulbs."""

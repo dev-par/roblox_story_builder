@@ -204,7 +204,11 @@
     "set:maze_deadend",
     "set:maze_exit",
     "prop:door_leaf",
-    "set:home_dark"
+    "set:home_dark",
+    "set:long_hallway",
+    "set:bathroom",
+    "set:buddy_bedroom",
+    "set:elder_porch"
    ]
   },
   {
@@ -266,7 +270,8 @@
     "bed"
    ],
    "need": [
-    "set:bedroom"
+    "set:bedroom",
+    "set:buddy_bedroom"
    ]
   },
   {
@@ -313,7 +318,8 @@
     "staircase"
    ],
    "need": [
-    "prop:stairs"
+    "prop:stairs",
+    "set:stairwell"
    ]
   },
   {
@@ -383,7 +389,9 @@
     "set:school_hall",
     "set:school_hall_night",
     "set:maze_hall",
-    "set:maze_deadend"
+    "set:maze_deadend",
+    "set:long_hallway",
+    "set:stairwell"
    ]
   },
   {
@@ -392,7 +400,9 @@
     "room"
    ],
    "need": [
-    "set:bedroom"
+    "set:bedroom",
+    "set:buddy_bedroom",
+    "set:bathroom"
    ]
   },
   {
@@ -415,7 +425,9 @@
    ],
    "need": [
     "set:school_front",
-    "set:driveway"
+    "set:driveway",
+    "set:night_town",
+    "set:elder_porch"
    ]
   },
   {
@@ -430,7 +442,12 @@
     "set:dining_room",
     "set:attic_bedroom",
     "set:dream_bedroom",
-    "set:party_yard"
+    "set:party_yard",
+    "set:night_town",
+    "set:elder_porch",
+    "set:buddy_bedroom",
+    "set:long_hallway",
+    "set:stairwell"
    ]
   },
   {
@@ -553,7 +570,8 @@
     "verb:fall",
     "verb:drop",
     "verb:fall_back",
-    "verb:sink"
+    "verb:sink",
+    "verb:slump"
    ]
   },
   {

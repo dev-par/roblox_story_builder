@@ -1,0 +1,9 @@
+{
+  "use": "a blue bedroom with a bed (white sheets, head at the back wall), a chair beside it, a nightstand, a window and an open doorway: sleep shifts, a friend keeping watch, bedtime, waking up in the morning, a night visit (room_night by default; room for morning)",
+  "look": "room_night",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-8, -7, 8, 8],
+  "lanes": [],
+  "spots": [[3, -4.2, 0], [-2.6, -3.6, -90], [0, 4, 180]]
+}

@@ -536,13 +536,13 @@ def _stand_pop(a, t, forward=None):
 
 # ------------------------------------------------------------------ seated idle
 
-def sit_idle(a, t0, t1):
+def sit_idle(a, t0, t1, amp=1.0):
     """Seated moving hold: torso roll +-5 deg about the hips (head top +-0.25 stud) with uneven halves
     (9 fr one way, 13 fr back), slightly squared (hangs at the extremes); head counter-tilts 30 % 2 fr behind,
     arms stay plumb 1.5 fr behind. Fades in/out over 6 fr. Additive layer; returns t1."""
     use_hip_pivot(a)
     h1, h2 = (x * F for x in P["sway_half_fr"])
-    A = P["sway_roll"]
+    A = P["sway_roll"] * amp                 # amp 0.2 = a tiny settle, 0 = perfectly still
     k = P["sway_sharp"]
     env = _layer_window(t0, t1, P["sway_ramp_fr"] * F)
     norm = math.tanh(k) if k > 0 else 1.0
@@ -562,8 +562,8 @@ def sit_idle(a, t0, t1):
         r = A * wave(t) * e
         rh = A * wave(t - hl) * env(t - hl)
         ra = A * wave(t - al) * env(t - al)
-        return {"torso.roll": r, "head.tilt": -P["sway_head"] * rh, "arms.raise": (-ra, ra),
-                "head.nod": 1.5 * abs(wave(t)) * e}
+        return {"torso.roll": r, "head.tilt": -P["sway_head"] * rh * 1.0, "arms.raise": (-ra, ra),
+                "head.nod": 1.5 * amp * abs(wave(t)) * e}
     _sway.idle = True
     return t1
 

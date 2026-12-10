@@ -158,6 +158,8 @@ must start still, or be framed with a shot that tracks it. **So always read the 
 | a prop that rides with a creature | `{"prop": "...", "carried_by": "<creature id>", "off": [right, forward, up]}` |
 | effects in a beat | `"fx": [{"kind": "flash"/"dust"/"sparkle"/"impact", "at": "w9", ...}]` and `"sfx": [["boom","w9",0.9]]` |
 | a verb | `tools/plan_story.py` (see `pet`) |
+| a repeated arm motion (clap, cook, stir) | a `kind` in `moves/act.py` `loop()`: base `pose()` + `_wave_layer` (see `clap`, `flip`); used as `{"do":"loop","kind":..}` |
+| a progressive facial change (a smile that spreads) | numbered expressions in `tools/draw_face.py` `E` (`spread1..3`), swapped by timed `face` verbs |
 | a synth sound | `audio_tools/mix.py` `SFX` dict (`purr`, `boom`); real samples go in `assets/sfx/<name>_0.wav` |
 | a real-sounding effect (animal, voice-like) | `python tools/make_sfx.py "a single short cute cat meow, close up, no background" --name meow --n 6 --dur 1.0` (ElevenLabs credits), measure each take (one burst? a pitch glide?), keep the good ones as `<name>_0..k.wav`; the mixer picks one at random each time |
 | a set | `render/setlib/<name>.py` + `.json` (see `classroom`; outdoor city: `rail_yard` / `city_park`, built from the shared pieces listed in STORY_PIPELINE 0d). Check it with `settest.py` (render the 3rd frame of each 4-frame angle) |
@@ -183,6 +185,24 @@ must start still, or be framed with a shot that tracks it. **So always read the 
 An explosion is: a white `flash`, a `fireball` prop whose path scale grows, `ember` props on arcs, `dust`, an
 `impact` ring and a `boom`. A pet is: stand ~2 studs from the cat, both facing each other (`petted_by` lets the
 checker allow the touch).
+
+### Gotchas: closed rooms, stairs and sleepers (2026-12)
+
+- **Shot `height` is an absolute camera height in studs** (`chest` = 2.5), not "above the subject". On a steep
+  staircase (rise 0.55 per stud) a chest-height camera is inside the steps for most of the run: frame a spot
+  with `{"x","y","z","yaw"}` and give a number above the steps there (surface z + 3..4), cut to a normal `medium`
+  only when the runner reaches the bottom. A runner coming DOWN toward the lens reads best; start him already in
+  frame (an empty first second of steps reads as a blank shot).
+- **Closed rooms and corridors:** `az` swings the camera sideways, out through the wall. Clamp it per set in your
+  `make_plan.py` (bedroom +-10, hall/stairs +-4). A positive `az` in the bedroom is outside the left wall.
+- **A sleeper placed at the bed is inside it.** Place them standing at the bed spot and let `sleep` lay them down
+  (no `"already"`), then shoot them from a spot just above the pillow.
+- **Hand-picked shots beat generated ones.** An auto-cut generator with random angles produced BACK flags and
+  blocked frames; one explicit wide + one explicit medium per beat (faces toward the lens) cost less to fix.
+- **Held pan/tool + loop:** `hold` with `"arm":"down"` so it doesn't force the classic pose, then let the `loop`
+  set the arm; a long tool dips to the floor if the arm swings below horizontal.
+- **Moving a count of beats** (splitting one into two) shifts every index: reference hand-picked shots by the
+  beat's text (`idx("some words")`) not by number.
 
 ## 5. Gotchas
 

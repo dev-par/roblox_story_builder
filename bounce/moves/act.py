@@ -503,6 +503,20 @@ def loop(a, t0, t1, kind="scrub", scene=None):
         ch = {"rarm.swing": (9, 0), "rarm.raise": (9, 1.0)}
         _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.1, ramp_fr=1.0)
         return t1
+    if kind == "clap":                       # applause: hands out in front, brought together ~3 times a second
+        pose(a, t0, {"arms.swing": (88, 88), "arms.raise": (14, 14), "arms.twist": (8, 8), "head.nod": 3,
+                     "torso.pitch": -2}, dip=False)
+        segs = [(1.0, 1.0, 2.0), (-1.0, 1.0, 2.0)]
+        ch = {"larm.raise": (-16, 0), "rarm.raise": (-16, 0), "larm.twist": (-10, 0), "rarm.twist": (-10, 0)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.12, ramp_fr=1.0)
+        return t1
+    if kind == "flip":                       # cooking: the arm holding a pan lifts and dips about once a second
+        pose(a, t0, {"rarm.swing": 96, "rarm.twist": 10, "larm.swing": 20, "head.nod": 10, "torso.pitch": 3},
+             dip=False)
+        segs = [(1.0, 2.0, 6.0), (-1.0, 3.0, 13.0)]
+        ch = {"rarm.swing": (14, 0), "rarm.raise": (3, 0), "head.nod": (-4, 2.0)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.14, ramp_fr=2.0)
+        return t1
     if kind == "tantrum":
         pose(a, t0, {"arms.raise": (-60, -60), "arms.swing": (170, 170), "arms.twist": (0, 0), "head.nod": -12},
              dip=False)

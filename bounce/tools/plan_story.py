@@ -20,7 +20,7 @@ plan.json
      "shots": [{"at": "w0", "on": "leo", "size": "medium", "height": "chest", "az": 45, "follow": true}],  optional
      "life": [4, 2],            extras: walkers, idle groups (default from the set; [0, 0] = nobody)
      "bus": "w2",               a school bus passes behind (school_front)
-     "sfx": [["sparkle", "w5", 0.5]],
+     "sfx": [["sparkle", "w5", 0.5], ["hum", 0, 0.4, 6.0]],   (optional 4th value = play only that many seconds)
      "look": "hall_night"}      optional look override
   ]
 }
@@ -29,7 +29,7 @@ plan.json
 Verbs: walk run scurry carry (to [x,y], "stop": false keeps walking), fall (face, direction), fall_back,
 drop (height: falls out of the sky, impact at "at"), sink (to/by, slam), pop (out of the floor), slide (dist, after a fall), backwards (dist, dur), get_up,
 help_up (target), jump (dx, dy, height), hop, pose (pose, face), look (turn, nod), nod, shock, wave (side),
-point (xy), face (face), turn (yaw), alive (until), hide, show, sfx (name, gain), hold (item), sit (on: a set seat or a chair prop's name; "seated": true = already sitting), stand,
+point (xy), face (face), turn (yaw), alive (until), hide, show, sfx (name, gain), hold (item), loop (kind: scrub/headscrub/swat/draw/tantrum/clap/flip, until), sit (on: a set seat or a chair prop's name; "seated": true = already sitting; "sway": 0..1 = idle rocking, default 1), stand,
 lie, sleep (on: bed), eat (item, until), ride (to, until), give (to, item), fly (h, dur, "ease": "in" = gravity fall,
 "spin": tumble deg/s), drift (to, dur: glide, no steps), launch (to, h, dur, spins, splash: "goo"/"water"/"dust":
 blasted away on a smooth fast arc, flipping, landing at `to`), slump (goes limp: head drops, eyes shut, no more idle motion:
@@ -924,7 +924,7 @@ def build_beat(plan, i):
             done = SI.sit(a, t, seat=st_, scene=S, face=d.get("face"))
             if on.startswith("swing"):
                 done = U.hold_ropes(a, done)
-            SI.sit_idle(a, done, at(d["until"]) if "until" in d else dur)
+            SI.sit_idle(a, done, at(d["until"]) if "until" in d else dur, amp=d.get("sway", 1.0))
             reactions.append((t, a))
         elif verb == "stand":
             SI.stand_up(a, t, face=d.get("face"))
@@ -1227,8 +1227,8 @@ def build_beat(plan, i):
             crowd.groups(S, 0.0, dur, n=life[1], seed=61 + i, avoid=avoid)
     if b.get("bus") is not None:
         bus_pass(S, at(b["bus"]), direction=b.get("bus_dir", 1))
-    for name, tt, g in b.get("sfx", []):
-        S.effect(at(tt), "sfx", name=name, gain=g)
+    for ev_ in b.get("sfx", []):                     # [name, at, gain] or [name, at, gain, length_seconds]
+        S.effect(at(ev_[1]), "sfx", name=ev_[0], gain=ev_[2], dur=ev_[3] if len(ev_) > 3 else None)
     # shots
     group = list(actors.values())
     if b.get("shots"):

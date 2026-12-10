@@ -1,0 +1,9 @@
+{
+  "use": "the front porch of a neat house with a green door, a rocking chair spot, steps, a picket fence and a quiet street: visiting a neighbour, an old person on a porch, a doorstep talk, a warning (day by default; dusk or twilight for evening)",
+  "look": "day",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [-8, -7, 8, 12],
+  "lanes": [],
+  "spots": [[0, -6, 180], [0, 4, 0], [-4.5, -6.2, 0]]
+}

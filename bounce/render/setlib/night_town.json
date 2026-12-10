@@ -1,0 +1,9 @@
+{
+  "use": "a small town at night, kid-sized: a long red-brick promenade lit by lampposts, houses with lit windows and porches, bare trees, a diner with an OPEN ALL NIGHT sign, a church tower with a lit clock at the far end; night walks, sleeping town, shifts, a quiet street, a neighbourhood (city_night by default; day for a plain neighbourhood)",
+  "look": "city_night",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-8, -8, 8, 12],
+  "lanes": [[0, 45, 0, -90], [-5, 45, -5, -90], [5, 45, 5, -90]],
+  "spots": [[0, 0, 0], [-4, 4, 20], [4, -6, -20], [0, -30, 0]]
+}

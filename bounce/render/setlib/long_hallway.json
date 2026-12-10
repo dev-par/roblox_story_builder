@@ -1,0 +1,9 @@
+{
+  "use": "a very long hallway of doors: a hallway that is too long, doors that all lead back, a nightmare corridor, a chase, something at the far end, an old hotel or house; red carpet, hanging lamps, a window at the end (room_night by default)",
+  "look": "room_night",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-2, -6, 2, 10],
+  "lanes": [[0, 30, 0, -150]],
+  "spots": [[0, 4, 0], [0, -60, 0], [0, -150, 0]]
+}

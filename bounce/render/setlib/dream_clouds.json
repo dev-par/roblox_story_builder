@@ -1,0 +1,9 @@
+{
+  "use": "a floor of soft purple clouds under a giant moon with stars: the start of a dream, floating asleep, a lullaby, a floaty memory (dream look)",
+  "look": "dream",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [-8, -6, 8, 10],
+  "lanes": [],
+  "spots": [[0, 0, 0], [-3, 3, 30]]
+}

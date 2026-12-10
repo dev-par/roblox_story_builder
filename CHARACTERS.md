@@ -125,7 +125,7 @@ each main character their own set, and the extras keep the shared faces.
 
 **Expression names** (the shared set; use the same names for own faces): neutral, happy, joy, grin, smug, sad, cry,
 sob, teary, worried, shock, terror, scream, angry, furious, evil, sus, love, blushing, sleep, pain, dizzy, talk,
-creepy, blank. A character only needs the ones their story uses. Anything missing falls back to the shared face.
+creepy, blank, plus spread1, spread2, spread3 (a smile that widens: swap them on three words). A character only needs the ones their story uses. Anything missing falls back to the shared face.
 
 **Drawing a face set (fastest, most distinctive).** `tools/draw_face.py` draws all 25 expressions in one
 consistent style, no key needed. Pick a different look per character:

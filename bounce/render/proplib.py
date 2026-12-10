@@ -194,6 +194,31 @@ def pizza_slice(k):
         k.cyl(0.09, 0.03, (x, y, 0.1), "#b91c1c", bevel=0.0)                     # pepperoni
 
 
+def frying_pan(k):                    # held by the handle (origin = grip, handle runs +y), a pancake in the pan
+    k.box((0.16, 1.6, 0.12), (0, 0.8, 0.0), "#3a2a20", bevel=0.04)
+    k.cyl(0.95, 0.22, (0, 2.45, 0.0), "#2b2f36", sides=28, bevel=0.05)
+    k.cyl(0.78, 0.05, (0, 2.45, 0.1), "#14161a", sides=28, bevel=0.0)
+    k.cyl(0.62, 0.14, (0, 2.45, 0.2), "#d9a441", sides=24, bevel=0.05)           # the pancake
+
+
+def pancake_stack(k):                 # a plate with a tall stack of pancakes and a pat of butter
+    k.cyl(1.0, 0.08, (0, 0, 0.04), "#f1f5f9", sides=28, bevel=0.02)
+    for i in range(5):
+        k.cyl(0.7 - 0.01 * i, 0.16, (0, 0, 0.16 + i * 0.17), "#d9a441" if i % 2 == 0 else "#e8b95a", sides=24, bevel=0.05)
+    k.box((0.22, 0.22, 0.1), (0.05, 0.0, 1.06), "#fde68a", bevel=0.03)
+
+
+def stove(k):                         # a kitchen stove: a low counter with two burners, an oven door and knobs
+    k.box((4.0, 2.4, 2.6), (0, 0, 1.3), "#e5e7eb", bevel=0.08)
+    k.box((4.04, 2.44, 0.12), (0, 0, 2.64), "#374151", bevel=0.03)
+    for x in (-0.95, 0.95):
+        k.cyl(0.62, 0.06, (x, -0.1, 2.72), "#111827", sides=20, bevel=0.0)
+        k.cyl(0.4, 0.04, (x, -0.1, 2.77), "#f97316", sides=20, bevel=0.0, emit=0.6)
+    k.box((3.0, 0.1, 1.2), (0, 1.22, 1.2), "#9ca3af", bevel=0.05)
+    for x in (-1.2, -0.4, 0.4, 1.2):
+        k.cyl(0.12, 0.1, (x, 1.24, 2.25), "#111827", sides=12, bevel=0.0)
+
+
 def homework(k):
     k.box((1.3, 1.7, 0.08), (0, 0, 0.04), "#2563eb", bevel=0.03)                 # notebook cover
     k.box((1.2, 1.6, 0.04), (0.02, 0, 0.09), "#f8fafc", bevel=0.01)
@@ -510,6 +535,38 @@ def bunting(k):                       # a string of pastel triangle flags, 8 wid
     for i, c in enumerate(("#fbcfe8", "#bfdbfe", "#fde68a", "#bbf7d0", "#ddd6fe", "#fecaca", "#bae6fd", "#fef08a")):
         x = -3.6 + i * 1.03
         k.box((0.75, 0.04, 0.75), (x, 0, -0.42), c, rot=(0, 45, 0), bevel=0.0)
+
+
+def stopwatch(k):                     # a big silver stopwatch standing on its edge, face toward +y (a red zone on the dial)
+    k.cyl(0.62, 0.28, (0, 0, 0.7), "#cfd3da", rot=(90, 0, 0), rough=0.25)
+    k.cyl(0.52, 0.30, (0, 0.01, 0.7), "#fbfbf6", rot=(90, 0, 0), rough=0.5)
+    k.cyl(0.14, 0.2, (0, 0, 1.45), "#aab0ba", rough=0.25)                          # crown
+    k.cyl(0.08, 0.16, (0.45, 0, 1.28), "#aab0ba", rot=(0, 40, 0), rough=0.25)      # side button
+    for a_ in range(0, 360, 30):
+        import math as _m
+        k.box((0.04, 0.03, 0.09), (_m.sin(_m.radians(a_)) * 0.44, 0.17, 0.7 + _m.cos(_m.radians(a_)) * 0.44),
+              "#222222", rot=(0, -a_, 0), bevel=0.0)
+    for a_ in range(-60, 31, 12):                                                   # the red danger zone
+        import math as _m
+        k.box((0.05, 0.03, 0.1), (_m.sin(_m.radians(a_)) * 0.36, 0.175, 0.7 + _m.cos(_m.radians(a_)) * 0.36),
+              "#d02020", rot=(0, -a_, 0), bevel=0.0)
+    k.box((0.04, 0.03, 0.4), (0.02, 0.19, 0.86), "#d02020", rot=(0, 25, 0), bevel=0.0)   # running hand
+    k.cyl(0.06, 0.05, (0, 0.2, 0.7), "#222222", rot=(90, 0, 0), bevel=0.0)
+    k.cyl(0.4, 0.2, (0, 0, 0.25), "#9aa0aa", rough=0.3)                             # little stand
+
+
+def alarm_clock(k):                   # a round alarm clock with two bells and legs, face toward +y; glows softly
+    k.cyl(0.55, 0.45, (0, 0, 0.75), "#d94a3a", rot=(90, 0, 0), rough=0.35)
+    k.cyl(0.46, 0.47, (0, 0.01, 0.75), "#fbfbf6", rot=(90, 0, 0), rough=0.5)
+    for sx in (-1, 1):
+        k.cyl(0.2, 0.1, (sx * 0.4, 0, 1.28), "#c9ced6", rot=(0, sx * 25, 0), r2=0.05, rough=0.25)
+        k.cyl(0.07, 0.3, (sx * 0.3, 0, 0.12), "#2a2a2a", rot=(0, sx * 20, 0), bevel=0.0)
+    k.box((0.05, 0.03, 0.34), (0, 0.25, 0.9), "#222222", bevel=0.0)
+    k.box((0.3, 0.03, 0.05), (0.14, 0.25, 0.75), "#222222", bevel=0.0)
+
+
+def pillow(k):                        # a plump white pillow lying flat
+    k.box((2.2, 1.4, 0.55), (0, 0, 0.3), "#f6f5fa", rough=0.9, bevel=0.22)
 
 
 def wall_clock(k):                    # a round wall clock (face toward +y); hang it on a wall
@@ -1160,7 +1217,7 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair chair lawn_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
-    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember glove pie pie_half door_shadow door_feet bed bassinet fire_helmet toy_shelf bunting wall_clock notice_board billboard rock_golem birthday_cake party_table crate balloon headstone lantern cottage grocery_bag tv_screen lab_chair police_car pet_bowl cucumber fridge bookshelf bookshelf_empty chess_table board_games card name_card picture screen_panel cereal_box lunchbox ribbon fridge_open paper_list highlight").split()}
+    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember glove pie pie_half door_shadow door_feet bed bassinet fire_helmet toy_shelf bunting wall_clock stopwatch alarm_clock pillow notice_board billboard rock_golem birthday_cake party_table crate balloon headstone lantern cottage grocery_bag tv_screen lab_chair police_car pet_bowl cucumber fridge bookshelf bookshelf_empty chess_table board_games card name_card picture screen_panel cereal_box lunchbox ribbon fridge_open paper_list highlight frying_pan pancake_stack stove").split()}
 
 
 def build(name, parent=None):

@@ -1,0 +1,9 @@
+{
+  "use": "a long wooden staircase climbing away into the dark, with a white railing and hanging lamps: stairs that never end, running down stairs, a chase on the stairs, a spooky house (room_night by default)",
+  "look": "room_night",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-3, 12, 3, 28],
+  "lanes": [],
+  "spots": [[0, 24, 0], [0, 14, 0]]
+}

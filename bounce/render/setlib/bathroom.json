@@ -1,0 +1,9 @@
+{
+  "use": "a small bathroom with a pink-tiled bathtub to hide in, a window above it, a sink and mirror, a door: hiding, a bath, brushing teeth, a scary night (room_night by default; room for daylight)",
+  "look": "room_night",
+  "surface": "tile",
+  "ambience": null,
+  "stage": [-6, -7, 6, 10],
+  "lanes": [],
+  "spots": [[0, -6.4, 0], [0, 4, 180]]
+}

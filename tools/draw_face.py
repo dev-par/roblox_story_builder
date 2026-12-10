@@ -58,6 +58,10 @@ E = {
     "dizzy":    dict(tilt=10, lift=10, eye="spiral", mouth=("wobble", 170, 20)),
     "talk":     dict(tilt=0, lift=6, lid=0.1, low=0.0, pupil=1.0, mouth=("talk", 150, 80)),
     "creepy":   dict(tilt=0, lift=24, lid=0.0, low=0.0, pupil=0.35, mouth=("teeth", 380, 70)),
+    # a smile that slowly spreads: use spread1 -> spread2 -> spread3 as timed face swaps (wide, unblinking, tiny pupils)
+    "spread1":  dict(tilt=0, lift=26, lid=0.0, low=0.0, pupil=0.3, mouth=("teeth", 520, 110)),
+    "spread2":  dict(tilt=0, lift=30, lid=0.0, low=0.0, pupil=0.2, mouth=("teeth", 700, 170)),
+    "spread3":  dict(tilt=0, lift=34, lid=0.0, low=0.0, pupil=0.12, mouth=("teeth", 860, 240)),
     "blank":    dict(tilt=0, lift=0, lid=0.0, low=0.0, pupil=1.0, mouth=None),
 }
 

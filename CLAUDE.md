@@ -27,6 +27,8 @@ Most people using this folder are beginners: often young, often new to coding an
 | wants a new character, different clothes, their own avatar | `new-character` |
 | wants to rebuild / copy / remake an existing video (a reference video file) | `make-town-video` (step 1, "rebuild an existing video") |
 
+Before staging any video read `bounce/CORE.md` only (it indexes the rest). Use one chat per video and a new chat
+per round of notes, handing over through the video's `STATE.md` (`make-town-video` skill, "Keep it cheap").
 Making a video uses a lot of Claude usage: keep judgment work (script, staging, notes, reviewing renders, engine
 features) in the main conversation and hand recipe work (building a set from a spec, clearing `check`, renders,
 pictures) to Sonnet helpers. How, and how to brief them: `make-town-video` skill, "Who does what".
@@ -42,7 +44,8 @@ python make_video.py cast                            who can be in a video (pict
 python make_video.py new <name> --text "script..."   start a video
 python make_video.py voice <name> --target <sec>     narration (free voice by default) + word timings
 python make_video.py check <name>                    finds staging problems: fix every one
-python make_video.py preview <name>                  quick low-res render + contact sheets to look at
+python make_video.py preview <name>                  quick low-res render (redraws only the beats that changed)
+python make_video.py review <name> [--beats 3,7]     small overview pictures of the video to look at
 python make_video.py final <name>                    full 1080x1920 -> bounce/clips/<name>/out.mp4
   (add --res 900x1600 --samples 16 for a faster, slightly softer final)
 python new_character.py ...                          make a character (see CHARACTERS.md)
@@ -63,8 +66,8 @@ Where the newer tools are explained:
 
 ## Rules for every video (the house style)
 
-Full rules: **bounce/STORY_PIPELINE.md**. Read it, and **bounce/LESSONS.md** (shortcuts that save hours), before
-staging a video. The main ones:
+Full rules: **bounce/STORY_PIPELINE.md** and **bounce/LESSONS.md**. Read **bounce/CORE.md** (their short version
+with an index) before staging a video, and look up the rest by section. The main ones:
 
 - **Hook:** the rule is visible and something big moves in the first second.
 - **Places:** every line plays in the place it names; backgrounds have extras (`life`); no shot over 3 s.

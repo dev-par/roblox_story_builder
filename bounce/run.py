@@ -41,6 +41,42 @@ def blender_exe():
     return _settings().blender_exe()
 
 
+def render_key(data, cmd_opts):
+    """A fingerprint of everything that decides a segment's pictures: the baked scene, the render options, the
+    drawing code (bounce/render), the characters' files and faces, and any file the scene names. Same key = the
+    frames on disk are still right, so the segment can be reused instead of drawn again."""
+    import hashlib
+    h = hashlib.sha1(json.dumps(data, sort_keys=True).encode())
+    h.update(json.dumps(cmd_opts).encode())
+
+    def stamp(path):
+        if os.path.isfile(path):
+            st = os.stat(path)
+            h.update(("%s %d %d" % (path, st.st_size, st.st_mtime_ns)).encode())
+        elif os.path.isdir(path):
+            for dp, dn, fn in sorted(os.walk(path)):
+                dn.sort()
+                for f in sorted(fn):
+                    if not f.endswith((".pyc", ".DS_Store")):
+                        stamp(os.path.join(dp, f))
+    stamp(os.path.join(HERE, "render"))
+    stamp(os.path.join(ROOT, "assets", "generated", "faces"))
+    for av in sorted(set((data.get("actors") or {}).values())):
+        stamp(os.path.join(ROOT, "assets", "avatars_classic", str(av)))
+
+    def walk(v):
+        if isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+        elif isinstance(v, str) and ("/" in v or "\\" in v) and len(v) < 400 and os.path.isfile(v):
+            stamp(v)
+    walk({k: v for k, v in data.items() if k != "frames"})
+    return h.hexdigest()
+
+
 def load_scene(path):
     spec = importlib.util.spec_from_file_location("scene_mod", path)
     mod = importlib.util.module_from_spec(spec)
@@ -60,6 +96,7 @@ def main():
     ap.add_argument("--frames", default=None, help="a-b (1-based) render only these")
     ap.add_argument("--curves", action="store_true", help="plot channel curves only, no render")
     ap.add_argument("--sheet-only", action="store_true")
+    ap.add_argument("--force", action="store_true", help="draw again even if nothing changed")
     ap.add_argument("--quality", default=None, help="preview | final (renderer default: auto by resolution)")
     ap.add_argument("--look", default=None, help="look preset override: day | night | interior")
     args = ap.parse_args()
@@ -70,11 +107,25 @@ def main():
     data = sc.bake(args.fps)
     bake = os.path.join(out, "bake.json")
     anim.save(data, bake)
-    import plot_curves
-    plot_curves.plot(sc, os.path.join(out, "curves.png"), fps=30)
+    if args.curves or not args.sheet_only:       # story segments (--sheet-only) skip the curve plot
+        import plot_curves
+        plot_curves.plot(sc, os.path.join(out, "curves.png"), fps=30)
     print("baked", len(data["frames"]), "frames ->", bake)
     if args.curves:
         return
+
+    # Reuse: if nothing that decides the pictures changed since the last full render of this folder, keep its
+    # frames (a re-render after a small plan change then only draws the segments that changed). --force redraws.
+    key = render_key(data, [args.res, args.samples, args.blur, args.dof, args.quality, args.look])
+    kfile = os.path.join(out, "render_key.txt")
+    old = glob.glob(os.path.join(out, "frames", "*.png"))
+    if (not args.frames and not args.force and os.path.exists(kfile) and open(kfile).read().strip() == key
+            and len(old) == len(data["frames"])):
+        print("reused", len(old), "frames (unchanged)")
+        print("done ->", out)
+        return
+    if os.path.exists(kfile):
+        os.remove(kfile)
 
     fdir = os.path.join(out, "frames")
     if os.path.isdir(fdir) and not args.frames:
@@ -98,6 +149,8 @@ def main():
     post.sheet(fdir, out, data["fps"])
     if not args.sheet_only:
         post.encode(fdir, os.path.join(out, "out.mp4"), data["fps"])
+    if not args.frames:
+        open(kfile, "w").write(key)
     print("done ->", out)
 
 

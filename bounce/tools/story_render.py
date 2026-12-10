@@ -31,6 +31,7 @@ ap.add_argument("--quality", default=None)
 ap.add_argument("--segs", default=None)
 ap.add_argument("--only-post", action="store_true")
 ap.add_argument("--ambience", action="store_true", help="add per-set ambience beds (off by default: user 2026-11-18)")
+ap.add_argument("--force", action="store_true", help="draw every segment again, even unchanged ones")
 ap.add_argument("--jobs", type=int, default=3, help="segments rendered at the same time")
 ap.add_argument("--grade", default="vivid", help="colour grade preset from grade.py, or none")
 ap.add_argument("--music-db", default="21", help="music bed level under the voice, dB")
@@ -53,17 +54,25 @@ if not args.only_post:
                "--res", args.res, "--samples", str(args.samples), "--sheet-only", "--out", out]
         if args.quality:
             cmd += ["--quality", args.quality]
+        if args.force:
+            cmd += ["--force"]
         env = dict(os.environ, SEG=str(i))
         r = subprocess.run(cmd, env=env, capture_output=True, text=True)
         ok = "done ->" in r.stdout
-        print("segment %d %s %s" % (i, story.SEGMENTS[i][0], "ok" if ok else "FAILED"), flush=True)
         if not ok:
+            print("segment %d %s FAILED" % (i, story.SEGMENTS[i][0]), flush=True)
             print(r.stdout[-2000:], r.stderr[-2000:], flush=True)
-        return ok
+        return ok, "reused" in r.stdout
 
+    import time
+    t_start = time.time()
     with ThreadPoolExecutor(max(1, args.jobs)) as ex:
         results = list(ex.map(render_seg, segs))
-    if not all(results):
+    reused = [i for i, (ok, ru) in zip(segs, results) if ru]
+    drawn = [i for i, (ok, ru) in zip(segs, results) if ok and not ru]
+    print("segments: %d drawn %s, %d reused unchanged, %.0f s" % (len(drawn), drawn if len(drawn) <= 12 else "",
+                                                                 len(reused), time.time() - t_start), flush=True)
+    if not all(ok for ok, ru in results):
         sys.exit(1)
 
 # ------------------------------------------------------------------ 2. join frames

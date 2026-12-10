@@ -8,6 +8,24 @@ description: Make a finished vertical "In this town..." Roblox-style story Short
 The user talks; you do the work. Keep them posted in short, friendly lines ("Writing the script...", "Now drawing
 the video, this part takes a while"). Never show them JSON or code unless they ask.
 
+## Keep it cheap: one chat per round, short outputs (read this first)
+
+Every message re-reads the whole chat, so a long chat makes every small step expensive (one chat that made four
+videos averaged 250,000 tokens per step). So:
+- **One chat per video, and a new chat for each round of notes.** At the end of every round (a draft sent, waiting
+  for notes) write `STATE.md` next to the video's `make_plan.py` (in the user's own videos folder, outside the
+  repo): the video's name and folders, what is done, the latest draft's path, the user's open notes, decisions
+  made (voice settings, pauses, cast, sets), anything half-finished, and the exact next commands. Then tell the
+  user: "To keep your usage low, start a new chat for the next round and say: continue <name>." A new chat that
+  is asked to continue a video reads `STATE.md` and `bounce/CORE.md`, nothing else, before working.
+- **Read little:** `bounce/CORE.md` is the only doc to read before staging. Look up anything else by section
+  (CORE.md's index tells you which heading to grep). Never read a whole long file, and never re-read a doc.
+- **Print little:** pipe long outputs through `tail`, `grep` or `head`; `check` already prints only problems; renders
+  print one summary line. Put several commands in one call when they don't depend on each other.
+- **Look little:** after the first preview, look only at the beats you changed (`make_video.py review <name>
+  --beats 3,7`). One whole-video look (`review <name>`) before sending a draft. Pictures stay in the chat and are
+  paid for on every later step.
+
 ## Who does what: the main model and helpers (saves usage limits)
 
 A full video uses a lot of Claude usage. Keep the judgment work in this conversation and hand recipe work to a
@@ -79,11 +97,11 @@ Prefer fresh leads for each story, each with their own faces (`new-character` st
 
 ## 3. Stage it: write plan.json
 
-Before the first video in a session, read:
-1. `bounce/STORY_PIPELINE.md` (all rules: hooks, sets, props, verbs, checks): the whole file.
-2. The docstring at the top of `bounce/tools/plan_story.py` (the plan.json format and every verb).
-3. `examples/demo/plan.json` (a small working example).
-4. `bounce/LESSONS.md` (hard-won shortcuts: order of work, numbers, what `check` can't see, how to extend the engine).
+Before staging, read **`bounce/CORE.md`** (plan.json in brief, the checks, the rules that cause the most rework, and
+an index of where every detail lives). **Before using any set, verb, prop, creature or effect for the first time in a video, read its section** (CORE.md
+"Required lookups"): sets' walls and open areas, and verbs' arguments, are only written there. Look up only the
+sections you need from its index: a set's layout, a verb's
+arguments (`sed -n 1,43p bounce/tools/plan_story.py`), a prop. `examples/demo/plan.json` is a small working example.
 
 Then fill in every beat:
 - `"cast"`: role -> character name (`{"leo": "red", "mia": "mia"}`).
@@ -128,10 +146,11 @@ Tell the user: "Making a quick preview so I can check how it looks (a minute or 
 python make_video.py preview <name>
 ```
 
-Then **look at the contact sheets yourself**: `bounce/clips/<name>/sheet_01.jpg`, `sheet_02.jpg`, ... (one row = a
-few seconds). Check: the right place for each line, faces visible, nobody tiny or cut off, no camera inside a wall,
-the hook moves. Fix what's wrong in plan.json, then check + preview again. One or two rounds is normal. Before re-rendering the
-whole video, re-render only the changed beats (`--segs`, LESSONS section 1 step 5) and look at those frames.
+Then look at it yourself: `python make_video.py review <name>` makes one small overview picture per minute of video
+(`bounce/clips/<name>/review/`). Check: the right place for each line, faces visible, nobody tiny or cut off, no
+camera inside a wall, the hook moves. Fix what's wrong in plan.json, then check + preview again. `preview` redraws
+only the beats that changed (it prints "N drawn, M reused"), so a fix round takes minutes. After a fix, look only at
+the beats you changed: `review <name> --beats 3,7` (4 frames a second). One or two rounds is normal.
 
 You can offer the preview to the user too: `bounce/clips/<name>/out.mp4` (small, quick quality).
 

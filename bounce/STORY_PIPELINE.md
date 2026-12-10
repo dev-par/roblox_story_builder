@@ -783,6 +783,10 @@ python bounce/tools/story_render.py bounce/clips/<name> --res 1080x1920 --sample
 python bounce/tools/story_render.py bounce/clips/<name> --only-post        # re-grade / re-caption / re-mix only
 ```
 
+Segments whose pictures can't have changed since the last render are reused, not drawn again (`segs/N/render_key.txt`
+holds the fingerprint; `--force` redraws all). The summary line says how many were drawn and reused. To look at the
+result: `python make_video.py review <name>` (one small sheet per minute) or `--beats 3,7` (only those beats).
+
 Steps, in order:
 
 1. Render the segments in parallel.

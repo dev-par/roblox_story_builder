@@ -1,0 +1,148 @@
+# CORE: the only thing to read before staging a video
+
+This is the short version of STORY_PIPELINE.md, LESSONS.md and the plan_story.py docstring.
+Read it, then stage. Look up details with grep, by section, only when you need them (index at the bottom).
+
+**Required lookups:** before you use a set, verb, prop, creature or effect for the FIRST time in a video, read its
+section (find it with the index below, or `grep -n "<name>"` in STORY_PIPELINE.md / the plan_story.py docstring). Sets
+especially: their walls, stages and open areas are only written there. Never stage one from memory or a guess.
+If a draft goes wrong in a way the full docs would have prevented, add that rule to section 3 below.
+
+## 1. plan.json in brief
+
+Top level: `"cast"` (role -> avatar, e.g. `{"leo": "red", "mia": "mia"}`) and `"beats"`. Optional top level:
+`"heights": true` (real character heights, use for new videos) and `"ghosts": {"spirit": "#ff8fd0"}`.
+
+A beat. Keys nearly every video uses:
+- `text`: the exact script words of this beat, in order. `set`: the place. `place`: `{"who": [x, y, yaw]}`.
+- `do`: actions, `{"who", "do", "at", ...}`. `shots`: camera shots (leave out for automatic coverage).
+- `life`: `[walkers, groups]` of extras (`[0, 0]` = nobody). `sfx`: `[["sparkle", "w5", 0.5]]`
+  (name, time, gain, optional seconds). `look`: a look name or a dict `{"base": "day", ...}`.
+
+Word timing: `"at": "w3"` = start of the beat's 3rd word (0-based). `"w3+0.3"` / `"w3-0.2"` = offset in seconds.
+A plain number = seconds from the beat start. Times before the beat clamp to 0. Count words twice.
+
+Shot keys: `on` (actor, `"prop:<name>"`, a list, or `{"x","y","yaw"}` spot), `size` (close / medium / wide),
+`height` (chest / high / ground / top / a number in studs), `az` (degrees), `at`, `follow`, `fov` (lens),
+`el` (negative = camera below, looks up), `move` (default push) with `amount`, `kick`, `punch` (+ `punch_amount`),
+`shake` (`[["w3", "w3+0.7", 0.03]]`), `world_az`, `pose_at`.
+An `on` dict with `"to": [x, y]` makes an invisible running stand-in (`gait`).
+
+```json
+{"text": "Leo! Leo! Leo!", "set": "school_hall",
+ "place": {"leo": [-2.5, 0.5, 60], "mia": [2.5, 0.5, -60]},
+ "do": [{"who": "mia", "do": "face", "face": "joy", "at": 0},
+        {"who": "leo", "do": "fall", "at": "w1"},
+        {"who": "mia", "do": "shock", "at": "w2"}],
+ "sfx": [["boing", "w0", 0.6]], "life": [2, 1],
+ "shots": [{"on": "leo", "size": "wide", "height": "chest", "az": 35, "at": 0},
+           {"on": "mia", "size": "medium", "height": "chest", "az": -35, "at": "w2"}]}
+```
+
+Other beat keys (names only; look each up): `props`, `frames` (invisible framing boxes), `fx`, `signs`, `raised`,
+`turkeys` (creatures), `followers`, `audience`, `bus` / `bus_dir`, `bugs`, `flying`, `girth`, `contacts`, `not_shown`.
+Verbs are listed in the plan_story.py docstring (top of file) and in STORY_PIPELINE "Using the set".
+Faces: `"face": "<expression>"` uses the character's own `faces/<expression>.png` if it exists.
+
+## 2. What `check` enforces
+
+Run `python make_video.py check <name>` and fix every line. Also: no shot over 3 s, beats under ~0.9 s merged.
+
+| tag | meaning |
+|---|---|
+| PICTURE | a word from `core/picture_words.json` is in the line but nothing in the beat shows it. Stage it, reword before voicing, or waive with `"not_shown": {"word": "why"}` |
+| BACK | the subject's face is turned more than 80 deg from the lens |
+| BLOCK | a cast member or box prop stands between lens and subject (creatures not counted) |
+| INSIDE | the camera is inside a body or prop |
+| EDGE | head out of frame or at the edge |
+| TINY | subject under 12 % of frame height |
+| CLIP | extras, crowd or creatures pass through someone (also elbows in an audience if `gap` < 4) |
+| HOOK | in the first second nobody moves 2.5+ studs, no moving prop travels 2.5+ studs and no body changes size (girth 0.3+) |
+| PROP | a prop the line names (`"name"`) is never clearly in frame (needs 7 % of frame height, centred, just after a cut and mid-shot) |
+
+`check` cannot see: scenery in the way (bin, lamp post), a creature out of frame, how a shot looks, any audio.
+Always read the contact sheets: the hook (`sheet_01`), the first appearance of everything new, and the last beat.
+
+## 3. Rules of thumb and gotchas (the ones that cause rework)
+
+1. Plan the place of every line before voicing. A line naming two places: reword it now. Script changes need `voice --redo`, then `check` again.
+2. Hook: this story's own action, moving from frame 1, big in frame, sound on frame 1. Never default to "runs at the camera".
+3. Facing: `yaw 0` faces +y (the default camera). Facing = (-sin yaw, cos yaw): yaw -90 faces +x, yaw 90 faces -x. A shot whose `az` equals someone's yaw sees their face.
+4. Two people facing each other: the one on the +x side gets a POSITIVE yaw. With az 0, +x is on the LEFT of the screen.
+5. `az` on a moving subject with `follow: true` is measured from its heading (small = front, 90 = side, 180 = behind). Static shots measure from +y.
+6. The frame is portrait 9:16. Two runners side by side don't fit: use depth (leader big in front, chaser small behind). A wide flat thing needs a frame box as tall as it is wide.
+7. A kid at `run` is about 21 studs/s. A creature's default `speed` is about 5.5: to out-run a runner it needs 21+ and a head start.
+8. No shot over 3 s, a cut at least every 3 s. Beats under ~0.9 s are too short. Nothing may pop in or out mid-shot (changes only on cuts).
+9. Standing on a stage, bleacher, bench or step needs `"raised": {"name": height}`. Raised is POSITIVE (negative sinks them into grey fog).
+10. Flyers hover over open ground, not over a set's building block. Open a beat already flying with `fly` `"dur": 0.01, "at": 0`. A flyer drifting out of a still camera fails EDGE: use `follow` + `"size": "wide"`.
+11. Framing something tall with a big box puts the camera far back, often inside buildings. Frame a small box and set `el` and `fov` instead.
+12. Floating `signs` start with `"show"`, not `"at"` (`"at"` = on screen from frame 1). They always face the camera on screen at pop-in; from the -y side you see a blank back.
+13. A pose or object that changes is two objects: the first `hide`s, the second `show`s at the same spot on the same word.
+14. A dying or dead person faces the camera: sit on the floor (`"seated": true`) and `slump`. Don't lie them flat.
+15. Never use a coloured box for an object a line names. Use library props; check any catalogue model with `bounce/tools/model_preview.py` first (many render broken, `park_bench` is a dark block).
+16. Give every story its own leads with their own faces; vary faces through each beat. Keep brand names out of scripts.
+17. Voice: a dramatic or heard sound gets ~1 s of silence after its line (`--pauses "<word>:1.0"`); the ending holds 2-3 s. Put a sound in long silences. Re-run `check` after every re-voice.
+18. Loud = everything at once: shot `shake`, `soundwave` fx, a soft `flash`, a bigger sound. One alone reads "a bit loud".
+19. Test anything new (creature, prop, set) on its own first, one frame per option side by side. In test renders hold each variant 4 frames and look at the 3rd.
+20. `preview` redraws only the beats whose pictures changed since the last render (it prints "N drawn, M reused"), so
+    a fix round costs minutes. A first full 2.5 min preview is 8-30 min (heavy sets with many lights are slowest):
+    tell the user first, and never render in two sessions at once. Look with `make_video.py review <name> --beats 3,7`.
+21. Contact sheets: read them before sending any draft. A blank or foggy shot is a camera inside a building: read `segs/N/bake.json` `frames[0]["cam"]`.
+22. Never start `final` (up to an hour, plug in the laptop) until the user approved the preview.
+23. Generate plan.json from a `make_plan.py` in your own videos folder (not by hand); edits become code edits. Don't use broad `sed` on it.
+24. You cannot hear audio: say so and list what was placed. Colour, music bed and ambience are automatic (no ambience beds by default).
+
+## 4. Lookup index
+
+Print one section: `awk '/^## 5/,/^## 6/' bounce/STORY_PIPELINE.md` (start pattern, stop pattern).
+Find a heading: `grep -n "<heading>" <file>`. Table cells (sets, props, verbs) are found by grepping the name itself.
+P = bounce/STORY_PIPELINE.md, L = bounce/LESSONS.md. Heading text below is exact.
+
+| need | grep this heading | file |
+|---|---|---|
+| fixed decisions (cuts, captions, colour, music, sound) | `## 0. What every video needs` | P |
+| hook rules, hook check | `## 0b. The hook` ; `## 0c. Viral hooks` | P |
+| build and keep a new set, set helpers, bleak look, bad models | `## 0d. Making and keeping new sets` | P |
+| characters, cast list, own faces | `## 0e. Characters` | P |
+| script rules | `## 1. Script` | P |
+| script from a reference video (transcript tool) | `### Script from a reference video` | P |
+| voice, pitch, tape voice, acting cues, pauses, hold at end | `## 2. Voice and timings` | P |
+| plan.json vs story.py | `## 3. Staging` | P |
+| segments | `### Segments on sets` | P |
+| sets list (school, park, bedroom, baseplate...) | `### Sets (render/sets.py` | P |
+| newer sets and looks (cobble_lane, school_gym, city_center, ...), set seats, look keys | `### Sets and looks added 2026-12` | P |
+| extras, walkers, groups | `### Background life` | P |
+| props list, hold, frame it, pictures on a prop, lens/angle, words on a prop | `### Prop library` | P |
+| verbs: sit, launch, drift, lie, eat, ride, give, hold | `### Using the set: actions` | P |
+| slump, falling from the sky, capes, floating signs | `### Dying, falling, capes` | P |
+| already flying / shrunk at frame 1 | `### Start-of-beat states` | P |
+| rows of seated extras | `### Audiences: rows of seated extras` | P |
+| props that move on a `path`, buses | `### Moving props` | P |
+| sound accents, automatic foley | `### Sound in the story` | P |
+| cutaways, occluders, auto extras hiding | `### Automatic protections` | P |
+| mirrors, counters, slides, vehicles | `### Staging lessons` | P |
+| clothing, textures, collisions, sound balance | `### v3 rules` | P |
+| turkeys/creatures, spot shots, box props, `loop` verb | `### Plan features added for cold_turkey` | P |
+| follower crowds | `### Follower crowds` | P |
+| dubs (translated versions) | `### Translated versions (dubs)` ; `## 7. Translated versions` | P |
+| no phasing, line of sight, `sink`, `selfie`, `photo` | `### selfie_pound additions` | P |
+| hand props, belly, holes | `### Hand props and belly` | P |
+| bugs, flying, `hug`, `high_five`, `draw`, `scoop`, more props and sets | `### Cooties kit` | P |
+| `soundwave`, shot `shake`, far-away sound | `### Loud sounds and camera shake` | P |
+| cats (`kitty`): faces, head, meows, framing | `### Acting cats` | P |
+| monsters (`grinner`), the joint rig, `covered` | `### Monsters` | P |
+| maze sets, Gatekeeper, moving walls, `rock_race` | `### Maze kit` | P |
+| colour defaults, ghosts and `glow`, `city_night`, `city_park`, `rail_yard`, power effects (`fx` table) | `### Quality kit` | P |
+| render commands and steps | `## 4. Render` | P |
+| check tags, delivery checklist | `## 5. Check before delivering` | P |
+| sfx, font, music assets | `## 6. Assets added` | P |
+| order of work, test-render, contact sheet commands, rebuilding a reference | `## 1. Order of work` | L |
+| speeds, facing, az, portrait frame, falling things, glow, pauses, night looks | `## 2. Numbers and rules of thumb` | L |
+| what `check` cannot see | `## 3. What` | L |
+| signs, `raised`, facing pairs, +x is left | `### Gotchas: monsters, stages and signs` | L |
+| camera position bug, window sets, TV pictures, blackouts, stairs, dropping things, faces | `### Gotchas: cameras, pictures, darkness and faces` | L |
+| where to add a creature, prop, set, verb, sound, effect, look | `## 4. Extending the engine` | L |
+| misc gotchas (hair, python venv, flyers, lying shots, voice splicing, crowd, hit with force) | `## 5. Gotchas` | L |
+| verb argument list | top of `bounce/tools/plan_story.py` (docstring) | `sed -n 1,50p` |
+
+Section headings in P with a number only have a short list of subsections; names and numbers above are copied as they appear.

@@ -18,7 +18,12 @@ Everything here was learned the hard way making real videos. It is about the eng
    scripts and plans are their content, so `my-videos/` and `scripts/*.md` are git-ignored here) so the video can be
    rebuilt, because `bounce/clips/` is not tracked by git either.
 4. **Loop: check → preview → read the contact sheets → fix.** A full preview is about 4-5 minutes.
-5. **Re-render only what changed:** `python bounce/tools/story_render.py bounce/clips/<name> --segs 20 --samples 8`
+5. **`preview` and `final` redraw only what changed.** Each segment remembers a fingerprint of its baked scene, the
+   render settings, the drawing code, its characters' files and any picture it shows (`segs/N/render_key.txt`);
+   an unchanged segment keeps its frames. So a fix round redraws only the beats you edited. A re-voice or a new
+   `--pauses` changes the word times of most beats, so most of them redraw once. `--force` redraws everything
+   (e.g. after changing a texture file the fingerprint doesn't cover: set models and textures in `assets/`).
+   **Re-render only what changed, by hand:** `python bounce/tools/story_render.py bounce/clips/<name> --segs 20 --samples 8`
    (frames land in `bounce/clips/<name>/segs/N/frames/`, and it re-joins `out.mp4`). Use it to try a camera angle in
    seconds instead of re-rendering everything. It only works while the **timings are unchanged** since the last full
    render: after a re-voice or a new `--pauses`, every later beat shifts and the join fails ("segment 17 has 53

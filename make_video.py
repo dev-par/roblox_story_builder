@@ -9,7 +9,11 @@
     python make_video.py check <name>                           every beat: picture matches the line, collisions
                                                                 (incl. extras/creatures), hook motion, cut rate,
                                                                 camera (back of head, blocked, tiny, edge, inside)
-    python make_video.py preview <name>                         540x960 render + contact sheets (fast)
+    python make_video.py preview <name>                         540x960 render + contact sheets (fast). Only the
+                                                                beats that changed since the last render are drawn
+                                                                again (--force draws all)
+    python make_video.py review <name> [--beats 3,7]            small overview pictures of out.mp4 to look at
+                                                                (whole video 1 frame/s, or those beats 4 frames/s)
     python make_video.py final <name>                           1080x1920 final -> bounce/clips/<name>/out.mp4
     python make_video.py final <name> --res 900x1600 --samples 16   faster final (about half the time)
     python make_video.py cast                                   list the characters you can use
@@ -200,11 +204,53 @@ def cmd_check(a):
             if not ok:
                 msgs.append("HOOK: nothing big happens in the first second (%s): stage this premise's own action "
                             "at w0 (a fall, crowd surge, crash, prop flying in, growing...)" % what)
-        print("beat %2d %-14s %5.2f-%5.2f %-16s %s" % (i, name, t0, t1, set_name, "ok" if not msgs else ""))
+        if msgs or a.all:                    # by default only beats with problems are printed (saves reading)
+            print("beat %2d %-14s %5.2f-%5.2f %-16s %s" % (i, name, t0, t1, set_name, "ok" if not msgs else ""))
         for m in msgs:
             print("    - " + m)
         bad += len(msgs)
-    print("\n%d problem(s)" % bad)
+    print("%d beats checked, %d problem(s)" % (len(st.SEGMENTS), bad))
+
+
+def cmd_review(a):
+    """Overview pictures of out.mp4 to look at, as few and as small as still readable: the whole video at 1 frame a
+    second (one picture per minute), or with --beats 3,7 only those beats at 4 frames a second."""
+    d = clip_dir(a.name)
+    vid = os.path.join(d, "out.mp4")
+    if not os.path.exists(vid):
+        sys.exit("no out.mp4 yet: run preview first")
+    rdir = os.path.join(d, "review")
+    os.makedirs(rdir, exist_ok=True)
+    for f in glob.glob(os.path.join(rdir, "*.jpg")):
+        os.remove(f)
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", vid],
+                               capture_output=True, text=True).stdout or 0)
+    parts = []
+    if a.beats:
+        st = _story(d)
+        for b in [int(x) for x in a.beats.split(",")]:
+            name, t0, t1 = st.SEGMENTS[b][:3]
+            parts.append(("beat%02d_%s" % (b, name), t0, t1 - t0, 4, 8))
+    else:
+        t = 0.0
+        while t < dur - 0.5:
+            parts.append(("whole_%03d-%03ds" % (t, min(dur, t + 60)), t, min(60.0, dur - t), 1, 10))
+            t += 60.0
+    for label, t0, ln, fps, cols in parts:
+        n = max(1, int(ln * fps))                  # whole frames only: a part-frame would add an empty row
+        cols = min(cols, n)
+        rows = math.ceil(n / cols)
+        ln = n / fps
+        out = os.path.join(rdir, label + ".jpg")
+        vf = ("fps=%d,scale=150:-1,drawtext=text='%%{pts\\:hms}':x=4:y=4:fontsize=13:fontcolor=white:box=1:"
+              "boxcolor=black@0.5,tile=%dx%d" % (fps, cols, rows))
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "%.2f" % t0, "-t", "%.2f" % ln, "-i", vid,
+                            "-vf", vf, "-frames:v", "1", out], capture_output=True, text=True)
+        if r.returncode:              # an ffmpeg without drawtext: same sheet without the time stamps
+            vf = "fps=%d,scale=150:-1,tile=%dx%d" % (fps, cols, rows)
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "%.2f" % t0, "-t", "%.2f" % ln, "-i", vid,
+                            "-vf", vf, "-frames:v", "1", out], check=True)
+        print("%s  (from %.1f s, %d frame(s) a second)" % (out, t0, fps))
 
 
 def _render(a, extra):
@@ -230,7 +276,7 @@ def cmd_demo(a):
     if a.final:
         _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
     else:
-        _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
+        _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"] + (["--force"] if a.force else []))
     print()
     print("YOUR TEST VIDEO IS READY: " + os.path.join(d, "out.mp4"))
 
@@ -251,7 +297,8 @@ def cmd_cast():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["new", "voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
+    ap.add_argument("cmd", choices=["new", "voice", "check", "preview", "final", "post", "dub", "cast", "demo",
+                                       "review"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
     ap.add_argument("--text")
@@ -264,6 +311,9 @@ def main():
     ap.add_argument("--pause", type=float, default=None, help="voice: longest natural pause kept, seconds (default 0.22, or 1.2 with the tape voice)")
     ap.add_argument("--pauses", default=None, help='voice: extra silence after words, e.g. "11:0.5,18:0.4"')
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
+    ap.add_argument("--all", action="store_true", help="check: also list the beats that are ok")
+    ap.add_argument("--beats", default=None, help="review: only these beats, e.g. 3,7 (4 frames a second)")
+    ap.add_argument("--force", action="store_true", help="preview/final: draw every segment again, even unchanged")
     ap.add_argument("--res", default="1080x1920", help="final: picture size, e.g. 900x1600 (faster, a bit softer)")
     ap.add_argument("--samples", default="24", help="final: render samples (16 is faster, still clean)")
     a = ap.parse_args()
@@ -283,11 +333,14 @@ def main():
         cmd_voice(a)
     elif a.cmd == "check":
         cmd_check(a)
+    elif a.cmd == "review":
+        cmd_review(a)
     elif a.cmd == "preview":
         _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
     elif a.cmd == "final":
-        _render(a, ["--res", a.res, "--samples", str(a.samples), "--quality", "final", "--jobs", a.jobs])
+        _render(a, ["--res", a.res, "--samples", str(a.samples), "--quality", "final", "--jobs", a.jobs]
+                + (["--force"] if a.force else []))
     elif a.cmd == "dub":
         cmd_dub(a)
     elif a.cmd == "post":

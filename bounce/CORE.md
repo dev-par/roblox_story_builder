@@ -91,8 +91,9 @@ Always read the contact sheets: the hook (`sheet_01`), the first appearance of e
 22. Never start `final` (up to an hour, plug in the laptop) until the user approved the preview.
 23. Generate plan.json from a `make_plan.py` in your own videos folder (not by hand); edits become code edits. Don't use broad `sed` on it.
 24. Closed rooms, corridors and stairs: clamp shot `az` (bedroom +-10, hall/stairs +-4); `height` is absolute studs, so a steep staircase needs a camera number above the steps (LESSONS `### Gotchas: closed rooms, stairs and sleepers`). Hand-pick one wide + one medium per beat instead of random angles.
-25. Acting a line (a class claps, someone cooks, a smile spreads): use `loop` kinds `clap` / `flip`, `sit` `"sway"` (0.1 = barely moves), faces `spread1..3`; see STORY_PIPELINE `### Night-story kit`.
-26. You cannot hear audio: say so and list what was placed. Colour, music bed and ambience are automatic (no ambience beds by default).
+25. `check` passing does not mean the line is acted out: it sees named things, not actions. Write a per-line shot list first (what moves, from where to where, which shot sees it start and end); anything that travels gets a `track` chase or a start/end cut pair; a throw is three cuts (wind-up, chase, landing). Test-render every chase: they crash into hills, poles and clouds (LESSONS `### Gotchas: acting out lines, throws and chase shots`).
+26. Acting a line (a class claps, someone cooks, a smile spreads): use `loop` kinds `clap` / `flip`, `sit` `"sway"` (0.1 = barely moves), faces `spread1..3`; see STORY_PIPELINE `### Night-story kit`.
+27. You cannot hear audio: say so and list what was placed. Colour, music bed and ambience are automatic (no ambience beds by default).
 
 ## 4. Lookup index
 
@@ -144,6 +145,8 @@ P = bounce/STORY_PIPELINE.md, L = bounce/LESSONS.md. Heading text below is exact
 | signs, `raised`, facing pairs, +x is left | `### Gotchas: monsters, stages and signs` | L |
 | camera position bug, window sets, TV pictures, blackouts, stairs, dropping things, faces | `### Gotchas: cameras, pictures, darkness and faces` | L |
 | stairs/closed-room cameras, sleepers in beds | `### Gotchas: closed rooms, stairs and sleepers` | L |
+| acting out lines, throws, chase (`track`) shots, set depth | `### Gotchas: acting out lines, throws and chase shots` | L |
+| zoo animals, food props, `throw`, coin pop/rain, pull-ups, throw_field/bar_street/food_shop/garage, flyover lands | `### Throwing-food kit` | P |
 | night-time house/street/hall/stairs/bath/porch/cloud sets, `clap`/`flip` loops, `sit` sway, `spread` faces, pan/stove props, grinner colours | `### Night-story kit` | P |
 | where to add a creature, prop, set, verb, sound, effect, look | `## 4. Extending the engine` | L |
 | misc gotchas (hair, python venv, flyers, lying shots, voice splicing, crowd, hit with force) | `## 5. Gotchas` | L |

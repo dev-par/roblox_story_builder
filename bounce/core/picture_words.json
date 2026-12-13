@@ -41,7 +41,9 @@
     "held:pizza_box_open",
     "prop:pizza_box_open",
     "held:pizza_slice",
-    "set:maze_exit"
+    "set:maze_exit",
+    "held:pizza_whole",
+    "prop:pizza_whole"
    ]
   },
   {
@@ -208,7 +210,11 @@
     "set:long_hallway",
     "set:bathroom",
     "set:buddy_bedroom",
-    "set:elder_porch"
+    "set:elder_porch",
+    "set:driveway",
+    "set:capitol_plaza",
+    "set:garage",
+    "prop:fridge_open"
    ]
   },
   {
@@ -427,7 +433,9 @@
     "set:school_front",
     "set:driveway",
     "set:night_town",
-    "set:elder_porch"
+    "set:elder_porch",
+    "set:bar_street",
+    "set:city_center"
    ]
   },
   {
@@ -814,7 +822,14 @@
     "verb:fly",
     "verb:land",
     "creature:firefly",
-    "creature:pigeon"
+    "creature:pigeon",
+    "creature:dragon",
+    "verb:throw",
+    "prop:cheeseburger",
+    "prop:pizza",
+    "prop:cheese",
+    "prop:steak",
+    "prop:carrot"
    ]
   },
   {
@@ -1081,7 +1096,8 @@
     "bear"
    ],
    "need": [
-    "prop:teddy"
+    "prop:teddy",
+    "creature:polar_bear"
    ]
   },
   {
@@ -1260,6 +1276,154 @@
    ],
    "need": [
     "prop:cucumber"
+   ]
+  },
+  {
+   "words": [
+    "frog",
+    "frogs"
+   ],
+   "need": [
+    "creature:frog"
+   ]
+  },
+  {
+   "words": [
+    "gorilla"
+   ],
+   "need": [
+    "creature:gorilla"
+   ]
+  },
+  {
+   "words": [
+    "fox"
+   ],
+   "need": [
+    "creature:fox"
+   ]
+  },
+  {
+   "words": [
+    "lion"
+   ],
+   "need": [
+    "creature:lion"
+   ]
+  },
+  {
+   "words": [
+    "penguin",
+    "penguins"
+   ],
+   "need": [
+    "creature:penguin"
+   ]
+  },
+  {
+   "words": [
+    "dragon"
+   ],
+   "need": [
+    "creature:dragon"
+   ]
+  },
+  {
+   "words": [
+    "t-rex",
+    "trex",
+    "dinosaur"
+   ],
+   "need": [
+    "creature:trex"
+   ]
+  },
+  {
+   "words": [
+    "carrot"
+   ],
+   "need": [
+    "held:carrot",
+    "prop:carrot"
+   ]
+  },
+  {
+   "words": [
+    "apple"
+   ],
+   "need": [
+    "held:apple",
+    "prop:apple"
+   ]
+  },
+  {
+   "words": [
+    "steak"
+   ],
+   "need": [
+    "held:steak",
+    "prop:steak"
+   ]
+  },
+  {
+   "words": [
+    "banana"
+   ],
+   "need": [
+    "held:banana",
+    "prop:banana"
+   ]
+  },
+  {
+   "words": [
+    "cheeseburger",
+    "burger"
+   ],
+   "need": [
+    "held:cheeseburger",
+    "prop:cheeseburger"
+   ]
+  },
+  {
+   "words": [
+    "coin",
+    "coins"
+   ],
+   "need": [
+    "prop:coin",
+    "prop:coins",
+    "held:coin",
+    "fx:coin_pop",
+    "fx:coin_rain"
+   ]
+  },
+  {
+   "words": [
+    "bars",
+    "pull-up",
+    "pull-ups"
+   ],
+   "need": [
+    "prop:bar",
+    "set:bar_street"
+   ]
+  },
+  {
+   "words": [
+    "pond"
+   ],
+   "need": [
+    "prop:pond",
+    "prop:gold_pond"
+   ]
+  },
+  {
+   "words": [
+    "bathtub",
+    "tub"
+   ],
+   "need": [
+    "set:bathroom"
    ]
   }
  ]

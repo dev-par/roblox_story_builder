@@ -20,6 +20,13 @@ import re
 import proplib
 
 STYLES = ("beetle", "ladybug", "firefly", "cootie", "queen", "dog", "gatekeeper", "cat", "kitty", "grinner", "covered")
+try:                                                 # more animals live in zoo.py (frog, gorilla, fox, lion, ...)
+    import zoo as _zoo
+    STYLES = STYLES + tuple(_zoo.STYLES)
+except ModuleNotFoundError as _e:                                  # zoo.py not there yet
+    if _e.name != "zoo":
+        raise
+    _zoo = None
 
 
 def _eyes(k, x0, y, z, r=0.32, angry=False):
@@ -567,6 +574,8 @@ def build(style_spec, loc=(0, 0, 0), yaw=0.0, scale=1.0):
     elif style == "gatekeeper":                     # "gatekeeper", "gatekeeper:reach", "gatekeeper:wide:red"
         opts = arg.split(":") if arg else []
         gatekeeper(k, pose=next((o for o in opts if o in ("down", "reach", "wide")), "down"), red="red" in opts)
+    elif _zoo is not None and style in _zoo.STYLES:  # zoo animals (see zoo.py)
+        _zoo.build(style, k, arg)
     else:
         raise ValueError("unknown creature style %r" % style_spec)
     k.root.location = loc

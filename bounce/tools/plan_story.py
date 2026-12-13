@@ -35,7 +35,8 @@ lie, sleep (on: bed), eat (item, until), ride (to, until), give (to, item), fly 
 blasted away on a smooth fast arc, flipping, landing at `to`), slump (goes limp: head drops, eyes shut, no more idle motion:
 dying, fainting), still (stops breathing/swaying from then on),
 shrink (to, dur; >1 grows),
-glow (to 0..1, dur; ghosts only). See STORY_PIPELINE "Using the set".
+glow (to 0..1, dur; ghosts only), throw (item, to, h, dur, scale, trail: wind up and throw food on an arc; see
+throw_item). See STORY_PIPELINE "Using the set".
 Top-level "ghosts": {"<actor>": "#colour"} renders that actor see-through and glowing (STORY_PIPELINE "Quality kit").
 Faces: "face": "<expression>" uses the character's own faces/<expression>.png if they have one (CHARACTERS.md).
 Actors with no actions in a beat stay alive (breathing). Shots: omitted -> automatic coverage (a cut every
@@ -699,6 +700,63 @@ def hold_item(a, item, t0, t1):
     a.held.append([item, round(t0, 3), round(t1, 3)])
 
 
+def throw_item(S, a, t, d, at, beat_no=0):
+    """{"who", "do": "throw", "item": "carrot", "at": "w3" (the release), "to": [x, y] (where it lands; default 14
+    studs ahead), "h": 6 (arc height above the straight line), "dur": 1.0 (flight seconds), "from": "w0" (start
+    holding it; default 0.9 s before the release), "scale": 2.2 (size in flight: food reads bigger in the air),
+    "spin": 400 (deg/s tumble), "z_to": 0.3 (landing height), "stay": 3.0 (seconds it lies there after landing;
+    -1 = to the end of the beat), "trail": "#ffd34d" (glowing sparks behind it; leave out for none), "land": "dust"
+    (or "none"), "name": "carrot" (the prop's name for shots: "prop:carrot"; follow it with a shot
+    {"track": "prop:carrot"}), "puffs": true (dotted white puffs along the arc), "face": "joy"}.
+    The thrower winds the arm back 0.3 s before the release and whips it over; the item leaves the hand at "at"."""
+    item = d.get("item", "apple")
+    t_hold = at(d["from"]) if "from" in d else max(0.0, t - 0.9)
+    if t_hold < t - 0.05:
+        hold_item(a, item, t_hold, t)
+        A.pose(a, t_hold, {"rarm.swing": 88, "rarm.raise": -4}, face=d.get("face"))
+    A.pose(a, max(0.0, t - 0.3), {"rarm.swing": -55, "rarm.raise": -10, "torso.twist": 18, "torso.pitch": -6,
+                                   "head.nod": -6}, face=d.get("face"))
+    A.pose(a, t, {"rarm.swing": 165, "rarm.raise": -8, "torso.twist": -14, "torso.pitch": 10})
+    A.pose(a, t + 0.6, "neutral")
+    x0, y0, yw = a.value("root.x", t), a.value("root.y", t), a.value("root.yaw", t)
+    fx_, fy_ = -math.sin(math.radians(yw)), math.cos(math.radians(yw))
+    sx_, sy_, sz_ = x0 + fx_ * 0.9 + fy_ * 0.7, y0 + fy_ * 0.9 - fx_ * 0.7, 5.6
+    tx, ty = d.get("to") or (x0 + fx_ * 14.0, y0 + fy_ * 14.0)
+    zt = d.get("z_to", 0.3)
+    T = max(0.2, d.get("dur", 1.0))
+    H = d.get("h", 6.0)
+    sc = d.get("scale", 2.2)
+    spin = d.get("spin", 400.0)
+    head = math.degrees(math.atan2(-(tx - sx_), ty - sy_))
+    n = max(8, int(T * FPS))
+    keys = []
+    for j in range(n + 1):
+        u = j / n
+        grow = 1.0 + (sc - 1.0) * min(1.0, u / 0.12)
+        keys.append((t + u * T, sx_ + (tx - sx_) * u, sy_ + (ty - sy_) * u, head,
+                     sz_ + (zt - sz_) * u + 4 * H * u * (1 - u), spin * u * T, grow))
+    nm = d.get("name", item)
+    vis = [[0.0, False], [t, True]]
+    stay = d.get("stay", 3.0)
+    if stay is not None and stay >= 0:
+        vis.append([t + T + stay, False])
+    S.props.append(dict(kind="lib", prop=item, name=nm, said=True, pos=(sx_, sy_, sz_), yaw=head, scale=1.0,
+                        size=tuple(v * sc for v in propinfo.size(item)), path=keys, vis=vis))
+    S.effect(t, "sfx", name="whoosh", gain=0.55)
+    if d.get("trail"):
+        for j in range(1, n, max(1, n // 10)):
+            k_ = keys[j]
+            S.effect(k_[0], "sparks", pos=(k_[1], k_[2], k_[4]), color=d["trail"], n=5, speed=1.5, dur=0.5,
+                     size=0.18, up=0.2, gravity=3.0)
+    if d.get("puffs", True):                         # the reference's dotted white trail behind the food
+        for j in range(2, n, max(1, n // 14)):
+            k_ = keys[j]
+            S.effect(k_[0], "dust", pos=(k_[1], k_[2], k_[4]), n=1, size=0.35 * max(1.0, sc / 2.2), spread=0.05)
+    if d.get("land", "dust") != "none":
+        S.effect(t + T, "dust", pos=(tx, ty, 0.1), n=7, size=0.6 * max(1.0, sc / 2), spread=1.6 * max(1.0, sc / 2))
+        S.effect(t + T, "sfx", name="hit_soft", gain=0.5)
+
+
 def _depth_at(a, t):
     d = getattr(a, "sink_start", 0.0)
     for (t0, depth, dur) in sorted(getattr(a, "sink_keys", [])):
@@ -888,6 +946,8 @@ def build_beat(plan, i):
                 A.pose(a, t, {"rarm.swing": 88, "rarm.raise": -4}, face=d.get("face"))
                 if t_end < dur - 0.2:
                     A.pose(a, t_end, {"rarm.swing": 0, "rarm.raise": 0})
+        elif verb == "throw":                        # wind up and throw a held item on a high arc (see throw_item)
+            throw_item(S, a, t, d, at, i)
         elif verb == "selfie":                       # arm up, flash, click, sinks a notch
             A.pose(a, t - 0.25, {"rarm.swing": 150, "rarm.raise": -12, "head.nod": -12, "larm.swing": 0},
                    face=d.get("face", "smug"))
@@ -1233,6 +1293,9 @@ def build_beat(plan, i):
     group = list(actors.values())
     if b.get("shots"):
         for sh in b["shots"]:
+            if sh.get("track"):                      # follow a MOVING prop or creature through the air / along a path
+                _track_shot(S, sh, at, i)
+                continue
             on = sh.get("on")
             if isinstance(on, dict):                 # frame a spot (e.g. a turkey): invisible stand-in actor there
                 px = S.actor("_spot%d" % len(S.actors), avatar="red", x=on["x"], y=on["y"], yaw=on.get("yaw", 0))
@@ -1286,6 +1349,64 @@ def build_beat(plan, i):
     else:
         _auto_shots(S, i, group, falls, walkers, reactions, dur)
     return S
+
+
+class _Tracker:
+    """Stands in for an actor so the camera's damped follow can chase a prop's or creature's path."""
+
+    def __init__(self, pr):
+        self.keys = sorted(pr["path"], key=lambda k: k[0])
+        self.z0 = (pr.get("pos") or (0, 0, 0))[2] if len(pr.get("pos") or ()) > 2 else 0.0
+        self.hz = (pr.get("size") or (2.0, 2.0, 2.0))[2] * 0.5
+
+    def pos(self, t):
+        ks = self.keys
+        if t <= ks[0][0]:
+            k0 = k1 = ks[0]
+        elif t >= ks[-1][0]:
+            k0 = k1 = ks[-1]
+        else:
+            j = next(j for j in range(1, len(ks)) if ks[j][0] >= t)
+            k0, k1 = ks[j - 1], ks[j]
+        u = 0.0 if k1[0] == k0[0] else (t - k0[0]) / (k1[0] - k0[0])
+        z0 = k0[4] if len(k0) > 4 else self.z0
+        z1 = k1[4] if len(k1) > 4 else self.z0
+        return (k0[1] + (k1[1] - k0[1]) * u, k0[2] + (k1[2] - k0[2]) * u, z0 + (z1 - z0) * u + self.hz)
+
+    def bounds(self, t):
+        return {"head": self.pos(t)}
+
+
+def _track_shot(S, sh, at, i):
+    """Shot {"at", "track": "prop:<name>" | "creature:<id>", "box": [w, d, h], "size", "az", "height", "world_az", "follow": 0.35,
+    "fov", "el", "shake"}: framed on the thing where it is at "at", then the camera chases it (x, y and z) so a
+    thrown carrot or a walking lion stays in the picture. The LAST prop with that name is used (the throw's own)."""
+    kind, _, nm = sh["track"].partition(":")
+    nm = nm.lower()
+    pr = None
+    for q in S.props:
+        if not q.get("path"):
+            continue
+        if kind == "creature" and (q.get("cid") or "").lower() == nm:
+            pr = q
+        elif kind == "prop" and nm in ((q.get("name") or "").lower(), (q.get("prop") or "").lower()):
+            pr = q
+    if pr is None:
+        raise ValueError("beat %d: track shot on %r: no moving prop/creature with that name" % (i, sh["track"]))
+    tr = _Tracker(pr)
+    t = at(sh.get("at", 0.0))
+    t = 0.0 if t < 0.06 else t
+    p = tr.pos(t)
+    sz = sh.get("box") or pr.get("size") or (2.0, 2.0, 2.0)       # "box": [w, d, h] for creatures (no size)
+    tr.hz = sz[2] * 0.5
+    p = tr.pos(t)
+    c = C.shot(S, t, dict(pos=(p[0], p[1], p[2] - tr.hz), size=sz, yaw=0), size=sh.get("size", "medium"),
+               height=sh.get("height", "chest"), az=sh.get("az", 0), move=sh.get("move", "hold"),
+               amount=sh.get("amount", 0.0), world_az=sh.get("world_az", True), fov=sh.get("fov"), el=sh.get("el"))
+    C._follow(S, c, tr, t, alpha=sh.get("follow", 0.35), lead=0.0, wz=1.0, dead=0.0)
+    for sk in sh.get("shake", []):
+        C.shake(c, at(sk[0]), at(sk[1]), amp=sk[2] if len(sk) > 2 else None)
+    return c
 
 
 def _blocked(S, t, others, samples=(0.05, 0.5)):

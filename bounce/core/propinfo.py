@@ -137,6 +137,12 @@ PROPS = {
     "door_shadow":  dict(size=(2.5, 0.05, 5.2)),
     "door_feet":    dict(size=(2.3, 0.04, 0.22)),
 }
+try:                                                 # food and coin props (sizes in foodinfo.py, builders in render/foodlib.py)
+    import foodinfo as _foodinfo
+    PROPS.update(_foodinfo.PROPS)
+except ModuleNotFoundError as _e:
+    if _e.name != "foodinfo":
+        raise
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 
 # Furniture tops per set: name -> (x0, y0, x1, y1, z). A prop "on" one gets z = top and x/y clamped inside.

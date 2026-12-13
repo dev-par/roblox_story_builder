@@ -51,6 +51,9 @@ def _evidence(b):
             ev.add("held:*")
         if v == "ride":
             ev.add("prop:bike")
+        if v == "throw":                                 # the thrown item is held, then flies (a prop)
+            it = d.get("item", "apple")
+            ev.update({"held:" + it, "held:*", "prop:" + it, "prop:" + d.get("name", it), "model:" + it})
         if v == "bug":                                   # cooties stages: 0-1 spots, 2 antennae, 3 wings
             st = float(d.get("to", 1))
             ev.update({"bug:spots"} | ({"bug:antennae"} if st >= 2 else set()) | ({"bug:wings"} if st >= 3 else set()))
@@ -66,6 +69,10 @@ def _evidence(b):
         ev.add("verb:fly")
     if b.get("signs"):
         ev.add("sign")
+    for fx in b.get("fx", []):                           # effects show things too (coins popping, raining)
+        ev.add("fx:" + str(fx.get("kind")))
+        if fx.get("kind") == "coin_pop":
+            ev.add("verb:pop")
     for tk in b.get("turkeys", []):
         style = str(tk.get("style", "turkey"))
         ev.add("creature:" + style)

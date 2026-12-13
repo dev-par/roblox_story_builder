@@ -829,6 +829,47 @@ inside a wall or counter). Then:
   duration and an audio stream.
 - You cannot hear the audio: say so, and list what was placed.
 
+### Throwing-food kit: zoo animals, food props, throw, coins, field/street/shop/garage, flyover lands (2026-12)
+
+Built for the throwing_food rebuild; all general.
+
+- **Zoo animals** (`render/zoo.py`, plugged into `creatures.build`): use as creatures, `"turkeys": [{"id", "style",
+  "at": [x, y, yaw], "scale", "walk", "speed", "show", "hide", "z", "z_keys"}]`. Heights at scale 1: `frog` 2.9
+  (`frog:cool` = sunglasses + crown), `gorilla` 7, `fox` 3.6, `lion` 5, `penguin` 3.1 (light: 40 on screen is fine),
+  `polar_bear` 5.2 (`polar_bear:sleep` curled, eyes shut, 1.8 tall: in the `bathroom` tub use z 1.3, scale 1),
+  `trex` 10, `dragon` 10 (gold; `dragon:bow` head down, `dragon:fly` legs tucked, wings 18 wide; use scale 3-5),
+  `shadow_beast` 27 (head and shoulders only, purple glowing eyes/cracks: hide its base behind mountains). An animal
+  popping in: `"show": "wN"` plus a `dust` + `sparkle` fx and the `poof` sfx at the same time.
+- **Food and coin props** (`render/foodlib.py` + `core/foodinfo.py`): hand props `carrot apple steak banana
+  cheeseburger golden_cheese pizza_whole coin`; floor props `coin_pile coin_jar gold_pond pull_up_bar (bar at z 7.2)
+  cheese_pedestal sun_lounger beach_umbrella distance_sign shop_counter mailbox`. Giant food = the same prop at
+  `"scale": 15-30` with a `path` falling from z 120+ to the ground (shake, big dust, `boom` on the impact word).
+- **`throw` verb**: `{"who", "do": "throw", "item": "carrot", "at": "w3" (release), "to": [x, y], "h": arc height,
+  "dur": flight s, "scale": in-flight size (2-4 reads well), "stay": s on the ground (-1 = to the beat end, 0 = gone),
+  "land": "none" for far throws, "trail": "#ffd34d" glowing sparks, "from": "w0" (start holding)}`. Wind-up 0.3 s before
+  the release; whoosh sfx; dust + thud where it lands. Shots can't follow a flying prop: frame the throw medium, then
+  cut to a wide frame box on the landing spot / the sky it crosses.
+- **Chase shots** (`plan_story._track_shot`): `{"at", "track": "prop:<name>" | "creature:<id>", "size": "wide",
+  "az", "box": [w, d, h] (creatures have no size: give one), "follow": 0.2-0.4}` frames the moving thing and the camera
+  follows it in x, y and z. Use it for every throw (name the throw with `"name"` and track `prop:<name>`), walking
+  animals ("walks up to the door"), flyovers and flying creatures. Cut away before a falling object hits the ground
+  (the camera follows it into the ground). A throw = 3 cuts: thrower medium -> track the food -> the landing spot
+  (frame box) with the animal arriving.
+- **Coins** (`render/fx_more.py`, beat `"fx"`): `coin_pop` (`pos`, `n`, `label` "+1" rises and fades),
+  `coin_rain` (`pos` = ground centre, `area` [w, d], `n`, `dur`, `height`), `glint` (a soft glow ball that swells:
+  treasure, magic food). Sounds: `coin`, `poof`, `fall_whistle`, `roar`, `boom`, `wings` (made with make_sfx, git-ignored).
+- **Pull-ups**: pose arms up (`{"arms.swing": [172, 172]}`, `"keep": true`) under a bar, then alternate `fly` h 1.3 /
+  0.15 with `"quiet": true` (see `pullups()` in the throwing_food make_plan.py).
+- **Sets**: `throw_field` (throw circle at the origin, lane to -y, signs 10/25/100/1000 FT at x 4.8, river y -40, hill
+  at y -115; throwers stand at (0, 0.6) yaw 180, film them at az 140-160), `bar_street` (road along y, pull-up bars at
+  x +-9 every 12 studs: hangers face the road, yaw 90 on the right / -90 on the left, film at az = yaw), `food_shop`
+  (counter at x -12, display pedestal top z 3 at (0, -6) under a sunburst), `garage` (sofa at (0, -11.6), door at y 2).
+  Flyover lands for "it flew over ...": `fly_forest fly_desert fly_volcano fly_ocean fly_clouds haunted_carnival
+  black_sun_land` (scenery +-150 studs; film a 70 x 50 frame box from height ~36 with the item's `path` crossing it);
+  `night_stadium` (night football field, glow behind the mountains: giant food lands at the centre).
+- **Picture check** now counts beat `fx` (`fx:<kind>`; `coin_pop` also counts as "pop") and knows the zoo animals,
+  foods, `bar_street` (street) and `garage` / `capitol_plaza` / `driveway` (door).
+
 ### Night-story kit: indoor/outdoor sets, acting loops, spreading smile (2026-12)
 
 Saved sets (`render/setlib/`, built in code; they are git-ignored, so `git add -f render/setlib/<set>.*` to keep one).

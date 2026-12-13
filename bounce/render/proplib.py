@@ -1219,6 +1219,13 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "rocking_chair chair lawn_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
     "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember glove pie pie_half door_shadow door_feet bed bassinet fire_helmet toy_shelf bunting wall_clock stopwatch alarm_clock pillow notice_board billboard rock_golem birthday_cake party_table crate balloon headstone lantern cottage grocery_bag tv_screen lab_chair police_car pet_bowl cucumber fridge bookshelf bookshelf_empty chess_table board_games card name_card picture screen_panel cereal_box lunchbox ribbon fridge_open paper_list highlight frying_pan pancake_stack stove").split()}
 
+try:                                                 # food and coin props live in foodlib.py (carrot, steak, coins...)
+    import foodlib as _foodlib
+    BUILDERS.update(_foodlib.BUILDERS)
+except ModuleNotFoundError as _e:
+    if _e.name != "foodlib":
+        raise
+
 
 def build(name, parent=None):
     k = Kit("prop_" + name)

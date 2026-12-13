@@ -146,6 +146,24 @@ must start still, or be framed with a shot that tracks it. **So always read the 
 - **Checker blind spots seen again:** a camera behind a stage curtain, a glow bubble filling a close-up (keep a
   glow on a person at radius ~0.8-1.2), a camera inside a far building. Only the contact sheets show these.
 
+### Gotchas: acting out lines, throws and chase shots (2026-12, throwing_food)
+- **`check` passing is not "the line is acted out".** It checks that named THINGS are on screen, not that the ACTION
+  happens. Before staging, write a shot list with one row per line: what moves, from where to where, and the shot
+  that sees it start and end. "A lion walks up to the door" = the lion walking the path, the person at the door
+  watching it arrive, and their reaction, not a lion standing near a door. The user rejected a whole draft for this.
+- **Anything that travels gets a chase or a start/end pair.** A fixed camera turns a thrown food into a dot that
+  leaves the frame. Use a `track` shot (`{"at": t, "track": "prop:<name>" | "creature:<id>", "size": "wide", "az": 0,
+  "world_az": true, "follow": 0.35}`; creatures need `"box": [w, d, h]` or the camera sits on them).
+- **A throw is three cuts:** thrower medium (wind-up) -> `track` on the food in the air -> a frame box at the landing
+  with whoever catches it. One wide shot of the whole arc reads cheap.
+- **Chase cameras crash into scenery** and `check` does not see it: hills, poles, the ground at a landing, clouds.
+  Make arcs higher and longer than the terrain, chase at `"height": "high"`, and cut away before the thing lands
+  (to the landing box or a reaction). Test-render every chase shot (`--segs`) and look for empty or wall-filled frames.
+- **A set used in many beats needs depth.** Brief a set helper for a crowd behind the hero, landmarks near/mid/far
+  and something on the skyline; a flat field with a few props looked cheap in every one of ~25 beats.
+- **Walk starts:** a creature's walk must start in open ground: read the set's no-go zones (a T-Rex started inside
+  a wall). Furniture sets (kitchen tables) block low cameras: move the person clear of the table.
+
 ## 4. Extending the engine (the pattern that worked)
 
 | to add | where |
@@ -154,6 +172,9 @@ must start still, or be framed with a shot that tracks it. **So always read the 
 | an animal that acts (faces, head turns, meows) | the `kitty` creature (STORY_PIPELINE "Acting cats"); another animal: copy its rig pattern (pivots + face groups in `creatures.py`, keys in `plan_story._kitty_rig`, animation in `sets.update_rigs`) |
 | a monster or any creature with joints | name its pivots `rig_<joint>` in `creatures.py`; `sets._update_joint_rigs` poses them, friendly keys go in a `plan_story._<name>_rig` (copy `_grinner_rig`; STORY_PIPELINE "Monsters") |
 | a prop | `render/proplib.py` builder + its name in the `BUILDERS` list + a size in `core/propinfo.py` |
+| an animal (no rig needed) | `render/zoo.py`: a builder + its name in `STYLES` (creatures.build calls it). New files only: safe while another session edits creatures.py |
+| a food / small prop family | `render/foodlib.py` (`BUILDERS`) + `core/foodinfo.py` (`PROPS` sizes, `hand=True`); merged into proplib/propinfo on import |
+| an effect without touching sets.py | `render/fx_more.py`: `fx_<kind>(e, f0, fps, rng)` + its name in `FX` (merged into `POWER_FX`) |
 | a word that needs evidence | `core/picture_words.json` (`creature:cat`, `prop:teddy`, `verb:pet`, `held:x`) |
 | a prop that rides with a creature | `{"prop": "...", "carried_by": "<creature id>", "off": [right, forward, up]}` |
 | effects in a beat | `"fx": [{"kind": "flash"/"dust"/"sparkle"/"impact", "at": "w9", ...}]` and `"sfx": [["boom","w9",0.9]]` |

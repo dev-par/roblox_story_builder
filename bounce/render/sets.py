@@ -2782,6 +2782,12 @@ def fx_sparks(e, f0, fps, rng):
 
 POWER_FX = dict(streaks=fx_streaks, ring=fx_ring, arcs=fx_arcs, bubble=fx_bubble, sparks=fx_sparks, portal=fx_portal, beam=fx_beam,
                 flicker=fx_flicker, soundwave=fx_soundwave)
+try:                                                 # more effects in fx_more.py (coin pops, coin rain, ...)
+    import fx_more as _fx_more
+    POWER_FX.update(_fx_more.FX)
+except ModuleNotFoundError as _e:
+    if _e.name != "fx_more":
+        raise
 
 
 def update_effects(frame, data, fr):

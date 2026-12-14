@@ -13,9 +13,9 @@ import glob
 import importlib.util
 import json
 import os
-import shutil
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.path.dirname(HERE)
@@ -100,12 +100,6 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     for e in bake.get("effects", []):
         if e["kind"] == "sfx":
             sfx.append([round(base + e["t"], 3), e["name"], e.get("gain", 1.0), e.get("dur")])
-if args.grade != "none":
-    import grade
-    grade.grade_files(pairs, args.grade)
-else:
-    for s, d in pairs:
-        shutil.copyfile(s, d)
 sfx.sort(key=lambda e: e[0])
 json.dump(sfx, open(os.path.join(clip, "sfx.json"), "w"))
 json.dump(amb, open(os.path.join(clip, "amb.json"), "w"))
@@ -125,7 +119,10 @@ for k, w in enumerate(words):
     if text:
         caps.append([t0, t1, text, "word"])
 data = dict(fps=FPS, captions=caps, effects=[])
-post.captions(fdir, data)
+pfx = os.path.join(clip, "post_fx.json")          # timed picture effects (grade.py POST_FX): night tint, peephole
+t_post = time.time()
+post.finish(pairs, data, args.grade, json.load(open(pfx)) if os.path.exists(pfx) else [])
+print("grade + captions: %d frames, %.0f s" % (len(pairs), time.time() - t_post), flush=True)
 
 # ------------------------------------------------------------------ 4. audio + encode
 subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,

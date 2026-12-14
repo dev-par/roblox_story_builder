@@ -41,7 +41,7 @@ def blender_exe():
     return _settings().blender_exe()
 
 
-def render_key(data, cmd_opts):
+def render_key(data, cmd_opts, legacy=False):
     """A fingerprint of everything that decides a segment's pictures: the baked scene, the render options, the
     drawing code (bounce/render), the characters' files and faces, and any file the scene names. Same key = the
     frames on disk are still right, so the segment can be reused instead of drawn again."""
@@ -59,7 +59,33 @@ def render_key(data, cmd_opts):
                 for f in sorted(fn):
                     if not f.endswith((".pyc", ".DS_Store")):
                         stamp(os.path.join(dp, f))
-    stamp(os.path.join(HERE, "render"))
+    # The drawing code counts for every shot, but a saved set (render/setlib/<name>.py/.json, the ones with a .json)
+    # only for shots that name it: saving film_town.json used to redraw every shot of every video.
+    names = set()
+
+    def strings(v):
+        if isinstance(v, dict):
+            for x in v.values():
+                strings(x)
+        elif isinstance(v, list):
+            for x in v:
+                strings(x)
+        elif isinstance(v, str) and len(v) < 200:
+            names.add(v)
+            if v.endswith("_night"):
+                names.add(v[:-6])              # apartment_night draws with apartment.py
+    strings({k: v for k, v in data.items() if k != "frames"})
+    rdir = os.path.join(HERE, "render")
+    sdir = os.path.join(rdir, "setlib")
+    set_files = {os.path.splitext(f)[0] for f in os.listdir(sdir) if f.endswith(".json")}
+    for dp, dn, fn in sorted(os.walk(rdir)):
+        dn.sort()
+        for f in sorted(fn):
+            stem = os.path.splitext(f)[0]
+            if f.endswith((".pyc", ".DS_Store")) or (not legacy and dp == sdir and stem in set_files
+                                                       and stem not in names):
+                continue
+            stamp(os.path.join(dp, f))
     stamp(os.path.join(ROOT, "assets", "generated", "faces"))
     for av in sorted(set((data.get("actors") or {}).values())):
         stamp(os.path.join(ROOT, "assets", "avatars_classic", str(av)))
@@ -116,10 +142,15 @@ def main():
 
     # Reuse: if nothing that decides the pictures changed since the last full render of this folder, keep its
     # frames (a re-render after a small plan change then only draws the segments that changed). --force redraws.
-    key = render_key(data, [args.res, args.samples, args.blur, args.dof, args.quality, args.look])
+    opts = [args.res, args.samples, args.blur, args.dof, args.quality, args.look]
+    key = render_key(data, opts)
     kfile = os.path.join(out, "render_key.txt")
     old = glob.glob(os.path.join(out, "frames", "*.png"))
-    if (not args.frames and not args.force and os.path.exists(kfile) and open(kfile).read().strip() == key
+    have = open(kfile).read().strip() if os.path.exists(kfile) else None
+    if have and have != key and have == render_key(data, opts, legacy=True):
+        open(kfile, "w").write(key)          # made before set files were scoped (2026-12-14): same pictures
+        have = key
+    if (not args.frames and not args.force and have == key
             and len(old) == len(data["frames"])):
         print("reused", len(old), "frames (unchanged)")
         print("done ->", out)

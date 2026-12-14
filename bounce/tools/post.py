@@ -179,6 +179,26 @@ def _flash_alpha(effects, t):
     return (a if a >= 0.02 else 0.0), col
 
 
+PNG_FAST = [cv2.IMWRITE_PNG_COMPRESSION, 1]     # lossless either way; level 1 saves ~4x faster than PIL's default
+
+
+def _jobs():
+    return max(1, (os.cpu_count() or 2) - 1)
+
+
+def _caption_frame(img, caps, flashes, t, fps):
+    """img: RGBA PIL image. Flash + captions live at time t drawn onto it; None when nothing is live."""
+    live = [c for c in caps if c[0] <= t + 1e-6 < c[1]]
+    fa, fcol = _flash_alpha(flashes, t)
+    if not live and fa <= 0:
+        return None
+    if fa > 0:
+        img = Image.blend(img, Image.new("RGBA", img.size, fcol + (255,)), min(1.0, fa))
+    if live:
+        _draw_caps(img, live, t, fps)
+    return img
+
+
 def captions(fdir, data):
     """Burn flash effects and captions into the rendered frames (in place)."""
     caps = data.get("captions") or []
@@ -189,35 +209,68 @@ def captions(fdir, data):
     for f in sorted(glob.glob(os.path.join(fdir, "*.png"))):
         t = (int(os.path.basename(f)[:-4]) - 1) / fps
         live = [c for c in caps if c[0] <= t + 1e-6 < c[1]]
-        fa, fcol = _flash_alpha(flashes, t)
-        if not live and fa <= 0:
+        if not live and _flash_alpha(flashes, t)[0] <= 0:
             continue
-        img = Image.open(f).convert("RGBA")
-        if fa > 0:
-            img = Image.blend(img, Image.new("RGBA", img.size, fcol + (255,)), min(1.0, fa))
-        if live:
-            _draw_caps(img, live, t, fps)
-        img.convert("RGB").save(f)
+        img = _caption_frame(Image.open(f).convert("RGBA"), caps, flashes, t, fps)
+        img.convert("RGB").save(f, compress_level=1)
+
+
+def finish(pairs, data, preset="vivid", fx_list=(), jobs=None):
+    """grade -> timed post_fx -> flash/captions -> write, in ONE read and ONE write per frame, on every core.
+    pairs: (src, dst) with dst named NNNN.png (1-based frame number). Same pixels as grade.grade_files +
+    grade.apply_post_fx + captions() run one after the other (those wrote and re-read the PNGs three times)."""
+    import grade as G
+    fps = data["fps"]
+    caps = data.get("captions") or []
+    flashes = [e for e in (data.get("effects") or []) if e.get("kind") == "flash"]
+
+    def to8(x):
+        return (x * 255 + 0.5).astype(np.uint8)
+
+    def one(job):
+        src, dst = job
+        t = (int(os.path.basename(dst)[:-4]) - 1) / fps
+        rgb = cv2.imread(src, cv2.IMREAD_COLOR)[..., ::-1]
+        if preset != "none":
+            rgb = to8(G.grade(rgb.astype(np.float32) / 255, G.PRESETS[preset]))
+        hit = [e for e in fx_list if e["t0"] <= t < e["t1"]]
+        if hit:
+            x = rgb.astype(np.float32) / 255
+            for e in hit:
+                x = G.POST_FX[e["kind"]](x, e.get("amount", 1.0))
+            rgb = to8(x)
+        img = _caption_frame(Image.fromarray(np.ascontiguousarray(rgb)).convert("RGBA"), caps, flashes, t, fps)
+        if img is not None:
+            rgb = np.asarray(img.convert("RGB"))
+        cv2.imwrite(dst, np.ascontiguousarray(rgb[..., ::-1]), PNG_FAST)
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(jobs or _jobs()) as ex:
+        list(ex.map(one, pairs))
+
+
+def _tile(f, fps, w):
+    im = cv2.imread(f)
+    h = int(im.shape[0] * w / im.shape[1])
+    im = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)
+    n = int(os.path.basename(f)[:-4])
+    bar = np.zeros((14, w, 3), np.uint8)
+    cv2.putText(bar, "%d %.2fs" % (n, (n - 1) / fps), (2, 11), cv2.FONT_HERSHEY_PLAIN, 0.8, (80, 255, 255), 1)
+    return np.vstack([bar, im])
 
 
 def sheet(fdir, out, fps, per=None, cols=6, w=180):
+    from concurrent.futures import ThreadPoolExecutor
     files = sorted(glob.glob(os.path.join(fdir, "*.png")))
     per = per or fps
+    ex = ThreadPoolExecutor(_jobs())
     for s in range(0, len(files), per):
-        chunk = files[s:s + per]
-        tiles = []
-        for f in chunk:
-            im = cv2.imread(f)
-            h = int(im.shape[0] * w / im.shape[1])
-            im = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)
-            n = int(os.path.basename(f)[:-4])
-            bar = np.zeros((14, w, 3), np.uint8)
-            cv2.putText(bar, "%d %.2fs" % (n, (n - 1) / fps), (2, 11), cv2.FONT_HERSHEY_PLAIN, 0.8, (80, 255, 255), 1)
-            tiles.append(np.vstack([bar, im]))
+        tiles = list(ex.map(lambda f: _tile(f, fps, w), files[s:s + per]))
         while len(tiles) % cols:
             tiles.append(np.zeros_like(tiles[0]))
         rows = [np.hstack(tiles[i:i + cols]) for i in range(0, len(tiles), cols)]
         cv2.imwrite(os.path.join(out, "sheet_%02d.jpg" % (s // per + 1)), np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 85])
+    ex.shutdown()
 
 
 def encode(fdir, mp4, fps):

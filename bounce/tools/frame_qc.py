@@ -26,8 +26,17 @@ def scan(clip, step=6, fps=24):
     return runs
 
 
+def clip_fps(clip):
+    """The video's own frame rate (a clip may set 30; the engine default is 24), from its first segment's bake."""
+    import json
+    try:
+        return json.load(open(os.path.join(clip, "segs", "0", "bake.json")))["fps"]
+    except (OSError, KeyError, ValueError):
+        return 24
+
+
 if __name__ == "__main__":
-    runs = scan(sys.argv[1])
+    runs = scan(sys.argv[1], fps=clip_fps(sys.argv[1]))
     for a, b in runs:
         print("FRAME %.1f-%.1fs: almost a single flat colour (camera inside something, or aimed at nothing)" % (a, b))
     print(len(runs), "empty-frame problem(s)")

@@ -72,6 +72,60 @@ def grade_files(pairs, preset="vivid", jobs=None):
         list(ex.map(_one, [(s, d, preset) for s, d in pairs]))
 
 
+# ------------------------------------------------------------------ timed picture effects (post_fx.json)
+# A clip may hold post_fx.json: [{"t0": s, "t1": s, "kind": "cold" | "peephole" | "warm", "amount": 1.0}, ...]
+# (times in seconds of the whole video). story_render applies them to the graded frames inside each window.
+def fx_cold(x, a=1.0):
+    """Cold night: less saturation, blue shadows and mids, a touch darker (the "monster is here" half)."""
+    L = (x @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
+    x = L + (x - L) * (1 - 0.35 * a)
+    x = x * np.array([1 - 0.10 * a, 1 - 0.02 * a, 1 + 0.10 * a], np.float32)
+    x = x + np.array([0.0, 0.01, 0.04], np.float32) * a * (1 - L)
+    return np.clip(x * (1 - 0.06 * a), 0, 1)
+
+
+def fx_warm(x, a=1.0):
+    """Warm memory / safe home: richer, golden."""
+    x = x * np.array([1 + 0.08 * a, 1 + 0.02 * a, 1 - 0.08 * a], np.float32)
+    return np.clip(x, 0, 1)
+
+
+def fx_peephole(x, a=1.0):
+    """Looking through a door peephole: strong barrel (fisheye) bulge, a round view with a soft black edge."""
+    h, w = x.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    cx, cy, R = w / 2, h * 0.47, min(w, h) * 0.47
+    dx, dy = (xx - cx) / R, (yy - cy) / R
+    r = np.sqrt(dx * dx + dy * dy)
+    k = 0.55 * a
+    f = (1 + k * r * r) / (1 + k)
+    mx, my = (cx + dx * R * f).astype(np.float32), (cy + dy * R * f).astype(np.float32)
+    out = cv2.remap(x, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    edge = np.clip((1.0 - r) / 0.12, 0, 1)[..., None]
+    rim = np.clip(1 - np.abs(r - 0.99) / 0.03, 0, 1)[..., None] * 0.25
+    return np.clip(out * edge + rim * np.array([0.55, 0.5, 0.42], np.float32), 0, 1)
+
+
+POST_FX = {"cold": fx_cold, "warm": fx_warm, "peephole": fx_peephole}
+
+
+def apply_post_fx(pairs, fps, fx_list, jobs=None):
+    """pairs: (src, dst) with dst named NNNN.png (1-based frame number). Re-writes dst in place where an effect covers
+    that frame's time."""
+    def one(dst):
+        n = int(os.path.splitext(os.path.basename(dst))[0])
+        t = (n - 1) / fps
+        hit = [e for e in fx_list if e["t0"] <= t < e["t1"]]
+        if not hit:
+            return
+        im = cv2.imread(dst, cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32) / 255
+        for e in hit:
+            im = POST_FX[e["kind"]](im, e.get("amount", 1.0))
+        cv2.imwrite(dst, (im[..., ::-1] * 255 + 0.5).astype(np.uint8))
+    with ThreadPoolExecutor(jobs or max(1, (os.cpu_count() or 2) - 1)) as ex:
+        list(ex.map(one, [d for _, d in pairs]))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("src")

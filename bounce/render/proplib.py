@@ -775,7 +775,7 @@ def picture(k):                       # a framed poster / photo standing upright
 
 
 # where a prop's words go when a plan gives it "text": (x, y, z, letter size, colour), in the prop's own space
-LABELS = {"slip": (0.0, 0.06, 0.36, 0.44, "#7f1d1d"), "tv_screen": (0.0, 0.3, 2.42, 0.42, "#1e3a8a"), "headstone": (0.0, 0.35, 2.5, 0.42, "#374151"), "notice_board": (0.0, 0.2, 5.0, 0.62, "#111827"), "billboard": (3.2, 0.35, 12.4, 1.25, "#9a3412"), "paper_list": (0.15, 0.08, 3.9, 0.4, "#1e3a8a"), "name_card": (0.0, 0.1, 0.48, 0.42, "#111827"), "picture": (0.0, 0.16, -0.7, 0.5, "#111827")}
+LABELS = {"slip": (0.0, 0.06, 0.5, 0.44, "#7f1d1d"), "tv_screen": (0.0, 0.3, 2.42, 0.42, "#1e3a8a"), "headstone": (0.0, 0.35, 2.5, 0.42, "#374151"), "notice_board": (0.0, 0.2, 5.0, 0.62, "#111827"), "billboard": (3.2, 0.35, 12.4, 1.25, "#9a3412"), "paper_list": (0.15, 0.08, 3.9, 0.4, "#1e3a8a"), "name_card": (0.0, 0.1, 0.62, 0.42, "#111827"), "picture": (0.0, 0.16, -0.7, 0.5, "#111827")}
 
 
 def shelf_photo(k):
@@ -1212,18 +1212,66 @@ def highlight(k):                     # a yellow marker bar, 8 x 0.6: put it jus
 
 
 
+def key_hook(k):                      # a wooden key rack on a wall (faces +y) with three hooks; Mom's keys (a ring, three
+    k.box((2.6, 0.2, 0.9), (0, 0, 0.45), "#7a5232", rough=0.7, bevel=0.05)         # keys, a red fob) hang on the middle
+    for x in (-0.8, 0.0, 0.8):                                                    # hook. Pin it at z ~5 by a door.
+        k.cyl(0.07, 0.4, (x, 0.25, 0.35), "#c9a227", rot=(90, 0, 0), rough=0.3)
+    k.torus(0.22, 0.04, (0.0, 0.42, 0.05), "#d4d4d8", rot=(0, 90, 0), rough=0.2)
+    for i, (dx, c) in enumerate(((-0.12, "#d4d4d8"), (0.05, "#c9a227"), (0.18, "#d4d4d8"))):
+        k.box((0.12, 0.05, 0.55), (dx, 0.42, -0.35 - 0.04 * i), c, rot=(0, 8 * (i - 1), 0), rough=0.25, bevel=0.01)
+        k.cyl(0.11, 0.05, (dx, 0.42, -0.08 - 0.04 * i), c, rot=(90, 0, 0), rough=0.25)
+    k.box((0.28, 0.12, 0.4), (-0.3, 0.42, -0.3), "#dc2626", rough=0.5, bevel=0.04)    # fob
+
+
+def home_door(k):                    # Leo's front door (home_dark / house_window "door": "prop"): 5.2 x 8.0, dark wood,
+    """frosted glass that glows cold, brass knob. Hinged at x = 0, the leaf runs to +x; open it with a path yaw
+    (+95 swings it toward +y, -95 toward -y). Origin at the bottom of the hinge edge."""
+    wood, panel, trim = "#4a3326", "#3d291e", "#6b5a4c"
+    k.box((5.2, 0.24, 8.0), (2.6, 0, 4.0), wood, rough=0.5, bevel=0.04)
+    for sy in (-1, 1):
+        k.box((4.2, 0.08, 3.3), (2.6, sy * 0.14, 2.0), panel, rough=0.55, bevel=0.02)          # lower panel
+        k.box((3.5, 0.1, 3.5), (2.6, sy * 0.14, 5.85), trim, rough=0.5, bevel=0.02)            # glass frame
+        k.box((3.1, 0.06, 3.1), (2.6, sy * 0.18, 5.85), "#a9c1ff", emit=1.5, bevel=0.0)        # frosted glass, lit
+        k.box((0.12, 0.05, 3.1), (2.6, sy * 0.22, 5.85), trim, bevel=0.0)
+        k.box((3.1, 0.05, 0.12), (2.6, sy * 0.22, 5.85), trim, bevel=0.0)
+        k.sphere(0.24, (4.5, sy * 0.3, 3.9), "#c9a64b", rough=0.3)                             # knob
+        k.box((0.5, 0.16, 0.85), (4.5, sy * 0.2, 4.85), "#c9a64b", rough=0.3, bevel=0.02)      # deadbolt
+
+
+def porch_door(k):                    # a neighbour's front door (elder_porch "door": "prop"): 4.2 x 8.0, green by
+    """default, four panels, a little window and a brass knob. Hinged at x = 0, the leaf runs to +x; open with
+    a path yaw (+95 swings into the house, toward -y... see the set). Origin at the bottom of the hinge edge."""
+    col = getattr(k, "tint", None) or "#2f6a4a"
+    k.box((4.2, 0.26, 8.0), (2.1, 0, 4.0), col, rough=0.6, bevel=0.04)
+    for sy in (-1, 1):
+        for (x, z) in ((1.15, 1.8), (3.05, 1.8), (1.15, 4.4)):
+            k.box((1.5, 0.06, 2.0), (x, sy * 0.15, z), "#1f4a33", rough=0.65, bevel=0.02)
+        k.box((1.5, 0.06, 2.0), (3.05, sy * 0.15, 4.4), "#1f4a33", rough=0.65, bevel=0.02)
+        k.box((2.6, 0.05, 1.3), (2.1, sy * 0.15, 6.7), "#ffd48a", emit=1.2, bevel=0.0)         # little window
+        k.sphere(0.22, (3.7, sy * 0.3, 3.8), "#c9a64b", rough=0.3)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket slip remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair chair lawn_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
-    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember glove pie pie_half door_shadow door_feet bed bassinet fire_helmet toy_shelf bunting wall_clock stopwatch alarm_clock pillow notice_board billboard rock_golem birthday_cake party_table crate balloon headstone lantern cottage grocery_bag tv_screen lab_chair police_car pet_bowl cucumber fridge bookshelf bookshelf_empty chess_table board_games card name_card picture screen_panel cereal_box lunchbox ribbon fridge_open paper_list highlight frying_pan pancake_stack stove").split()}
+    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon net cage bread console_tower teddy fireball ember glove pie pie_half door_shadow door_feet bed bassinet fire_helmet toy_shelf bunting wall_clock stopwatch alarm_clock pillow notice_board billboard rock_golem birthday_cake party_table crate balloon headstone lantern cottage grocery_bag tv_screen lab_chair police_car pet_bowl cucumber fridge bookshelf bookshelf_empty chess_table board_games card name_card picture screen_panel cereal_box lunchbox ribbon fridge_open paper_list highlight frying_pan pancake_stack stove home_door porch_door key_hook").split()}
 
 try:                                                 # food and coin props live in foodlib.py (carrot, steak, coins...)
     import foodlib as _foodlib
     BUILDERS.update(_foodlib.BUILDERS)
 except ModuleNotFoundError as _e:
     if _e.name != "foodlib":
+        raise
+
+try:                                                 # film-set / studio props live in filmlib.py (clapperboard, film camera...)
+    import filmlib as _filmlib
+    BUILDERS.update(_filmlib.BUILDERS)
+    LABELS.update(_filmlib.LABELS)
+    SCREENS.update(_filmlib.SCREENS)
+except ModuleNotFoundError as _e:
+    if _e.name != "filmlib":
         raise
 
 

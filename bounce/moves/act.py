@@ -130,6 +130,26 @@ POSES = {
     "flex_l": {"larm.raise": -42, "larm.swing": 160, "rarm.raise": 84, "rarm.swing": 25, "head.tilt": -12,
                "head.turn": 10, "torso.twist": 25},
     "wave": {"rarm.raise": -25, "rarm.swing": 162, "head.tilt": 10},
+    # three_knocks_v2 additions (2026-12-13)
+    # finger to the lips: one hand up in front of the mouth, head dipped, leaning in (a whisper, "don't answer")
+    "shush": {"rarm.swing": 150, "rarm.twist": 38, "head.nod": 8, "torso.pitch": 8},
+    # cold: arms wrapped round the body, shoulders up, head down (loop it with a small roll for a shiver)
+    "hug_self": {"arms.swing": (62, 62), "arms.twist": (68, 68), "head.nod": 12, "torso.pitch": 6},
+    # backing off: both arms out in front at chest height like a shield, leaning back
+    "shield": {"arms.swing": (88, 88), "arms.twist": (6, 6), "torso.pitch": -9, "head.nod": -6},
+    # grabbing someone's sleeve beside you: right arm low and across toward them, leaning in
+    "sleeve_grab": {"rarm.swing": 48, "rarm.twist": 46, "torso.roll": 5, "head.tilt": 6, "torso.pitch": 4},
+    # two-handed shove: arms locked straight forward, body thrown in behind them
+    "shove": {"arms.swing": (92, 92), "arms.twist": (4, 4), "torso.pitch": 16, "head.nod": 6},
+    # back against the door after slamming it: arms spread flat on the door behind, head back
+    "brace": {"arms.swing": (-18, -18), "arms.raise": (34, 34), "torso.pitch": -7, "head.nod": -14},
+    # a hand resting on the shoulder of someone beside you (ready to tap)
+    "tap": {"larm.swing": 96, "larm.twist": 34, "head.tilt": -6},
+    # knuckle knock at head height: forearm-straight arm angled up toward a door, wrist rap = small swing changes
+    "knuckle": {"rarm.swing": 112, "rarm.twist": 18, "torso.pitch": 3},
+    "knuckle_back": {"rarm.swing": 98, "rarm.twist": 18, "torso.pitch": 1},
+    # something wearing a person: head tipped too far, arms dead straight at the sides, no life in the shoulders
+    "wrong_tilt": {"head.tilt": 30, "head.nod": 6, "arms.raise": (0, 0), "arms.swing": (0, 0)},
 }
 POSES["ta-da"] = POSES["tada"] = POSES["both_arms_up"]
 POSES["carry"] = POSES["hold_forward"]

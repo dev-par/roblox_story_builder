@@ -136,12 +136,22 @@ PROPS = {
     # added 2026-12-04
     "door_shadow":  dict(size=(2.5, 0.05, 5.2)),
     "door_feet":    dict(size=(2.3, 0.04, 0.22)),
+    # three knocks remaster (2026-12-13): swinging front doors (hinge at x 0, leaf to +x)
+    "key_hook":     dict(size=(2.6, 0.6, 1.6)),
+    "home_door":    dict(size=(5.2, 0.5, 8.0)),
+    "porch_door":   dict(size=(4.2, 0.5, 8.0)),
 }
 try:                                                 # food and coin props (sizes in foodinfo.py, builders in render/foodlib.py)
     import foodinfo as _foodinfo
     PROPS.update(_foodinfo.PROPS)
 except ModuleNotFoundError as _e:
     if _e.name != "foodinfo":
+        raise
+try:                                                 # film-set / studio props (sizes in filminfo.py, builders in render/filmlib.py)
+    import filminfo as _filminfo
+    PROPS.update(_filminfo.PROPS)
+except ModuleNotFoundError as _e:
+    if _e.name != "filminfo":
         raise
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 

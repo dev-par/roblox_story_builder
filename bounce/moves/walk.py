@@ -88,6 +88,10 @@ P = dict(
         scurry=dict(step=2.5 * F, amp=18.0, lean=10.0, bob=0.04, bob_delay=0.0, pitch_bob=1.0,
                     arm=22.0, arm_fwd=22.0, arm_raise=10.0, arm_lag=0.5 * F, head_nod=-4.0, head_bob=2.0,
                     roll=-2.0, swing_raise=0.0, accel=2 * F, decel=4 * F, stop_extra=10.0),
+        # creep (three_knocks_v2): something wearing a person - slow, upright, no arm swing, no bounce, no sway
+        creep=dict(step=7.5 * F, amp=16.0, lean=0.0, bob=0.0, bob_delay=0.0, pitch_bob=0.0,
+                   arm=0.0, arm_fwd=0.0, arm_raise=1.0, arm_lag=1.0 * F, head_nod=5.0, head_bob=0.0,
+                   roll=0.0, swing_raise=0.0, accel=2 * F, decel=2 * F, stop_extra=0.0),
         run=dict(step=3.75 * F, amp=42.0, lean=20.0, bob=0.14, bob_delay=1.2 * F, pitch_bob=3.0,
                  arm=45.0, arm_fwd=15.0, arm_raise=8.0, arm_lag=0.5 * F, head_nod=-10.0, head_bob=4.0,
                  roll=-3.0, swing_raise=0.0, accel=4 * F, decel=6 * F, stop_extra=14.0),

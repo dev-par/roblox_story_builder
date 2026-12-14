@@ -2656,6 +2656,22 @@ def fx_flicker(e, f0, fps, rng):
                     kp.interpolation = "CONSTANT"
 
 
+def fx_lamp(e, f0, fps, rng):
+    """A lamp clicks on and stays on (someone switches on a light): a warm point light at pos that is off before t
+    and on from t (2-frame rise) for dur seconds (default: the rest of the shot). light = watts (default 600),
+    color (default warm), radius (soft shadow size, default 1.0). Put a "lamp" prop at the same spot."""
+    ld = bpy.data.lights.new("fxl_lamp", "POINT")
+    ld.color = hexcol(e.get("color", "#ffd9a0"))[:3]
+    ld.shadow_soft_size = e.get("radius", 1.0)
+    ob = _link(bpy.data.objects.new("fxl_lamp", ld))
+    ob.location = Vector(e["pos"])
+    w = e.get("light", 600.0)
+    f1 = f0 + int(round(e.get("dur", 600.0) * fps))
+    for f, v in ((f0 - 1, 0.0), (f0 + 1, w), (f1, w), (f1 + 1, 0.0)):
+        ld.energy = v
+        ld.keyframe_insert("energy", frame=f)
+
+
 def fx_portal(e, f0, fps, rng):
     """A swirling portal hole stands open in the air (a villain's power, a summoning, a way to another place).
     t, pos (its centre), color, yaw (deg; 0 = faces +y), radius=2.2, open=0.3 (s), dur=1.6 (s), arms=5, light=0;
@@ -2781,7 +2797,7 @@ def fx_sparks(e, f0, fps, rng):
 
 
 POWER_FX = dict(streaks=fx_streaks, ring=fx_ring, arcs=fx_arcs, bubble=fx_bubble, sparks=fx_sparks, portal=fx_portal, beam=fx_beam,
-                flicker=fx_flicker, soundwave=fx_soundwave)
+                flicker=fx_flicker, soundwave=fx_soundwave, lamp=fx_lamp)
 try:                                                 # more effects in fx_more.py (coin pops, coin rain, ...)
     import fx_more as _fx_more
     POWER_FX.update(_fx_more.FX)

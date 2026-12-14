@@ -576,6 +576,17 @@ def _fly_layer(a):
         return {"root.z": h + bob * 0.25 * math.sin(t * 2 * math.pi * 1.6) * min(1.0, h / 1.5)}
 
 
+def on_stairs(a, t0, t1, y0=30.0, rise=0.55, run=1.0):
+    """Additive root.z from t0 to t1: the tread top under the person's feet, for a straight flight that starts at
+    y0 (z 0) and climbs `rise` per `run` toward -y (negative run = climbs toward +y). Walk or run on it as usual."""
+    @a.layer
+    def fn(actor, t):
+        if not t0 <= t <= t1:
+            return {}
+        k = math.floor((y0 - actor.value("root.y", t)) / run)
+        return {"root.z": (k + 1) * rise} if k >= 0 else {}
+
+
 def fly_to(a, t, h, dur=0.5, ease="out"):
     """ease "out" = glides and settles (take-off, hovering); "in" = gravity: starts slow, falls faster and faster."""
     if t <= 0.15 and dur <= 0.05:              # instant fly at the beat start = already up there on the first frame
@@ -822,7 +833,7 @@ def build_beat(plan, i):
             continue
         a = actors[d["who"]]
         busy.add(d["who"])
-        if verb in ("walk", "run", "scurry", "carry"):
+        if verb in ("walk", "run", "scurry", "carry", "creep"):
             gait = "walk" if verb == "walk" else verb
             W.walk(a, t, d["to"][0], d["to"][1], scene=S, gait=gait, stop_at_end=d.get("stop", verb != "run"))
             walkers.append((t, a))
@@ -1109,6 +1120,10 @@ def build_beat(plan, i):
                 tumble(a, t, t + fd, d["spin"])
             if not d.get("quiet"):                   # "quiet": true = no whoosh (rising up stairs with "run", a lift)
                 S.effect(t, "sfx", name="whoosh", gain=0.5)
+        elif verb == "stairs":                       # feet ride the steps while they walk/run (2026-12-14: Leo sank
+            on_stairs(a, t, at(d["until"]) if "until" in d else 1e9,   # through the stairwell when "fly" and "run"
+                      d.get("y0", 30.0), d.get("rise", 0.55), d.get("run", 1.0))   # were timed apart). Defaults =
+                                                                       # the stairwell set (flight climbs toward -y)
         elif verb == "drift":                        # {"to": [x, y], "dur", "ease"}: glide there without walking
             # (ghosts, floating, sliding on ice, being pulled); pair with fly for height
             tx, ty = d["to"]
@@ -1203,7 +1218,9 @@ def build_beat(plan, i):
         show = at(sg.get("show", 0.0))               #   "show": "w0", "hide": "w5", "color": "#facc15", "size": 1.0}
         if sg.get("over") in actors:
             o = actors[sg["over"]]
-            pos = (o.value("root.x", show), o.value("root.y", show), sg.get("z", 6.4))
+            top_ = o.bounds(max(show, 0.0))["top"]   # just above THEIR head top, sitting or standing (2026-12-14:
+            pos = (o.value("root.x", show), o.value("root.y", show),      # a fixed 6.4 hid it behind a seated
+                   sg.get("z", max(6.4, top_ + 0.6 + 0.85 * sg.get("size", 1.0) + 0.15)))   # Grandma's head)
         else:
             pos = tuple((list(sg.get("pos", [0, 0, 6])) + [6.0])[:3])
         vis = [[0.0, show <= 0.0]] + ([[show, True]] if show > 0 else [])
@@ -1217,6 +1234,12 @@ def build_beat(plan, i):
                     yaw = float(sh_.get("az", 0))
         S.props.append(dict(kind="sign", text=sg["text"], pos=pos, vis=vis, show=show, color=sg.get("color", "#facc15"),
                             size=sg.get("size", 1.0), yaw=yaw, name="sign"))
+        sz_ = sg.get("size", 1.0)                    # its box, so shots on the person it floats over keep it in frame
+        w_, h_ = max(2.0, 0.85 * len(str(sg["text"])) * sz_ + 1.0) + 1.3, 1.7 * sz_ + 0.8   # (_sign in sets.py) + room
+        S.sign_boxes = getattr(S, "sign_boxes", []) + [dict(
+            over=sg.get("over"), t0=show, t1=at(sg["hide"]) if "hide" in sg else 1e9, text=sg["text"],
+            box=dict(pos=(pos[0], pos[1], pos[2] - h_ / 2), size=(w_, 0.5, h_), yaw=yaw),
+            real=dict(pos=(pos[0], pos[1], pos[2] - (h_ - 0.5) / 2), size=(w_ - 1.0, 0.5, h_ - 0.5), yaw=yaw))]
         S.effect(show, "sfx", name=sg.get("sfx", "ding"), gain=0.5)
     for pr in b.get("props", []):
         if pr.get("prop"):                           # prop library: {"prop": "cookie_jar", "on": "dining_table", "x"}
@@ -1322,6 +1345,14 @@ def build_beat(plan, i):
                 subj = [_res(n) for n in on] if isinstance(on, list) else (_res(on) if on else group)
             t = at(sh.get("at", 0.0))
             t = 0.0 if t < 0.06 else t
+            t_next = min([at(o.get("at", 0.0)) for o in b["shots"] if at(o.get("at", 0.0)) > t + 0.06] + [dur])
+            for sb in getattr(S, "sign_boxes", []):  # a sign over someone in this shot, up while it is on screen:
+                over = actors.get(sb["over"])         #   frame the person AND the sign (2026-12-14: Grandma's
+                inside = over is not None and (over is subj or (isinstance(subj, list) and over in subj))
+                if inside and sb["t0"] < t_next - 0.1 and sb["t1"] > t + 0.1 and not sh.get("no_sign"):
+                    subj = (list(subj) if isinstance(subj, list) else [subj]) + [sb["box"]]   # sign was cut off)
+                    if sh.get("size", "medium") in ("close", "xclose"):
+                        sh = dict(sh, size="medium")
             subj_list = subj if isinstance(subj, list) else [subj]
             others = [x for x in actors.values() if x not in subj_list]
             c = None

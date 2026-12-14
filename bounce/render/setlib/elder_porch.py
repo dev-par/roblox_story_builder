@@ -6,7 +6,8 @@ white trim, a green door and two lit windows fills the back (front wall at y -10
 z 0.9) spans x -9..9, y -10..-3 with white posts, a railing and 2 steps down at y -3; a potted plant and a welcome
 mat. A person stands on the porch at (x, -6) with z 0.9, or on the lawn below at y 4 (z 0). A rocking_chair prop
 stands at (-4.5, -6.2) facing +y (yaw 0). Lawn and a picket fence in front, a street and houses behind the camera
-at y 50. Look keys: "wall" (house colour).
+at y 50. Look keys: "wall" (house colour), "door": "prop" (a real doorway into a lit hall: put a "porch_door"
+prop at (-2.1, -10.05, 0.2), path yaw -95 swings it open into the house).
 """
 import math
 
@@ -23,12 +24,23 @@ def build(rng, lk):
     trim, wall = mat("ep_trim", "#f4f0e6", 0.6), mat("ep_wall", lk.get("wall", "#f0dcb0"), 0.85)
     roof, green = mat("ep_roof", "#6a4a46", 0.8), mat("ep_door", "#2f6a4a", 0.6)
     glass = emit_mat("ep_glass", "#ffd48a", 2.2) if lit else mat("ep_glass_d", "#8ab4d0", 0.15)
-    B.box((0.0, -15.0, 8.0), (30.0, 10.0, 16.0), wall)
+    if lk.get("door") == "prop":                # a doorway (x -2.1..2.1, z 0.9..8.2) into a small warm hall
+        for (cx, sx) in ((-8.55, 12.9), (8.55, 12.9)):
+            B.box((cx, -15.0, 8.0), (sx, 10.0, 16.0), wall)
+        B.box((0.0, -15.0, 12.1), (4.2, 10.0, 7.8), wall)                              # above the door
+        B.box((0.0, -17.5, 4.6), (4.2, 5.0, 7.4), wall)                                # back of the hall
+        hall = mat("ep_hall", "#e8c890", 0.8)
+        B.box((0.0, -15.0 + 0.05, 4.6), (4.15, 0.1, 7.4), hall)
+        B.box((0.0, -12.5, 0.85), (4.2, 5.0, 0.1), mat("ep_hallfloor", "#6b4a32", 0.6))
+        S.point((0.0, -12.5, 7.0), "#ffd08a", 140.0 * L, 0.8)
+    else:
+        B.box((0.0, -15.0, 8.0), (30.0, 10.0, 16.0), wall)
     B.box((0.0, -10.0, 0.5), (30.4, 0.5, 1.0), trim)
     for side in (-1, 1):
         B.quad([(-16.0, -10.0 + 0.0, 16.0), (16.0, -10.0, 16.0), (16.0, -15.0, 23.0), (-16.0, -15.0, 23.0)][::side] if side < 0 else
                [(-16.0, -20.5, 16.0), (16.0, -20.5, 16.0), (16.0, -15.0, 23.0), (-16.0, -15.0, 23.0)][::-1], roof, thick=0.5)
-    B.box((0.0, -10.05, 4.2), (4.2, 0.3, 8.0), green)                                  # front door
+    if lk.get("door") != "prop":
+        B.box((0.0, -10.05, 4.2), (4.2, 0.3, 8.0), green)                              # front door
     for sx in (-1, 1):
         B.box((sx * 2.3, -10.0, 4.2), (0.4, 0.4, 8.4), trim)
         B.box((sx * 10.0, -10.05, 8.5), (3.4, 0.3, 4.4), glass)

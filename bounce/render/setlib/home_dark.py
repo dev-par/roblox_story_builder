@@ -3,6 +3,8 @@
 The front door is centred on the back wall (y -13): dark wood, a frosted window with cold light behind it, a bright
 strip under it (feet can stand in that strip), a deadbolt and a chain. A sofa and rug sit left, a warm floor lamp
 beside them, a window with moonlight on the left wall, framed pictures, a coat rack and shoes by the door.
+Look key "door": "prop" leaves a real doorway (x -2.7..2.7, z 0..8.1) with a cold porch and night outside; put a
+"home_door" prop (hinge) at (-2.7, -12.75, 0) and swing it with a path yaw (+95 = open into the room).
 Indoor: every wall and the ceiling are cutaways. Actors stand around the origin, the camera comes from +y.
 """
 import math
@@ -63,7 +65,32 @@ def build(rng, lk):
         B.box((X1 - 0.3, -4.0, 3.6), (0.2, 4.4, 7.2), mat("ln_dark", "#05060b", 0.9))
         B.box((X1 - 0.35, 5.0, 8.2), (0.2, 1.6, 1.6), mat("ln_clock", "#d8d2c4", 0.5))
 
-    wall_group("ln_back", (0, Y0 - 0.25), (X1 - X0, 0.5), (0, Y0, 0), (0, 1, 0), back)
+    if lk.get("door") == "prop":                    # a real doorway: put a "home_door" prop at (-2.7, -12.75, 0)
+        BW = Batch("ln_back")
+        for (cx, sx) in (((X0 - 2.7) / 2, -2.7 - X0), ((X1 + 2.7) / 2, X1 - 2.7)):
+            BW.box((cx, Y0 - 0.25, 2.0), (sx, 0.5, 4.0), wain)
+            BW.box((cx, Y0 - 0.25, 4.0 + (H - 4.0) / 2), (sx, 0.5, H - 4.0), wall)
+            BW.box((cx, Y0 - 0.25, 4.05), (sx, 0.58, 0.18), trim)
+        BW.box((0, Y0 - 0.25, (8.1 + H) / 2), (5.4, 0.5, H - 8.1), wall)               # over the door
+        y = Y0 + 0.3
+        for sx in (-1, 1):
+            BW.box((sx * 2.95, y, 4.3), (0.5, 0.3, 8.9), trim)                         # jambs
+        BW.box((0, y, 8.5), (6.4, 0.3, 0.6), trim)                                     # header
+        BW.box((-5.6, y - 0.1, 7.6), (1.8, 0.2, 2.4), mat("ln_pic", "#59627f", 0.7))
+        BW.box((5.9, y - 0.1, 7.2), (2.2, 0.2, 1.8), mat("ln_pic2", "#4f5976", 0.7))
+        BW.box((-5.6, y + 0.02, 7.6), (1.5, 0.1, 2.1), mat("ln_pic_in", "#7a8bb8", 0.6))
+        BW.box((5.9, y + 0.02, 7.2), (1.9, 0.1, 1.5), mat("ln_pic_in2", "#6d7ca6", 0.6))
+        cutaway(BW.build(), (0, Y0, 0), (0, 1, 0))
+        OUT = Batch("ln_outside")                                                      # the night outside the door
+        OUT.box((0, Y0 - 4.5, 0.1), (16.0, 8.0, 0.2), mat("ln_porch", "#2a2f3c", 0.8))    # porch boards
+        OUT.box((0, Y0 - 40.0, 20.0), (120.0, 1.0, 60.0), emit_mat("ln_night", lk.get("outside", "#0b1530"), lk.get("outside_glow", 0.6)))   # sky ("outside": "#cfe6ff" by day)
+        for k in range(-3, 4):                                                         # a far fence line
+            OUT.box((k * 3.0, Y0 - 14.0, 1.2), (0.4, 0.3, 2.4), mat("ln_fence", "#1a2030", 0.9))
+        OUT.box((0, Y0 - 14.0, 1.8), (21.0, 0.25, 0.3), mat("ln_fence", "#1a2030", 0.9))
+        OUT.build()
+        S.point((3.5, Y0 - 1.5, 8.5), lk.get("porch_light", "#b9ccff"), 260.0 * lk.get("porch_watts", 1.0), 1.0)   # porch light
+    else:
+        wall_group("ln_back", (0, Y0 - 0.25), (X1 - X0, 0.5), (0, Y0, 0), (0, 1, 0), back)
     wall_group("ln_front", (0, Y1 + 0.25), (X1 - X0, 0.5), (0, Y1, 0), (0, -1, 0))
     wall_group("ln_left", (X0 - 0.25, (Y0 + Y1) / 2), (0.5, Y1 - Y0), (X0, 0, 0), (1, 0, 0), left)
     wall_group("ln_right", (X1 + 0.25, (Y0 + Y1) / 2), (0.5, Y1 - Y0), (X1, 0, 0), (-1, 0, 0), right)

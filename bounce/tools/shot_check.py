@@ -9,6 +9,7 @@ Flags, per shot (sampled just after the cut and at its middle):
   INSIDE  the camera is inside a character or a box prop
   EDGE    the subject's head is cut off or pushed to the frame edge
   TINY    the subject fills less than 12 % of the frame height
+  SIGN    a floating sign (plan "signs") is cut off or out of frame while it is up
   CLIP    bodies overlap a creature, or extras overlap cast/each other (the old check skipped extras)
 """
 import math
@@ -204,6 +205,36 @@ def check(S, fps=12):
                     if key not in seen:
                         seen.add(key)
                         msgs.append("shot %.1f-%.1fs %s" % (t0, t1, m))
+    # every floating sign must read whole in every shot it is up in (2026-12-14: Grandma's "2 KNOCKS = REAL" hung
+    # above the top of her close-ups): all four corners inside the frame, unless that shot is on someone else
+    for sb in getattr(S, "sign_boxes", []):
+        bx = sb.get("real") or sb["box"]                    # the sign itself (box = it plus framing room)
+        (x, y, z), (w, _d, h) = bx["pos"], bx["size"]
+        ya = math.radians(bx.get("yaw", 0.0))
+        corners = [(x + dx * math.cos(ya), y + dx * math.sin(ya), z + dz) for dx in (-w / 2, w / 2) for dz in (0, h)]
+        for k, (t0, cam) in enumerate(cuts):
+            t1 = cuts[k + 1][0] if k + 1 < len(cuts) else S.duration
+            if not (sb["t0"] < t1 - 0.1 and sb["t1"] > t0 + 0.1):
+                continue
+            subs = [a.name for a in (getattr(cam, "info", None) or {}).get("subjects", [])]
+            if sb["over"] and subs and sb["over"] not in subs:
+                continue                                    # a cutaway (the listener's face): the sign may be off
+            t = max(t0, sb["t0"]) + 0.3 if sb["t0"] > t0 else (t0 + t1) / 2
+            smp = cam.sample(min(t, t1 - 0.02))
+            p, tgt, fov = smp["pos"], smp["target"], smp["fov"]
+            fwd = _norm(_sub(tgt, p))
+            right = _norm(_cross(fwd, [0, 0, 1]))
+            up = _cross(right, fwd)
+            th = math.tan(math.radians(fov) / 2)
+            worst = 0.0
+            for c in corners:
+                rel = _sub(c, p)
+                d = _dot(rel, fwd)
+                worst = max(worst, 9.0 if d <= 0.2 else max(abs(_dot(rel, up) / (d * th) / 2),
+                                                            abs(_dot(rel, right) / (d * th * ASPECT) / 2)))
+            if worst > 0.48:
+                msgs.append("shot %.1f-%.1fs SIGN: the %r sign is cut off or out of frame (corner at %d%% from the "
+                            "centre, frame edge 50%%)" % (t0, t1, sb["text"], round(worst * 100)))
     # every named prop must be seen: centre in frame, big enough, in at least one shot (the line names it)
     seen_ok, missing = set(), []
     for pr in S.props:

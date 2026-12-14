@@ -47,7 +47,7 @@ python make_video.py check <name>                    finds staging problems: fix
 python make_video.py preview <name>                  quick low-res render (redraws only the beats that changed)
 python make_video.py review <name> [--beats 3,7]     small overview pictures of the video to look at
 python make_video.py final <name>                    full 1080x1920 -> bounce/clips/<name>/out.mp4
-  (add --res 900x1600 --samples 16 for a faster, slightly softer final)
+  (default: 16 samples, quick lighting; add --light final for richer light, about twice as slow)
 python new_character.py ...                          make a character (see CHARACTERS.md)
 python tools/shop_search.py "words" --kind hair      search the Roblox shop, saves a picture grid of results
 python tools/get_face.py <id> --for <name> --as sad  give a character their own face for one expression

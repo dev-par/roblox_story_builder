@@ -779,7 +779,7 @@ faces lit in close-ups.
 
 ```
 python bounce/tools/story_render.py bounce/clips/<name> --res 540x960 --samples 8 --jobs 4         # preview
-python bounce/tools/story_render.py bounce/clips/<name> --res 1080x1920 --samples 32 --quality final --jobs 3
+python bounce/tools/story_render.py bounce/clips/<name> --res 1080x1920 --samples 16 --quality preview --jobs 4   # final (same as make_video.py final)
 python bounce/tools/story_render.py bounce/clips/<name> --only-post        # re-grade / re-caption / re-mix only
 ```
 

@@ -15,7 +15,10 @@
     python make_video.py review <name> [--beats 3,7]            small overview pictures of out.mp4 to look at
                                                                 (whole video 1 frame/s, or those beats 4 frames/s)
     python make_video.py final <name>                           1080x1920 final -> bounce/clips/<name>/out.mp4
-    python make_video.py final <name> --res 900x1600 --samples 16   faster final (about half the time)
+                                                                (16 samples, quicker "preview" lighting: about the
+                                                                time a 720x1280 final-lighting render used to take)
+    python make_video.py final <name> --light final             richer light (ray tracing, finer shadows): about
+                                                                twice as slow; for videos whose lighting needs it
     python make_video.py cast                                   list the characters you can use
     python make_video.py demo [--final]                         make the built-in test video (checks everything works)
     python make_video.py post <name>                            redo grade / captions / sound mix only
@@ -274,7 +277,7 @@ def cmd_demo(a):
     cmd_check(a)
     print("3/3 drawing the video (about 1-5 minutes)...")
     if a.final:
-        _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
+        _render(a, ["--res", "1080x1920", "--samples", "16", "--quality", "preview", "--jobs", a.jobs])
     else:
         _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"] + (["--force"] if a.force else []))
     print()
@@ -314,8 +317,11 @@ def main():
     ap.add_argument("--all", action="store_true", help="check: also list the beats that are ok")
     ap.add_argument("--beats", default=None, help="review: only these beats, e.g. 3,7 (4 frames a second)")
     ap.add_argument("--force", action="store_true", help="preview/final: draw every segment again, even unchanged")
-    ap.add_argument("--res", default="1080x1920", help="final: picture size, e.g. 900x1600 (faster, a bit softer)")
-    ap.add_argument("--samples", default="24", help="final: render samples (16 is faster, still clean)")
+    ap.add_argument("--res", default="1080x1920", help="final: picture size (1080x1920 gets YouTube's 1080p)")
+    ap.add_argument("--samples", default="16", help="final: render samples")
+    ap.add_argument("--light", default="preview", choices=["preview", "final"],
+                    help="final: lighting. preview (default, 2026-12-14: half the time, near-identical look) or final "
+                         "(ray tracing + finer shadows, about twice as slow)")
     a = ap.parse_args()
     if a.cmd == "cast":
         return cmd_cast()
@@ -339,7 +345,7 @@ def main():
         _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
     elif a.cmd == "final":
-        _render(a, ["--res", a.res, "--samples", str(a.samples), "--quality", "final", "--jobs", a.jobs]
+        _render(a, ["--res", a.res, "--samples", str(a.samples), "--quality", a.light, "--jobs", a.jobs]
                 + (["--force"] if a.force else []))
     elif a.cmd == "dub":
         cmd_dub(a)

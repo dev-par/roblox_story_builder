@@ -88,12 +88,20 @@ Always read the contact sheets: the hook (`sheet_01`), the first appearance of e
     a fix round costs minutes. A first full 2.5 min preview is 8-30 min (heavy sets with many lights are slowest):
     tell the user first, and never render in two sessions at once. Look with `make_video.py review <name> --beats 3,7`.
 21. Contact sheets: read them before sending any draft. A blank or foggy shot is a camera inside a building: read `segs/N/bake.json` `frames[0]["cam"]`.
-22. Never start `final` (up to an hour, plug in the laptop) until the user approved the preview.
+22. Never start `final` (1080x1920, about 15-25 min for a 2.5 min video; plug in the laptop) until the user approved the preview.
 23. Generate plan.json from a `make_plan.py` in your own videos folder (not by hand); edits become code edits. Don't use broad `sed` on it.
 24. Closed rooms, corridors and stairs: clamp shot `az` (bedroom +-10, hall/stairs +-4); `height` is absolute studs, so a steep staircase needs a camera number above the steps (LESSONS `### Gotchas: closed rooms, stairs and sleepers`). Hand-pick one wide + one medium per beat instead of random angles.
 25. `check` passing does not mean the line is acted out: it sees named things, not actions. Write a per-line shot list first (what moves, from where to where, which shot sees it start and end); anything that travels gets a `track` chase or a start/end cut pair; a throw is three cuts (wind-up, chase, landing). Test-render every chase: they crash into hills, poles and clouds (LESSONS `### Gotchas: acting out lines, throws and chase shots`).
 26. Acting a line (a class claps, someone cooks, a smile spreads): use `loop` kinds `clap` / `flip`, `sit` `"sway"` (0.1 = barely moves), faces `spread1..3`; see STORY_PIPELINE `### Night-story kit`.
 27. You cannot hear audio: say so and list what was placed. Colour, music bed and ambience are automatic (no ambience beds by default).
+28. Make it feel rich (what made three_knocks_v2 the best video; LESSONS `### What made a video feel rich`): about a
+    shot a second; many close inserts on the objects a line is about; 2-3 props per beat that dress the place; light
+    from a source you can see (lamp, porch light, glow through a door); a colour mood arc in `post_fx.json` (cold /
+    warm stretches, no render cost).
+29. Characters touch the world and it answers: act a physical verb as a short sequence, not one stock move: wind-up,
+    contact, the touched thing reacts (a door swings, a chair rocks), a sound on each hit, and for big moments dust or
+    sparks, a `shake` and an after-beat (brace, flinch, `backwards`). Scale it to the moment; hand-build a pose when
+    no stock move reaches the target.
 
 ## 4. Lookup index
 

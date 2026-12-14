@@ -85,6 +85,35 @@ Everything here was learned the hard way making real videos. It is about the eng
 - **Same-spot swaps:** a creature or prop that changes pose is two objects: the first `hide`s and the second `show`s
   at the same spot on the same word (sitting cat → running cat, static skateboard → carried skateboard).
 
+### What made a video feel rich (2026-12-14, three_knocks_v2)
+The user rated three_knocks_v2 far above every other video for effects and immersion. It was drawn at only 540x960
+preview quality, so the gap came from staging and light, not render settings. Measured against all the other
+videos, these are the parts to carry into every video (whatever the genre: a bright comedy keeps its brightness):
+- **Quick cuts:** about 60 shots a minute (a new shot about every second); other videos ran 34-50.
+- **Shots of objects:** about 40% close shots, many of them inserts on the thing the line is about (a knob, a hand
+  knocking, feet under a door, a photo on the wall): `"on": "prop:<name>"` with a small frame box.
+- **Dressed sets:** 2-3 named props per beat that belong to the place and story (family photo, key hook, lamp,
+  missing-cat poster); other videos had 0-1.
+- **Light from a visible source:** tune each beat's `look` (exposure, ambient colour) so light comes from somewhere
+  you can see: a lamp (`fx` `lamp` plus a `lamp` prop at the same spot), a porch light, the glow through a door's
+  glass or under it. Evenly lit scenes read flat.
+- **A colour mood arc:** `clips/<name>/post_fx.json` tints whole stretches of the video after drawing (costs no render
+  time): `[{"t0": s, "t1": s, "kind": "cold" | "warm" | "peephole", "amount": 1.0}]`, times in seconds of the whole
+  video (read them off timings.json). Cold while the threat is near, warm when safe; pick the arc that fits the story.
+- **Characters touch the world and the world answers.** This is what made it feel immersive. A physical verb in a
+  line (knock, slam, shove, open, grab, back away) is acted as a short sequence, not one stock move. Use as much of
+  this as the moment needs; a big moment gets most of it, a small one a couple of parts:
+  - a wind-up and a contact pose (an arm pulled back, then rapping the door; hands out on a shove),
+  - the touched thing reacts: doors swing, chairs rock, things fly (props with a `path`, not frozen scenery),
+  - a sound on the contact itself, one per hit (two knocks = two raps, two knock sounds),
+  - for big hits, an effect at that spot (dust, sparks, flash) and a short camera `shake`,
+  - an after-beat: brace against the door, flinch with a guard pose, back away facing the threat (`backwards`),
+    creep instead of walk.
+  Examples to copy: beat 5 (the pizza guy knocks twice, shields, backs away) and beat 37 (shove, door slams shut
+  in 0.15 s, door sound + boom, dust, shake, both brace) in `projects/my-videos/three_knocks_v2/make_plan.py`
+  (`knock_pose`, `knuckle`, the door helpers). Hand-build a pose (joint values) when no stock move reaches the
+  target; three_knocks_v2 hand-built about 20 poses a minute, other videos 0-9.
+
 ## 3. What `check` can and cannot see
 
 It catches: words with no picture, overlaps (CLIP), back-of-head (BACK), something between lens and subject (BLOCK),

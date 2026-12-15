@@ -167,6 +167,36 @@ timings.json (warm normal life, cold for the secret, the lake eye, the scream, t
 - Read a set's .py header for its walls before placing wall props (buddy_bedroom: walls at x -12 / 12, back y -9;
   a prop "on the wall" at x 7.8 floats in the room).
 
+### Framing, logic and voice patches: lessons from notes rounds (2026-12-14, monster_game_part2)
+Picture quality was already at the bar; the notes were about how shots were framed and whether the story's logic
+held. These apply to every video.
+
+**Script logic.** Run the "Logic pass" in the town-story-scripts skill (section 9) before showing a script and
+again before re-recording any line: real rules only, the hero never does the losing move, the win comes from
+rules already stated, follow-ups stand alone, the ending pauses and the last line is slow.
+
+**Framing.**
+- **A face shot shows the whole face** (brows, eyes, mouth, a little of the body), for people and creatures alike.
+  A crop on one feature (only teeth, only eyes) reads as "awkwardly zoomed". Size the frame box to the whole head.
+- **Text shows in full.** Any sign, board, list, screen or label is framed at its full width with every letter in
+  view: make the frame box about 1.2 x the text's width and check the edges in a test frame.
+- **A line that names an image shows that image literally** ("I could see myself in its eyes" = a tiny copy of
+  the character, made with `shrink` and `raised`, standing in each eye). If it can't be shown, change the line.
+- **A physical action is shot where it happens** ("nailed into the ground": the nail visibly enters the ground,
+  shot low; effects like dust sit beside the action, never on top of it).
+- **Measure, don't compute, where parts of a posed rig or prop are.** Rotations stack in ways hand math gets
+  wrong. A short Blender script that builds the thing, sets its pivots' `rotation_euler` and prints each mesh's
+  world bounding box gives exact positions in one run.
+
+**Voice patches without re-recording everything.**
+- Re-record only from the first changed line (about 3 takes; keep the one whose words match the script exactly by
+  faster-whisper). Splice at the quietest 10 ms between words with 12 ms fades and matched loudness, then run
+  `voice` WITHOUT `--redo`. A line changed back to an earlier wording: cut it from the earlier recording (keep
+  every raw voice file as a dated backup) so it matches the original read.
+- Word-index `--pauses` shift whenever words are added or removed: recompute them from script.txt every time.
+- Any voice change re-times every later beat, so most of the video redraws (about 15 min for ~2 min at
+  720x1280). Tell the user up front.
+
 ## 3. What `check` can and cannot see
 
 It catches: words with no picture, overlaps (CLIP), back-of-head (BACK), something between lens and subject (BLOCK),

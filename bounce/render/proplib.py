@@ -1274,6 +1274,15 @@ except ModuleNotFoundError as _e:
     if _e.name != "filmlib":
         raise
 
+try:                                                 # mirror-story props live in mirrorlib.py (mirror stand / glass, hammer, nail...)
+    import mirrorlib as _mirrorlib
+    BUILDERS.update(_mirrorlib.BUILDERS)
+    LABELS.update(_mirrorlib.LABELS)
+    SCREENS.update(_mirrorlib.SCREENS)
+except ModuleNotFoundError as _e:
+    if _e.name != "mirrorlib":
+        raise
+
 
 def build(name, parent=None):
     k = Kit("prop_" + name)

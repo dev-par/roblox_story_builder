@@ -176,3 +176,12 @@ Then give the user just the title and the script text, and ask if they want it m
 - [ ] Word count within 5% of the budget.
 - [ ] Loophole planted and paid off. Last line is a callback, not a moral.
 - [ ] Kid-safe, original names, no real brands or creator names.
+- [ ] **Logic pass (read it like a rules lawyer).** Every line agrees with the story's own rules, and the
+      ending follows from them. Anything presented as a rule really is a rule the story uses (not a habit or a
+      description). No line has the hero do the thing that would make them lose or break the premise. The winning
+      move comes from rules the viewer already heard, not from a limit invented at the end. Example of a fail:
+      "my eyes were closing" during a no-blinking game (that means he lost; "starting to close" is fine).
+- [ ] **Stands alone.** A sequel or follow-up never needs the earlier video to make sense: replace references
+      only earlier viewers would get with the plain version.
+- [ ] **The ending breathes.** A short silence before the final line, and the final line read slowly
+      (`...` between phrases in the acted script, a longer `--pauses` gap before it, a 2-3 s hold after).

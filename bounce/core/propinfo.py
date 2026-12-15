@@ -153,6 +153,12 @@ try:                                                 # film-set / studio props (
 except ModuleNotFoundError as _e:
     if _e.name != "filminfo":
         raise
+try:                                                 # mirror-story props (sizes in mirrorinfo.py, builders in render/mirrorlib.py)
+    import mirrorinfo as _mirrorinfo
+    PROPS.update(_mirrorinfo.PROPS)
+except ModuleNotFoundError as _e:
+    if _e.name != "mirrorinfo":
+        raise
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 
 # Furniture tops per set: name -> (x0, y0, x1, y1, z). A prop "on" one gets z = top and x/y clamped inside.

@@ -115,6 +115,13 @@ Always read the contact sheets: the hook (`sheet_01`), the first appearance of e
     in the clip's story.py. Run `tools/walk_check.py bounce/clips/<name>` after a render: it finds people walking
     through scenery, which `check` cannot see.
 
+33. Frame the whole subject: face shots show the whole face (people and creatures); any text (signs, boards,
+    lists, screens) shows its full width; an image a line names is shown literally; a physical action is shot
+    where it happens. Measure posed rigs and props in Blender rather than computing positions (LESSONS
+    `### Framing, logic and voice patches`).
+34. Before showing a script, and before re-recording any line, do the logic pass in the town-story-scripts skill:
+    real rules only, the hero never does the losing move, follow-ups stand alone, the ending pauses and slows.
+
 ## 4. Lookup index
 
 Print one section: `awk '/^## 5/,/^## 6/' bounce/STORY_PIPELINE.md` (start pattern, stop pattern).

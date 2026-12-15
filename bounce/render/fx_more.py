@@ -11,6 +11,19 @@ coin_rain  coins rain down over an area (a jackpot, a dragon's gift).
 glint      one big soft glow ball that swells and fades (a flash of light on a treasure, a magic food):
            pos, color="#ffd34d", size=2.0, dur=0.6, strength=6.
 
+snow       soft white flakes drifting down and swaying sideways over an area, already in the air on the first frame.
+           pos [x, y, z_ground] = centre of the area, area [w, d] (default [50, 40]), height=30 (top of the snow),
+           n=1200, dur (s, the flakes keep falling for all of it), size=0.15 (flake radius), drift=0.6 (sideways sway,
+           studs), wind [wx, wy] (default [0, 0], studs/s), fall=2.4 (studs/s), color="#f4f8ff", strength=1.4.
+rain       thin pale streaks falling fast at a slight angle, pre-populated. Same pos / area / height / n / dur / wind
+           (wind default [6, 0], n=1500); length=0.9, width=0.05, speed=36 (studs/s), color="#b4c4d6", alpha=0.75, strength=1.2.
+leaves     wind-blown leaves (flat brown / orange / yellow leaf shapes) streaming across the area along `wind`
+           (default [14, 0] studs/s), bobbing and tumbling, already in the air at frame 1. pos, area (default [50, 40]),
+           height=9 (they spread over 0.8..height), n=320, dur, size=0.6 (leaf length), wind.
+Weather needs the camera inside the area to read: make `area` cover what the shot sees (a medium shot on the stage
+needs the area centred near the actors). Flakes / drops / leaves that land or leave the area are replaced by new
+ones at the top / upwind edge (one object per pass), so the count in the air stays the same for the whole dur.
+
 All coins are flat gold discs with a rim, tumbling as they move; they glow a little so they read on any look.
 """
 import math
@@ -167,4 +180,202 @@ def fx_glint(e, f0, fps, rng):
         ob.keyframe_insert("scale", frame=f)
 
 
-FX = dict(coin_pop=fx_coin_pop, coin_rain=fx_coin_rain, glint=fx_glint)
+# ------------------------------------------------------------------ weather: snow, rain, leaves
+def _wmat(name, make):
+    import bpy
+    m = bpy.data.materials.get(name)
+    return m if m is not None else make()
+
+
+def _wmesh(name, verts, faces):
+    import bpy
+    me = bpy.data.meshes.get(name)
+    if me is None:
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(verts, [], faces)
+        me.update()
+    return me
+
+
+class _Linear:
+    """New keyframes are linear inside this block (so a 2-key fall is a straight fall, not an ease)."""
+    def __enter__(self):
+        import bpy
+        self.ed = bpy.context.preferences.edit
+        self.old = self.ed.keyframe_new_interpolation_type
+        self.ed.keyframe_new_interpolation_type = "LINEAR"
+
+    def __exit__(self, *a):
+        self.ed.keyframe_new_interpolation_type = self.old
+
+
+def _wobj(name, me, f0, f1):
+    import sets as S
+    import bpy
+    ob = S._link(bpy.data.objects.new(name, me))
+    ob.visible_shadow = False
+    S._key_life(ob, f0, f1)
+    return ob
+
+
+def _wcommon(e, fps, h_default, n_default):
+    c = Vector(e["pos"])
+    w, d = e.get("area", (50.0, 40.0))
+    h = float(e.get("height", h_default))
+    n = int(e.get("n", n_default))
+    nf = max(2, int(round(e.get("dur", 3.0) * fps)))
+    return c, w, d, h, n, nf
+
+
+def fx_snow(e, f0, fps, rng):
+    import sets as S
+    c, w, d, h, n, nf = _wcommon(e, fps, 30.0, 1200)
+    size, drift = e.get("size", 0.12), e.get("drift", 0.6)
+    wx, wy = e.get("wind", (0.0, 0.0))
+    fall = e.get("fall", 2.4)
+    dur = nf / fps
+    me = _wmesh("snow_flake", *_ico())
+    if not me.materials:
+        me.materials.append(_wmat("snow_m", lambda: S.emit_mat("snow_m", e.get("color", "#f4f8ff"), e.get("strength", 1.4))))
+    zg = c.z
+    with _Linear():
+        for i in range(n):
+            x0 = c.x + rng.uniform(-w / 2, w / 2) - wx * dur / 2
+            y0 = c.y + rng.uniform(-d / 2, d / 2) - wy * dur / 2
+            v = fall * rng.uniform(0.7, 1.3)
+            r = size * rng.uniform(0.6, 1.4)
+            ph, ph2 = rng.uniform(0, 6.3), rng.uniform(0, 6.3)
+            om, om2 = rng.uniform(1.0, 2.2), rng.uniform(0.8, 1.8)
+            z = zg + rng.uniform(0.0, h)
+            t = 0.0
+            first = True
+            while t < dur - 1e-6:
+                t_end = min(dur, t + (z - zg) / v)
+                fa, fb = f0 + int(round(t * fps)), f0 + int(round(t_end * fps))
+                if fb <= fa:
+                    break
+                ob = _wobj("snow", me, fa, fb)
+                ob.scale = (r, r, r) if first else (0, 0, 0)
+                ob.keyframe_insert("scale", frame=fa)
+                if not first:
+                    ob.scale = (r, r, r)
+                    ob.keyframe_insert("scale", frame=fa + 3)
+                zs, ts = z, t
+                for f in sorted(set(list(range(fa, fb, 3)) + [fb])):
+                    tt = (f - f0) / fps
+                    ob.location = (x0 + wx * tt + drift * math.sin(om * tt + ph),
+                                   y0 + wy * tt + drift * 0.7 * math.cos(om2 * tt + ph2),
+                                   max(zg + 0.05, zs - v * (tt - ts)))
+                    ob.keyframe_insert("location", frame=f)
+                t, z, first = t_end, zg + h, False
+
+
+def _ico():
+    # a low-poly ball (radius 1)
+    import bmesh
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0)
+    vs = [tuple(v.co) for v in bm.verts]
+    fs = [tuple(v.index for v in f.verts) for f in bm.faces]
+    bm.free()
+    return vs, fs
+
+
+def fx_rain(e, f0, fps, rng):
+    import sets as S
+    c, w, d, h, n, nf = _wcommon(e, fps, 30.0, 1500)
+    wx, wy = e.get("wind", (6.0, 0.0))
+    ln, wd = e.get("length", 0.9), e.get("width", 0.05)
+    sp = e.get("speed", 36.0)
+    dur = nf / fps
+    vs = [(sx * 0.5, sy * 0.5, sz * 0.5) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+    fs = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    me = _wmesh("rain_drop", vs, fs)
+    if not me.materials:
+        me.materials.append(_wmat("rain_m", lambda: S.emit_mat("rain_m", e.get("color", "#b4c4d6"),
+                                                               e.get("strength", 1.2), alpha=e.get("alpha", 0.75))))
+    zg = c.z
+    with _Linear():
+        for i in range(n):
+            x0 = c.x + rng.uniform(-w / 2, w / 2) - wx * dur / 2
+            y0 = c.y + rng.uniform(-d / 2, d / 2) - wy * dur / 2
+            v = sp * rng.uniform(0.85, 1.15)
+            vel = Vector((wx, wy, -v))
+            rot = vel.to_track_quat("Z", "Y").to_euler()
+            z = zg + rng.uniform(0.0, h)
+            t = 0.0
+            L = ln * rng.uniform(0.8, 1.2)
+            while t < dur - 1e-6:
+                t_end = min(dur, t + (z - zg) / v)
+                fa, fb = f0 + int(round(t * fps)), f0 + int(round(t_end * fps))
+                if fb <= fa:
+                    t, z = t_end, zg + h
+                    continue
+                ob = _wobj("rain", me, fa, fb)
+                ob.scale = (wd, wd, L)
+                ob.rotation_euler = rot
+                for f, tt in ((fa, t), (fb, t_end)):
+                    ob.location = (x0 + wx * (tt), y0 + wy * tt, z - v * (tt - t))
+                    ob.keyframe_insert("location", frame=f)
+                t, z = t_end, zg + h
+
+
+_LEAF_COLS = ("#8a4b1f", "#b5651d", "#d9822b", "#e3a72f", "#a33b1c", "#6f4a1e")
+
+
+def fx_leaves(e, f0, fps, rng):
+    import sets as S
+    c, w, d, h, n, nf = _wcommon(e, fps, 9.0, 320)
+    size = e.get("size", 0.6)
+    wx, wy = e.get("wind", (14.0, 0.0))
+    spd = math.hypot(wx, wy) or 1.0
+    ux, uy = wx / spd, wy / spd                       # along the wind
+    px, py = -uy, ux                                  # across it
+    Ls = abs(ux) * w + abs(uy) * d                    # area length along the wind
+    Lw = abs(px) * w + abs(py) * d                    # ... and across
+    dur = nf / fps
+    leaf = [(1.0, 0.0), (0.6, 0.38), (0.0, 0.5), (-0.6, 0.34), (-1.0, 0.0), (-0.6, -0.34), (0.0, -0.5), (0.6, -0.38)]
+    mes = []
+    for k, col in enumerate(_LEAF_COLS):
+        me = _wmesh("leaf_%d" % k, [(x * 0.5, y * 0.5, 0.0) for x, y in leaf], [tuple(range(8))])
+        if not me.materials:
+            me.materials.append(_wmat("leaf_m%d" % k, lambda col=col, k=k: S.mat("leaf_m%d" % k, col, 0.7, emit=0.3)))
+        mes.append(me)
+    with _Linear():
+        for i in range(n):
+            me = mes[rng.randrange(len(mes))]
+            sf = rng.uniform(0.75, 1.2)               # leaves ride the wind at different speeds
+            s_ = size * rng.uniform(0.7, 1.3)
+            s = rng.uniform(-Ls / 2, Ls / 2)
+            ab, fb_, ph = rng.uniform(0.3, 0.9), rng.uniform(1.5, 3.5), rng.uniform(0, 6.3)
+            lat_a, lat_f = rng.uniform(0.3, 1.2), rng.uniform(0.8, 2.0)
+            tum = [rng.uniform(-9, 9) for _ in range(3)]
+            rot0 = [rng.uniform(0, 6.3) for _ in range(3)]
+            t = 0.0
+            first = True
+            while t < dur - 1e-6:
+                u = rng.uniform(-Lw / 2, Lw / 2)
+                z0 = c.z + rng.uniform(0.8, max(1.0, h))
+                t_end = min(dur, t + (Ls / 2 - s) / (spd * sf))
+                fa, fb = f0 + int(round(t * fps)), f0 + int(round(t_end * fps))
+                if fb > fa:
+                    ob = _wobj("leaf", me, fa, fb)
+                    ob.scale = (s_, s_, s_) if first else (0, 0, 0)
+                    ob.keyframe_insert("scale", frame=fa)
+                    if not first:
+                        ob.scale = (s_, s_, s_)
+                        ob.keyframe_insert("scale", frame=fa + 3)
+                    ts, ss = t, s
+                    for f in sorted(set(list(range(fa, fb, 2)) + [fb])):
+                        tt = (f - f0) / fps
+                        ss_ = ss + spd * sf * (tt - ts)
+                        lat = u + lat_a * math.sin(lat_f * tt + ph)
+                        ob.location = (c.x + ux * ss_ + px * lat, c.y + uy * ss_ + py * lat,
+                                       max(c.z + 0.3, z0 + ab * math.sin(fb_ * tt + ph)))
+                        ob.rotation_euler = tuple(rot0[j] + tum[j] * tt for j in range(3))
+                        ob.keyframe_insert("location", frame=f)
+                        ob.keyframe_insert("rotation_euler", frame=f)
+                t, s, first = t_end, -Ls / 2, False
+
+
+FX = dict(coin_pop=fx_coin_pop, coin_rain=fx_coin_rain, glint=fx_glint, snow=fx_snow, rain=fx_rain, leaves=fx_leaves)

@@ -2054,7 +2054,7 @@ def _sign(p, fps):
     rim = box("sign_rim", (0, -0.03, 0), (w + 0.3, 0.2, 1.7 * sz + 0.3), emit_mat("sign_rim", p.get("color", "#facc15"), 1.5),
               bevel=0.4)
     rim.parent = root
-    t = sets_school.text(txt, (0, 0.2, -0.45 * sz), 1.15 * sz, "#ffffff", emit=2.5)
+    t = sets_school.text(txt, (0, 0.2, 0.0), 1.15 * sz, "#ffffff", emit=2.5)   # align_y CENTER already centres it
     t.parent = root
     root.location = (x, y, z)
     root.rotation_euler = (0.0, 0.0, math.radians(p.get("yaw", 0.0)))   # yaw 0 faces +y; yaw 180 faces -y

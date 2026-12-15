@@ -141,6 +141,13 @@ none in any colour; freckles, blush, lashes, wrinkles. `--sheet` saves every exp
 The main character should get the biggest, most memorable eyes (`--eye-size 1.2`) and a mark of their own
 (freckles, a brow colour).
 
+**Two rules from the approved quality bar (2026-12-14, not_in_this_town):**
+- A lead never gets `--eyes sleepy`: it makes every expression (neutral, happy, talk, worried) look half-asleep,
+  and the video reads as flat. Use round or anime eyes, `--eye-size 1.15` or more.
+- Every side character who is on screen for a line gets a drawn set too. If they are a shared cast avatar (mom,
+  dad, grandma...), don't redraw theirs (older videos would change): copy the folder as `<prefix>_<name>`, set
+  `"name"` in its avatar.json to the new name, and draw on the copy (e.g. `nitt_mom`).
+
 **Getting faces from the shop.** Classic faces aren't sold any more (they became 3D heads), so use **decals**:
 flat face pictures people upload to the Creator Store.
 

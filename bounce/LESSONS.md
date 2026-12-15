@@ -114,6 +114,59 @@ videos, these are the parts to carry into every video (whatever the genre: a bri
   (`knock_pose`, `knuckle`, the door helpers). Hand-build a pose (joint values) when no stock move reaches the
   target; three_knocks_v2 hand-built about 20 poses a minute, other videos 0-9.
 
+### The quality bar: what turned a "not up to par" draft into the approved one (2026-12-14, not_in_this_town)
+not_in_this_town draft 02 was rejected ("facial expressions aren't great, some shots are just empty"); draft 03,
+restaged the three_knocks_v2 way, was approved as "the quality that's expected on every single video going forward".
+Same script, voice, sets and render settings: every difference below is staging and checking. Do all of it, every
+video. Copy from `projects/my-videos/not_in_this_town_rebuild/make_plan.py` (draft 02 kept as make_plan_draft02.py).
+
+**Faces (the biggest single fix).**
+- A lead's own face set decides how every shot reads. Jerome's set had been drawn with `--eyes sleepy`, so his
+  neutral, happy, talk and worried faces all looked half-asleep and nothing seemed to change. Redrawn with
+  `tools/draw_face.py jerome --eyes round --eye-size 1.15 --brows thick`, every line came alive. Leads get round or
+  anime eyes; keep `sleepy` for a character whose whole joke is being sleepy, never for a lead.
+- Every named side character who is on screen for a line gets a drawn face set too (mom, dad, grandma, painter,
+  crew), each in its own style. Never redraw a shared cast avatar for one video: copy the folder as
+  `<video prefix>_<name>` (fix `"name"` in its avatar.json) and draw faces on the copy.
+- 2-3 face changes in every beat, timed to words: `talk` while a character speaks to us, then the reaction (sus,
+  smug, shock, teary...). Extras get faces too (`blank` for the walk-in-a-circle robots, `shock` when soup lands).
+  Draft 02 used about 1 change a beat, mostly neutral/sad/smug.
+
+**No empty shots.**
+- About a shot a second (draft 02: about one every 1.6 s), and the extra shots are close inserts on what the line
+  names: the paper, the ball on a stick, the alarm clock, the monster in the freezer, the comment counter.
+- **A shot `on` a frame box aims near its top (about z + 0.8 x height), not its centre.** A box drawn round a small
+  thing makes the camera look above it, at sky, ceiling or blank wall. Put the box's `pos` z low (desired aim point
+  minus 0.8 x its height) or the insert will be empty. Most of draft 02's empty shots were this.
+- Before sending, look at EVERY shot: `make_video.py review <name>` (whole video, 1 frame a second) and
+  `--beats N` for any doubtful one. A blank wall, sky, solid colour or white frame means the camera missed or is
+  inside something: read `segs/N/bake.json` `frames[i]["cam"]` (pos, target) and fix it. `check` passing is not
+  enough; it cannot see these.
+- Test the hardest beats alone first (`story_render.py ... --segs 14,17`) and fix them before the full render.
+- An insert that won't frame after two tries: replace it with a clean shot of a face. A face beats an empty insert.
+
+**Act the line, don't just place it.** The waking-up line became: asleep in a sunny room (side view from above his
+chest), the alarm clock rings on the nightstand with a small shake, the wall clock shows it's late, he grins awake.
+The dark secret became: he pulls the freezer door open (REACH/PULL poses, the door swings on its hinge), the monster
+growls inside the real aisle, he turns and gives us a bored look, pushes it shut (sound on each contact). Draft 02
+had a monster in a tight box with no supermarket around it.
+
+**Small things that added up:** hand-built poses (STOP_HAND, SLUMP, REACH/PULL/PUSH, PHONE_EAR, TO_CAM: joint dicts
+at the top of make_plan.py); 8 new specific sounds made with `tools/make_sfx.py` (clapper, alarm_ring,
+freezer_open/shut, phone_buzz, splash, growl, crunch); a `post_fx.json` mood arc that make_plan.py writes from
+timings.json (warm normal life, cold for the secret, the lake eye, the scream, the giant); dressing props per beat.
+
+**Gotchas found on the way:**
+- `lie` with yaw 0 = face up, head toward -y. The best sleeper shot is from above the chest looking at the head
+  (a box at the head, `az` ~8, `height` ~8); a side view at bed height sees only the sheet's edge and hair.
+- A centred prop (freezer_door) can swing on a hinge: move its centre round the hinge edge with each yaw key
+  (`fdoor()` in the make_plan.py above). A swung-open leaf is still a BLOCK for cameras on that side.
+- Frosted glass (freezer_door_frost) hides what's behind it completely, even with a light behind; use clear glass.
+- Check avatars for real logos before casting them: `doctor_suit` is an astronaut with a real space agency's patch
+  and a black visor (no face). Use `pw_scientist`, `doctor`, `pw_nurse` for lab staff.
+- Read a set's .py header for its walls before placing wall props (buddy_bedroom: walls at x -12 / 12, back y -9;
+  a prop "on the wall" at x 7.8 floats in the room).
+
 ## 3. What `check` can and cannot see
 
 It catches: words with no picture, overlaps (CLIP), back-of-head (BACK), something between lens and subject (BLOCK),
@@ -341,5 +394,9 @@ checker allow the touch).
 - **Sound variants from one sound:** pitch, layer and echo the user's sound into `<name>_big_0.wav`, `_tiny_`,
   `_duo_` (two copies 35 ms apart = "in stereo"), `_whisper_` (high-pass, quiet) with ffmpeg/numpy, then use each
   where the line asks (quiet hero = tiny, big rival = big). The mixer finds `assets/sfx/<name>_N.wav` by name.
+- **Sign words sit in the middle of their board.** `sets_school.text` centres text on its point (align_y CENTER), so a
+  label's z in `LABELS` is the board's centre z, not its bottom. Floating signs used to push the text down 0.45 x size
+  and every sign read low (fixed 2026-12-13; slip, name_card and clapper labels re-centred too). After adding a prop
+  with words, check its LABELS z against the board box's centre.
 - Floating `signs` always face +y. In a shot from the -y side (the camera on a stage looking at the crowd, or at
   someone who faces -y) you see the sign's blank back as a coloured board: leave the sign out there.

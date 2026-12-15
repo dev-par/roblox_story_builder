@@ -110,7 +110,11 @@ Then fill in every beat:
   `[x, y, yaw]`, yaw 0 faces the camera), `"do"` (actions on words: `"at": "w3"` = the 4th word of that beat).
 - **Beat 1 is the hook:** the rule happening with big motion from the first frame (run, fall, crash, crowd...).
 - Every object, place and action a line names must be on screen (props, `hold`, verbs). See STORY_PIPELINE.
-- Shots are automatic. Add `"shots"` only to fix a problem. Sizes are `wide`, `medium`, `close`, `xclose`.
+- **Meet the quality bar** (CORE rule 30, LESSONS `### The quality bar`; the approved example is
+  `projects/my-videos/not_in_this_town_rebuild/make_plan.py`): hand-pick about a shot a second, with close inserts
+  on what each line names (`"shots"`; sizes `wide`, `medium`, `close`, `xclose`); give leads and every on-screen side
+  character open-eyed drawn face sets (`tools/draw_face.py`) and change faces 2-3 times a beat; act each line as a
+  little sequence (wind-up, contact, reaction, a sound on each hit); add a `post_fx.json` mood arc.
 - Busy places get extras automatically; `"life": [walkers, groups]` changes it (`[0, 0]` = nobody).
 - If no set fits a place in the script, you can build one (STORY_PIPELINE "Making and keeping new sets"), or pick
   the closest set. Tell the user which.
@@ -148,7 +152,8 @@ python make_video.py preview <name>
 
 Then look at it yourself: `python make_video.py review <name>` makes one small overview picture per minute of video
 (`bounce/clips/<name>/review/`). Check: the right place for each line, faces visible, nobody tiny or cut off, no
-camera inside a wall, the hook moves. Fix what's wrong in plan.json, then check + preview again. `preview` redraws
+camera inside a wall, the hook moves. Look at EVERY shot before sending a draft: any blank wall, sky,
+solid colour or white frame is a missed camera (a shot `on` a frame box aims near its top: lower the box). Fix what's wrong in plan.json, then check + preview again. `preview` redraws
 only the beats that changed (it prints "N drawn, M reused"), so a fix round takes minutes. After a fix, look only at
 the beats you changed: `review <name> --beats 3,7` (4 frames a second). One or two rounds is normal.
 

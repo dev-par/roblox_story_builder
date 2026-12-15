@@ -103,6 +103,18 @@ Always read the contact sheets: the hook (`sheet_01`), the first appearance of e
     sparks, a `shake` and an after-beat (brace, flinch, `backwards`). Scale it to the moment; hand-build a pose when
     no stock move reaches the target.
 
+30. **The quality bar** (not_in_this_town draft 03, approved as the standard for every video; LESSONS `### The
+    quality bar`): leads have open-eyed drawn face sets (never `sleepy`), every on-screen side character has one
+    too (copy shared avatars, don't redraw them), 2-3 face changes a beat; about a shot a second with inserts on
+    what each line names; act each line as a little sequence; and look at every shot with `review` before sending:
+    no blank walls, sky or solid colour.
+31. A shot `on` a frame box aims near its TOP (about z + 0.8 x height), not its centre: put small-insert boxes low
+    or the camera looks above the thing. A blank insert: read `segs/N/bake.json` `frames[i]["cam"]` target.
+32. Draw drafts at the reference's size with `bounce/tools/story_render.py bounce/clips/<name> --res 720x1280
+    --samples 16 --quality final --jobs 3` (redraws only changed beats); a 30 fps reference gets `plan_story.FPS = 30`
+    in the clip's story.py. Run `tools/walk_check.py bounce/clips/<name>` after a render: it finds people walking
+    through scenery, which `check` cannot see.
+
 ## 4. Lookup index
 
 Print one section: `awk '/^## 5/,/^## 6/' bounce/STORY_PIPELINE.md` (start pattern, stop pattern).
@@ -111,6 +123,7 @@ P = bounce/STORY_PIPELINE.md, L = bounce/LESSONS.md. Heading text below is exact
 
 | need | grep this heading | file |
 |---|---|---|
+| the quality bar every video must meet (faces, no empty shots, look at every shot) | `### The quality bar` | L |
 | fixed decisions (cuts, captions, colour, music, sound) | `## 0. What every video needs` | P |
 | hook rules, hook check | `## 0b. The hook` ; `## 0c. Viral hooks` | P |
 | build and keep a new set, set helpers, bleak look, bad models | `## 0d. Making and keeping new sets` | P |
@@ -154,6 +167,7 @@ P = bounce/STORY_PIPELINE.md, L = bounce/LESSONS.md. Heading text below is exact
 | camera position bug, window sets, TV pictures, blackouts, stairs, dropping things, faces | `### Gotchas: cameras, pictures, darkness and faces` | L |
 | stairs/closed-room cameras, sleepers in beds | `### Gotchas: closed rooms, stairs and sleepers` | L |
 | acting out lines, throws, chase (`track`) shots, set depth | `### Gotchas: acting out lines, throws and chase shots` | L |
+| film set, studio, dressing room, supermarket freezer, lake, nested sets, giant phone, film props (clapper, coffee cup...) | `### Film-set kit` | P |
 | zoo animals, food props, `throw`, coin pop/rain, pull-ups, throw_field/bar_street/food_shop/garage, flyover lands | `### Throwing-food kit` | P |
 | night-time house/street/hall/stairs/bath/porch/cloud sets, `clap`/`flip` loops, `sit` sway, `spread` faces, pan/stove props, grinner colours | `### Night-story kit` | P |
 | where to add a creature, prop, set, verb, sound, effect, look | `## 4. Extending the engine` | L |

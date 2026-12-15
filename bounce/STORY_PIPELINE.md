@@ -907,6 +907,35 @@ separator must be `:` (with `;` there it silently turns into a turkey). Colours 
 
 Looks can be a dict that tweaks a named look: `{"base": "room_night", "sat": 0.8, "exposure": 0.2}`.
 
+### Film-set kit (2026-12, not_in_this_town)
+The meta "it's all a film set" story. Approved example: `projects/my-videos/not_in_this_town_rebuild/make_plan.py`.
+Every set below has its full layout (walls, zones, key coordinates) in the header of `render/setlib/<set>.py`:
+read it before placing anything.
+| set | what |
+|---|---|
+| `film_town` | toy town square that is a film set in a TV sound stage: zone A town (fountain (10,-14), NEVER OPEN THIS DOOR house (-20,-16)), B studio floor with cameras / director's chair (8,30), C grandma's living-room corner (52,30) with a chalkboard, D backstage (green flats, door at (0,-70)); `"variant": 2` = a second, differently painted town; crowd `lanes` at y 9.8, 13.8, -26.5, -30.5 |
+| `dressing_room` | actor's dressing room (x -9..9, y -8..6), star door with a name plate, rack, mirror |
+| `freezer_aisle` | supermarket frozen aisle; the unit at x 0 is an open lit recess for a `freezer_door` prop + monster (see LESSONS "The quality bar" for swinging it on its hinge) |
+| `fishing_lake` | turquoise mountain lake with waterfall, cabin, dock; keep 12 studs round the origin clear for `rowboat` + `lake_eye` |
+| `nested_stage` | sets inside sets seen from above, rings at half-width 30*2^k; frame each ring with a frame box and `el` 85; for the 1960 ring use `fov` 95 (camera far limit `clip_end` is 5000 studs: a wider lens keeps the camera inside it) |
+| `stage_tower` | huge studio wall with a 22-flight zig-zag staircase to a dark void at z 222 |
+| `phone_world` | Jerome on a giant phone screen held by a giant kid; thumbs at (+-20,-25), giant face centre (0,-79,66); look keys `screen_image`, `giant_eyes` |
+| `apartment_night` | brick apartment block at twilight, every window someone staring at a phone |
+
+Props (`render/filmlib.py`, sizes in `core/filminfo.py`): coffee_cup (`hold`, sits upright in the fist),
+clapper_open / clapper_shut (words on the slate), script_page (words), megaphone, tennis_stick, fishing_rod,
+sandwich, paint_roller, film_camera, light_stand, road_case (sittable), directors_chair, dolly_track, step_ladder,
+rowboat, lake_eye (rise it with a path), freezer_door / freezer_door_frost (frost hides everything behind it),
+soup_bowl, present_blue/purple/yellow, banner (words), warning_sign, chalkboard (`image`), comment_card(_b/_c/_d)
+(words), count_card (words), pineapple_house, phone_frame.
+Sounds made for it: clapper, alarm_ring, freezer_open, freezer_shut, phone_buzz, splash, growl, crunch.
+Characters: jerome (lead, drawn faces), kid2, director, greensuit, plus this video's own copies with drawn faces
+nitt_mom, nitt_dad, nitt_grandma, nitt_painter, nitt_crew.
+A 30 fps reference: put `plan_story.FPS = 30` in the clip's story.py (clip only). Draw at the reference size with
+`bounce/tools/story_render.py bounce/clips/<name> --res 720x1280 --samples 16 --quality final --jobs 3`.
+After a render, `tools/walk_check.py bounce/clips/<name> [--segs 3,7]` casts rays from every walking body and lists
+anyone passing through scenery (trees, benches, stair rails); seated or near-still bodies are skipped.
+
 ## 6. Assets added for this pipeline
 
 | path | what |

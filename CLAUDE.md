@@ -57,6 +57,7 @@ python tools/make_outfit.py shirt out.png --torso ... draw a plain shirt/pants t
 python tools/ref_transcript.py VIDEO --out DIR      write down a reference video's script (speech + its captions)
 python tools/make_sfx.py "words" --name meow --n 4  make a sound effect with ElevenLabs -> assets/sfx/meow_0..3.wav
 python tools/voice_pitch.py REF.mp4 bounce/clips/<name>  how high the reference narrator sits vs ours (-> voice.json)
+python tools/walk_check.py bounce/clips/<name>        after a render: finds anyone walking through scenery
 ```
 
 Where the newer tools are explained:
@@ -69,6 +70,8 @@ Where the newer tools are explained:
 Full rules: **bounce/STORY_PIPELINE.md** and **bounce/LESSONS.md**. Read **bounce/CORE.md** (their short version
 with an index) before staging a video, and look up the rest by section. The main ones:
 
+- **Quality bar:** every video must match not_in_this_town (draft 03): drawn faces that change 2-3 times a beat,
+  about a shot a second with close inserts, no empty shots (look at every one). CORE.md rule 30.
 - **Hook:** the rule is visible and something big moves in the first second.
 - **Places:** every line plays in the place it names; backgrounds have extras (`life`); no shot over 3 s.
 - **The picture shows what the line says:** every object, place and action a line names is on screen. `check`

@@ -32,6 +32,7 @@ ap.add_argument("--segs", default=None)
 ap.add_argument("--only-post", action="store_true")
 ap.add_argument("--ambience", action="store_true", help="add per-set ambience beds (off by default: user 2026-11-18)")
 ap.add_argument("--force", action="store_true", help="draw every segment again, even unchanged ones")
+ap.add_argument("--anyway", action="store_true", help="draw even if the video is below the standard (standard_check.py)")
 ap.add_argument("--jobs", type=int, default=3, help="segments rendered at the same time")
 ap.add_argument("--grade", default="vivid", help="colour grade preset from grade.py, or none")
 ap.add_argument("--music-db", default="21", help="music bed level under the voice, dB")
@@ -43,6 +44,15 @@ story = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(story)
 FPS = story.FPS
 segs = list(range(len(story.SEGMENTS))) if not args.segs else [int(s) for s in args.segs.split(",")]
+
+# ------------------------------------------------------------------ 0. the standard: no whole video is drawn below it
+if not (args.only_post or args.segs or args.anyway):
+    import standard_check
+    below, notes = standard_check.check(clip, story)
+    if below:
+        print("\n".join(below))
+        sys.exit("NOT DRAWN: %d thing(s) below the standard for new videos (bounce/tools/standard_check.py says how to fix "
+                 "them). --anyway draws it regardless: only if the user asks." % len(below))
 
 # ------------------------------------------------------------------ 1. render segments
 if not args.only_post:
@@ -118,6 +128,12 @@ for k, w in enumerate(words):
     text = w.strip('".,!?;:¿¡').lower()
     if text:
         caps.append([t0, t1, text, "word"])
+csp = os.path.join(clip, "caption_style.json")     # optional, this video only: {"base": 0.72 (how far down, 0.61 =
+if os.path.exists(csp):                           # house), "last_hold": 0.3 (seconds the final word stays after it is said)}
+    cs = json.load(open(csp))
+    if caps and "last_hold" in cs:
+        caps[-1][1] = min(caps[-1][1], times[-1][1] + cs.pop("last_hold"))
+    post.STYLES["word"].update(cs)
 data = dict(fps=FPS, captions=caps, effects=[])
 pfx = os.path.join(clip, "post_fx.json")          # timed picture effects (grade.py POST_FX): night tint, peephole
 t_post = time.time()

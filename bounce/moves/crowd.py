@@ -17,12 +17,11 @@ import act as A
 import sit as SI
 
 EXTRAS = ["ben", "zoe", "theo", "nora", "kai", "lily", "milo", "ivy", "dex", "teacher", "principal", "mayor", "jax"]
-_count = {}
 
 
 def _name(S):
-    k = _count.get(id(S), 0)
-    _count[id(S)] = k + 1
+    k = getattr(S, "extras_named", 0)
+    S.extras_named = k + 1
     return "x%d" % k
 
 

@@ -30,10 +30,10 @@ CHANNELS = {
     "root": ("x", "y", "z", "yaw", "ground", "pivot"),
     "torso": ("pitch", "roll", "twist"),
     "head": ("nod", "turn", "tilt"),
-    "larm": ("swing", "raise", "twist"),
-    "rarm": ("swing", "raise", "twist"),
-    "lleg": ("swing", "raise", "twist"),
-    "rleg": ("swing", "raise", "twist"),
+    "larm": ("swing", "raise", "twist", "bend"),       # bend = elbow / knee, drawn only in "fluid" videos (core/fluid.py)
+    "rarm": ("swing", "raise", "twist", "bend"),
+    "lleg": ("swing", "raise", "twist", "bend"),
+    "rleg": ("swing", "raise", "twist", "bend"),
 }
 DEFAULT = {"root.ground": 1.0}
 F30 = 1 / 30.0
@@ -313,6 +313,11 @@ class Actor:
         return self.ch[c].sample(t - self.lag.get(c.split(".")[0], 0.0))
 
     def sample(self, t):
+        out = self._pose_at(t)
+        post = getattr(self, "post", None)        # core/fluid.py: elbows and knees from the finished pose
+        return post(self, t, out, self._pose_at) if post else out
+
+    def _pose_at(self, t):
         out = {}
         for c in ALL:
             out[c] = self._raw(c, t)
@@ -675,6 +680,16 @@ class Scene:
                     loc=(x, y, z), yaw=w["yaw"],
                     joints={k: [round(x, 5) for x in v] for k, v in eul.items()},
                     face=a.face_at(t), vis=a.visible_at(t))
+                if getattr(a, "post", None):                          # elbows / knees (core/fluid.py)
+                    fr["actors"][a.name]["bend"] = {
+                        n: round(w["pose"][g + ".bend"], 3) for g, n in
+                        (("larm", "Left Arm"), ("rarm", "Right Arm"), ("lleg", "Left Leg"), ("rleg", "Right Leg"))}
+                    st_ = fr["actors"][a.name]
+                    z_ = st_["loc"][2]
+                    if z_ < 0 and not any(k[1] > 0 for k in getattr(a, "sink_keys", None) or []) \
+                            and getattr(a, "sink_start", 0.0) <= 0:   # a crouch, not a sinking: no pit in the floor
+                        st_["loc"] = [st_["loc"][0], st_["loc"][1], 0.0]
+                        st_["drop"] = round(-z_ / max(0.05, a.size_at(t)), 4)
                 if getattr(a, "girth_keys", None):                    # belly size 0..1 (plan_story sink/girth)
                     g = 0.0
                     for (t0, val, dur) in sorted(a.girth_keys):
@@ -713,6 +728,8 @@ class Scene:
             frames.append(fr)
         _hide_blocking_extras(self, frames)
         extra = {"look": self.look} if self.look else {}
+        if getattr(self, "fluid", None):
+            extra["fluid"] = self.fluid
         return dict(name=self.name, fps=fps, set=self.set, frames=frames, **extra, joint_order=JOINT_ORDER,
                     actors={a.name: a.avatar for a in self.actors},
                     ghosts={a.name: a.ghost for a in self.actors if getattr(a, "ghost", None)},

@@ -57,6 +57,8 @@ def render_key(data, cmd_opts, legacy=False):
             for dp, dn, fn in sorted(os.walk(path)):
                 dn.sort()
                 for f in sorted(fn):
+                    if "~" in f and not data.get("fluid"):
+                        continue               # blink / half-mouth pictures: only "fluid" videos show them
                     if not f.endswith((".pyc", ".DS_Store")):
                         stamp(os.path.join(dp, f))
     # The drawing code counts for every shot, but a saved set (render/setlib/<name>.py/.json, the ones with a .json)
@@ -86,6 +88,13 @@ def render_key(data, cmd_opts, legacy=False):
                                                        and stem not in names):
                 continue
             stamp(os.path.join(dp, f))
+    kits = os.path.join(HERE, "kits")          # shared builders some sets use (bounce/kits): count only for those sets
+    for n_ in sorted(names & set_files):
+        p_ = os.path.join(sdir, n_ + ".py")
+        if os.path.exists(p_) and "bounce_kits" in open(p_, encoding="utf8").read():
+            for f in sorted(os.listdir(kits)):
+                if f.endswith(".py"):
+                    stamp(os.path.join(kits, f))
     stamp(os.path.join(ROOT, "assets", "generated", "faces"))
     for av in sorted(set((data.get("actors") or {}).values())):
         stamp(os.path.join(ROOT, "assets", "avatars_classic", str(av)))
@@ -162,7 +171,8 @@ def main():
     if os.path.isdir(fdir) and not args.frames:
         for f in glob.glob(os.path.join(fdir, "*.png")):
             os.remove(f)
-    cmd = [blender_exe(), "-b", "--python", os.path.join(HERE, "render", "blender_render.py"), "--", bake, fdir,
+    pre = ["--python", os.path.join(ROOT, "blender", "fluid_limbs.py")] if data.get("fluid") else []   # elbows, knees
+    cmd = [blender_exe(), "-b"] + pre + ["--python", os.path.join(HERE, "render", "blender_render.py"), "--", bake, fdir,
            "--res", args.res, "--samples", str(args.samples), "--blur", str(args.blur), "--dof", str(args.dof)]
     if args.frames:
         cmd += ["--frames", args.frames]

@@ -1,0 +1,23 @@
+#!/usr/bin/perl
+# One Blender at a time on this Mac, across every Claude session.
+# settings.json "blender" points here, so everything that uses settings.blender_exe() queues by itself.
+# Takes a lock (waiting as long as needed), then BECOMES Blender. The system frees the lock when that Blender
+# ends, crashes or is killed, so it can never get stuck. To turn the queue off: set "blender" back to "".
+use strict; use warnings; use Fcntl ':flock'; use FindBin;
+my $blender = "/Applications/Blender.app/Contents/MacOS/Blender";
+my $parent = getppid();
+my $asked = time;
+$^F = 255;                                  # keep the lock open when this turns into Blender
+open(my $lock, '>>', $ENV{BLENDER_QUEUE_LOCK} || "/tmp/blender_queue_$<.lock") or die "blender_queue: $!\n";
+unless (flock($lock, LOCK_EX | LOCK_NB)) {
+    print STDERR "blender_queue: another Blender is running, waiting for a turn\n";
+    until (flock($lock, LOCK_EX)) { die "blender_queue: $!\n" unless $!{EINTR}; }
+}
+exit 1 if getppid() != $parent;             # whoever asked for this was stopped while it waited
+# Timing note for speed checks: asked, started, seconds waited, process id, command. Never stops a render.
+if (open(my $log, '>>', $ENV{BLENDER_QUEUE_LOG} || "$FindBin::RealBin/../blender_queue.log")) {
+    my $now = time;
+    print $log join("\t", $asked, $now, $now - $asked, $$, join(" ", @ARGV) =~ s/\s+/ /gr), "\n";
+    close $log;
+}
+exec { $blender } $blender, @ARGV or die "blender_queue: cannot start Blender: $!\n";

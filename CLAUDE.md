@@ -47,7 +47,7 @@ python make_video.py check <name>                    finds staging problems: fix
 python make_video.py preview <name>                  quick low-res render (redraws only the beats that changed)
 python make_video.py review <name> [--beats 3,7]     small overview pictures of the video to look at
 python make_video.py final <name>                    full 1080x1920 -> bounce/clips/<name>/out.mp4
-  (default: 16 samples, quick lighting; add --light final for richer light, about twice as slow)
+  (default: 30 pictures a second, 8 samples, simple lighting; add --light final for richer light, much slower)
 python new_character.py ...                          make a character (see CHARACTERS.md)
 python tools/shop_search.py "words" --kind hair      search the Roblox shop, saves a picture grid of results
 python tools/get_face.py <id> --for <name> --as sad  give a character their own face for one expression
@@ -70,8 +70,12 @@ Where the newer tools are explained:
 Full rules: **bounce/STORY_PIPELINE.md** and **bounce/LESSONS.md**. Read **bounce/CORE.md** (their short version
 with an index) before staging a video, and look up the rest by section. The main ones:
 
-- **Quality bar:** every video must match not_in_this_town (draft 03): drawn faces that change 2-3 times a beat,
-  about a shot a second with close inserts, no empty shots (look at every one). CORE.md rule 30.
+- **Quality bar:** staged as richly as not_in_this_town: drawn faces, about a shot a second with close inserts, no empty
+  shots (look at every one). CORE.md rule 30.
+- **Movement standard, for every kind of video:** smooth "fluid" animation (elbows and knees bend, poses glide and settle,
+  breathing, blinks) and characters with their own expressions. `check` reports and drawing refuses a new video without them
+  (`bounce/tools/standard_check.py`); never use `--anyway` unless the user asks. Always start with `make_video.py new`. It is about
+  how WELL people move, not how much: calm, slow or still scenes are fine. How to act for it: STORY_PIPELINE "Fluid motion".
 - **Hook:** the rule is visible and something big moves in the first second.
 - **Places:** every line plays in the place it names; backgrounds have extras (`life`); no shot over 3 s.
 - **The picture shows what the line says:** every object, place and action a line names is on screen. `check`

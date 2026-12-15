@@ -108,11 +108,18 @@ Always read the contact sheets: the hook (`sheet_01`), the first appearance of e
     too (copy shared avatars, don't redraw them), 2-3 face changes a beat; about a shot a second with inserts on
     what each line names; act each line as a little sequence; and look at every shot with `review` before sending:
     no blank walls, sky or solid colour.
+    **Movement standard, any mood or pace** (user, 2026-12-15): smooth fluid animation with bending elbows and knees, and
+    every cast character with their own expressions that blink and talk. `check` reports FLUID / FACES and story_render refuses
+    to draw without them (`bounce/tools/standard_check.py`). It is about how well people move, NOT how much: let the story set
+    the amount (a tense, sad or quiet scene holds still and breathes). Design faces and gestures for THIS character and
+    story; don't copy another video's acting. Face never seen (helmet, robot): plan `"no_faces": {"<avatar>": "why"}`.
 31. A shot `on` a frame box aims near its TOP (about z + 0.8 x height), not its centre: put small-insert boxes low
     or the camera looks above the thing. A blank insert: read `segs/N/bake.json` `frames[i]["cam"]` target.
-32. Draw drafts at the reference's size with `bounce/tools/story_render.py bounce/clips/<name> --res 720x1280
-    --samples 16 --quality final --jobs 3` (redraws only changed beats); a 30 fps reference gets `plan_story.FPS = 30`
-    in the clip's story.py. Run `tools/walk_check.py bounce/clips/<name>` after a render: it finds people walking
+32. First look at every beat with the quick-look tool (`bounce/tools/story_stills.py bounce/clips/<name>`, minutes), then
+    draw drafts at the reference's size with `bounce/tools/story_render.py bounce/clips/<name> --res 720x1280
+    --samples 8 --quality preview --jobs 3` (redraws only changed beats). This is the standard (user, 2026-12-15: 30 fps,
+    8 samples, simple light, fluid motion; a hand-written story.py needs `plan_story.FPS, plan_story.MOTION = 30,
+    "fluid"`). A video from before that date keeps the settings in its STATE.md. Run `tools/walk_check.py bounce/clips/<name>` after a render: it finds people walking
     through scenery, which `check` cannot see.
 
 33. Frame the whole subject: face shots show the whole face (people and creatures); any text (signs, boards,
@@ -175,9 +182,12 @@ P = bounce/STORY_PIPELINE.md, L = bounce/LESSONS.md. Heading text below is exact
 | stairs/closed-room cameras, sleepers in beds | `### Gotchas: closed rooms, stairs and sleepers` | L |
 | acting out lines, throws, chase (`track`) shots, set depth | `### Gotchas: acting out lines, throws and chase shots` | L |
 | film set, studio, dressing room, supermarket freezer, lake, nested sets, giant phone, film props (clapper, coffee cup...) | `### Film-set kit` | P |
+| Christmas street, living room, hall and stairs, gifts, mail truck, spinning clock, something falling off a face | `### Christmas kit` | P |
 | zoo animals, food props, `throw`, coin pop/rain, pull-ups, throw_field/bar_street/food_shop/garage, flyover lands | `### Throwing-food kit` | P |
 | night-time house/street/hall/stairs/bath/porch/cloud sets, `clap`/`flip` loops, `sit` sway, `spread` faces, pan/stove props, grinner colours | `### Night-story kit` | P |
 | where to add a creature, prop, set, verb, sound, effect, look | `## 4. Extending the engine` | L |
+| screens that play films, control room, portal, planets, fairground, DJ arena, dusk street, `rail` camera moves, quick-look sheets | `### Watcher kit` | P |
+| smooth movement, standard in new videos: elbows, knees, blinks, moving mouths | `### Fluid motion` | P |
 | misc gotchas (hair, python venv, flyers, lying shots, voice splicing, crowd, hit with force) | `## 5. Gotchas` | L |
 | verb argument list | top of `bounce/tools/plan_story.py` (docstring) | `sed -n 1,50p` |
 

@@ -25,5 +25,6 @@ def build():
         angles = [(a.split(",")[0], a.split(",")[1], float(a.split(",")[2])) for a in os.environ["ANGLES"].split(";")]
     S.duration = len(angles) * 4 / 24
     for i, (size, h, az) in enumerate(angles):
+        size = float(size) if size.replace(".", "").isdigit() else size      # "0.2,high,0" = the pair fills 0.2 of the frame
         C.shot(S, i * 4 / 24, [leo, mia], size=size, height=h, az=az, move="hold")
     return S

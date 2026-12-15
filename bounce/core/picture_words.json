@@ -93,7 +93,9 @@
    ],
    "need": [
     "held:mug",
-    "prop:mug"
+    "prop:mug",
+    "held:coffee_cup",
+    "prop:coffee_cup"
    ]
   },
   {
@@ -214,7 +216,9 @@
     "set:driveway",
     "set:capitol_plaza",
     "set:garage",
-    "prop:fridge_open"
+    "prop:fridge_open",
+    "set:snow_lane",
+    "set:xmas_hall"
    ]
   },
   {
@@ -277,7 +281,8 @@
    ],
    "need": [
     "set:bedroom",
-    "set:buddy_bedroom"
+    "set:buddy_bedroom",
+    "set:family_upstairs"
    ]
   },
   {
@@ -397,7 +402,8 @@
     "set:maze_hall",
     "set:maze_deadend",
     "set:long_hallway",
-    "set:stairwell"
+    "set:stairwell",
+    "set:family_upstairs"
    ]
   },
   {
@@ -408,7 +414,12 @@
    "need": [
     "set:bedroom",
     "set:buddy_bedroom",
-    "set:bathroom"
+    "set:bathroom",
+    "set:xmas_living",
+    "set:xmas_hall",
+    "set:family_upstairs",
+    "set:family_living",
+    "set:classroom"
    ]
   },
   {
@@ -435,7 +446,9 @@
     "set:night_town",
     "set:elder_porch",
     "set:bar_street",
-    "set:city_center"
+    "set:dusk_street",
+    "set:city_center",
+    "set:snow_lane"
    ]
   },
   {
@@ -455,7 +468,13 @@
     "set:elder_porch",
     "set:buddy_bedroom",
     "set:long_hallway",
-    "set:stairwell"
+    "set:stairwell",
+    "set:snow_lane",
+    "set:xmas_living",
+    "set:xmas_hall",
+    "set:family_living",
+    "set:family_upstairs",
+    "set:quiet_street"
    ]
   },
   {
@@ -922,7 +941,9 @@
    "need": [
     "prop:cereal_bowl",
     "set:dining_room",
-    "prop:pet_bowl"
+    "prop:pet_bowl",
+    "held:cereal_spoon",
+    "prop:cereal_box"
    ]
   },
   {
@@ -992,7 +1013,8 @@
     "set:maze_aerial",
     "prop:maze_slab",
     "set:attic_bedroom",
-    "set:hospital_room"
+    "set:hospital_room",
+    "set:family_upstairs"
    ]
   },
   {
@@ -1424,6 +1446,105 @@
    ],
    "need": [
     "set:bathroom"
+   ]
+  },
+  {
+   "words": [
+    "chimney"
+   ],
+   "need": [
+    "set:snow_lane",
+    "set:xmas_living"
+   ]
+  },
+  {
+   "words": [
+    "couch",
+    "sofa"
+   ],
+   "need": [
+    "set:xmas_living",
+    "set:home_dark"
+   ]
+  },
+  {
+   "words": [
+    "upstairs"
+   ],
+   "need": [
+    "set:xmas_hall",
+    "set:stairwell"
+   ]
+  },
+  {
+   "words": [
+    "flowers",
+    "bouquet"
+   ],
+   "need": [
+    "held:flower_bouquet",
+    "prop:flower_bouquet"
+   ]
+  },
+  {
+   "words": [
+    "chocolate",
+    "chocolates"
+   ],
+   "need": [
+    "held:chocolate_heart",
+    "prop:chocolate_heart"
+   ]
+  },
+  {
+   "words": [
+    "slippers"
+   ],
+   "need": [
+    "prop:blue_slippers"
+   ]
+  },
+  {
+   "words": [
+    "mistletoe"
+   ],
+   "need": [
+    "prop:mistletoe"
+   ]
+  },
+  {
+   "words": [
+    "beard"
+   ],
+   "need": [
+    "prop:santa_beard"
+   ]
+  },
+  {
+   "words": [
+    "truck"
+   ],
+   "need": [
+    "prop:mail_truck",
+    "prop:ice_cream_truck",
+    "model:truck"
+   ]
+  },
+  {
+   "words": [
+    "present",
+    "presents"
+   ],
+   "need": [
+    "held:gift_red",
+    "prop:gift_red",
+    "prop:gift_sack",
+    "prop:gift_sack_open",
+    "held:sack_hand",
+    "prop:present_blue",
+    "prop:present_purple",
+    "prop:present_yellow",
+    "set:xmas_living"
    ]
   }
  ]

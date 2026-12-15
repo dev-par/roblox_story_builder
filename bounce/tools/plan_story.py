@@ -65,6 +65,7 @@ import use as U  # noqa: E402
 
 F = anim.F30
 FPS = 24
+MOTION = None       # default for a plan without "motion". New clips' story.py (make_video.py STUB) sets FPS 30 and "fluid"
 AUTO = [("medium", "chest", 20), ("wide", "chest", -35), ("close", "chest", 10), ("medium", "high", 55),
         ("medium", "ground", -50), ("wide", "high", 120), ("close", "chest", -25)]
 
@@ -696,6 +697,77 @@ def sink_to(a, t, depth, dur=0.35):
         girth_to(a, t, depth / GIRTH_AT, dur)            # heavier = bigger belly (and back when lifted)
 
 
+def _look_times(plan, b, v, T0, i):
+    """Look values a set reads over time: "@w3+0.2" -> seconds in this beat, "clip:movies/fair/0001.jpg" -> the full
+    path of a file in the clip folder (so a changed movie redraws its shots). Everything else is left alone."""
+    if isinstance(v, dict):
+        return {k: _look_times(plan, b, x, T0, i) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_look_times(plan, b, x, T0, i) for x in v]
+    if isinstance(v, str) and re.match(r"@w\d+", v):
+        return round(_at(b, v[1:], T0), 4)
+    if isinstance(v, str) and v.startswith("clip:"):
+        return find_image(plan, v[5:], i)
+    return v
+
+
+def _rail_shot(S, sh, at, dur):
+    """Shot {"at": 0, "rail": [[t, [x, y, z], [tx, ty, tz], fov], ...], "ease": "smooth" | "linear" | "out" | "spline",
+    "sway": 0.06, "shake": ...}: the exact camera: it flies through these positions, looking at these targets
+    (t = seconds or "wN"). One key = a still camera. "spline" = one flowing move through 3+ keys (no stop at each). "sway" = slow handheld drift in studs (0 = locked off)."""
+    ks = [(at(k[0]), k[1], k[2], float(k[3]) if len(k) > 3 else 50.0) for k in sh["rail"]]
+    t = at(sh.get("at", 0.0))
+    t = 0.0 if t < 0.06 else t
+    ease = sh.get("ease", "smooth")
+    sway = float(sh.get("sway", 0.05))
+
+    flat = [(k[0], list(k[1]) + list(k[2]) + [k[3]]) for k in ks]
+
+    def slope(j, n):                                  # monotone tangents: flows through a key, never overshoots it
+        if j in (0, len(flat) - 1):
+            return 0.0
+        (a, x), (b_, y), (c_, z) = flat[j - 1], flat[j], flat[j + 1]
+        d0, d1 = (y[n] - x[n]) / max(1e-6, b_ - a), (z[n] - y[n]) / max(1e-6, c_ - b_)
+        return 0.0 if d0 * d1 <= 0 else 2 * d0 * d1 / (d0 + d1)
+
+    def pose_at(u):
+        if ease == "spline" and len(ks) > 2 and ks[0][0] < u < ks[-1][0]:
+            j = next(j for j in range(1, len(flat)) if flat[j][0] >= u)
+            (a, x), (c_, y) = flat[j - 1], flat[j]
+            h = max(1e-6, c_ - a)
+            w = (u - a) / h
+            v = [(2 * w ** 3 - 3 * w * w + 1) * x[n] + (w ** 3 - 2 * w * w + w) * h * slope(j - 1, n)
+                 + (3 * w * w - 2 * w ** 3) * y[n] + (w ** 3 - w * w) * h * slope(j, n) for n in range(7)]
+            s = [sway * math.sin(u * 1.7 + 0.4), sway * math.sin(u * 1.1 + 2.0), sway * math.sin(u * 2.3 + 1.1)]
+            return [q + d for q, d in zip(v[:3], s)], v[3:6], v[6]
+        if u <= ks[0][0] or len(ks) == 1:
+            p, q, f = ks[0][1:]
+        elif u >= ks[-1][0]:
+            p, q, f = ks[-1][1:]
+        else:
+            j = next(j for j in range(1, len(ks)) if ks[j][0] >= u)
+            a, c = ks[j - 1], ks[j]
+            w = (u - a[0]) / max(1e-6, c[0] - a[0])
+            w = w * w * (3 - 2 * w) if ease == "smooth" else (1 - (1 - w) ** 3 if ease == "out" else w)
+            p, q, f = [[x + (y - x) * w for x, y in zip(a[n], c[n])] for n in (1, 2)] + [a[3] + (c[3] - a[3]) * w]
+        s = [sway * math.sin(u * 1.7 + 0.4), sway * math.sin(u * 1.1 + 2.0), sway * math.sin(u * 2.3 + 1.1)]
+        return [x + d for x, d in zip(p, s)], q, f
+
+    def orbit(u):
+        p, q, f = pose_at(u)
+        d = [a - c for a, c in zip(p, q)]
+        L = max(0.01, math.sqrt(sum(x * x for x in d)))
+        return dict(tx=q[0], ty=q[1], tz=q[2], dist=L, az=math.degrees(math.atan2(-d[0], d[1])),
+                    el=math.degrees(math.asin(d[2] / L)), fov=f)
+    base = orbit(t)
+    c = S.cut(t, **base)
+    c.layer(lambda u: {k: v - base[k] for k, v in orbit(max(u, t)).items()})
+    c.info = dict(t=t, kind="rail", subjects=[], frame=base, fg=None)
+    for sk in sh.get("shake", []):
+        C.shake(c, at(sk[0]), at(sk[1]), amp=sk[2] if len(sk) > 2 else None)
+    return c
+
+
 def find_image(plan, ip, i=0):
     """A picture's png/jpg path, looked up in the clip folder, then the story_builder folder, then as given."""
     root_ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -786,7 +858,7 @@ def build_beat(plan, i):
     T0 = f0 / FPS
     S = anim.Scene("beat_%02d" % i, duration=(f1 - f0) / FPS, set_name=b.get("set", "baseplate"))
     if b.get("look"):
-        S.look = b["look"]
+        S.look = _look_times(plan, b, b["look"], T0, i)
     cast = plan.p["cast"]
     who = set(b.get("place", {})) | {d["who"] for d in b.get("do", []) if "who" in d}
     actors = {}
@@ -880,7 +952,7 @@ def build_beat(plan, i):
         elif verb == "hop":
             J.hop(a, t, scene=S)
         elif verb == "pose":
-            A.pose(a, t, d["pose"], face=d.get("face"))
+            A.pose(a, t, d["pose"], dur=d.get("dur"), face=d.get("face"))
             reactions.append((t, a))
         elif verb == "look":
             A.look(a, t, turn=d.get("turn", 0.0), nod=d.get("nod", 0.0))
@@ -987,6 +1059,8 @@ def build_beat(plan, i):
             on = d.get("on", "floor")
             if on == "floor":
                 st_ = dict(h=0.0)
+            elif on == "here":                       # a seat that is part of the set: sit at "place", "h" = seat height
+                st_ = dict(x=a.value("root.x", t), y=a.value("root.y", t), yaw=a.value("root.yaw", t), h=d.get("h", 2.0))
             else:
                 st_ = propinfo.seat(b.get("set", "baseplate"), on, list(S.props) + list(b.get("props", [])))
             st_["box"] = False
@@ -1313,9 +1387,15 @@ def build_beat(plan, i):
     for ev_ in b.get("sfx", []):                     # [name, at, gain] or [name, at, gain, length_seconds]
         S.effect(at(ev_[1]), "sfx", name=ev_[0], gain=ev_[2], dur=ev_[3] if len(ev_) > 3 else None)
     # shots
+    if plan.p.get("motion", MOTION) == "fluid":  # softer timing, living holds, elbows / knees, blinks (core/fluid.py)
+        import fluid
+        fluid.finish(plan, S, b, actors, at, T0, W)
     group = list(actors.values())
     if b.get("shots"):
         for sh in b["shots"]:
+            if sh.get("rail"):                       # exact camera keys: pull out of a screen, a long dolly-in
+                _rail_shot(S, sh, at, dur)
+                continue
             if sh.get("track"):                      # follow a MOVING prop or creature through the air / along a path
                 _track_shot(S, sh, at, i)
                 continue
@@ -1507,6 +1587,9 @@ def _auto_shots(S, i, group, falls, walkers, reactions, dur):
 
 def load(clip):
     plan = Plan(clip)
+    if plan.p.get("motion", MOTION) == "fluid":
+        import fluid
+        fluid.install(A, W, C)
     segs = plan.segments()
 
     def build(index=None):

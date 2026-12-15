@@ -1283,6 +1283,16 @@ except ModuleNotFoundError as _e:
     if _e.name != "mirrorlib":
         raise
 
+for _lib in ("homelib", "bricklib", "xmaslib"):                # family-home props (doors, switch, wall letters); toy brick city
+    try:
+        _libmod = __import__(_lib)
+        BUILDERS.update(_libmod.BUILDERS)
+        LABELS.update(getattr(_libmod, "LABELS", {}))
+        SCREENS.update(getattr(_libmod, "SCREENS", {}))
+    except ModuleNotFoundError as _e:
+        if _e.name != _lib:
+            raise
+
 
 def build(name, parent=None):
     k = Kit("prop_" + name)

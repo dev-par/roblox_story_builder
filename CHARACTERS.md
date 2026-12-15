@@ -132,12 +132,18 @@ consistent style, no key needed. Pick a different look per character:
 
 ```
 python tools/draw_face.py hero --eyes round --iris "#7a4a24" --eye-size 1.2 --brows thick --freckles --sheet look.png
+# a full set includes the blink + half-open mouth pictures; add them to an OLDER set with: --blinks + the same options
+python tools/draw_face.py dad --eyes dot --glasses --glasses-color "#222222"     # drawn glasses on every expression
+python tools/draw_face.py santa --raise-by 95     # whole face higher, so a beard does not cover the mouth
 python tools/draw_face.py host --eyes anime --iris "#b46cf5" --lashes --brows thin --brow-color "#6b21a8" --blush
 python tools/draw_face.py elder --eyes dot --eye-size 0.85 --brows bushy --brow-color "#f4f4f4" --wrinkles
 ```
 
 Eyes: round (white with a coloured iris), anime (tall shiny iris), dot (classic), sleepy. Brows thin/thick/bushy/
 none in any colour; freckles, blush, lashes, wrinkles. `--sheet` saves every expression on one picture to look at.
+Extra expressions (2026-12-14, drawn sets only): `rage` (an ANGRY scream with teeth; `scream` alone reads as fright) and
+`gritted` ("it's fine" through the teeth). Angry eyelids now slope down toward the nose; sets drawn before that date
+look sad when angry under a fringe: redraw with the character's own options plus `--only angry,furious,evil,rage,gritted`.
 The main character should get the biggest, most memorable eyes (`--eye-size 1.2`) and a mark of their own
 (freckles, a brow colour).
 
@@ -182,6 +188,19 @@ blender -b --python bounce/render/blender_render.py -- <dir>/bake.json <dir>/r -
 
 Each face is held for 4 frames; render frames 3, 7, 11, ... (the 3rd frame of each), because the cut between
 faces blurs.
+
+## Hoods, masks and armour (a hooded or masked hero)
+
+Never build a hero's clothes out of boxes in code: next to real Roblox clothes it looks like a Blender model. Get them
+from the shop. Worked example: `projects/my-videos/fourth_wall_rebuild/build_watcher.py` (the `watcher`).
+- Search words that work: "oversized hoodie hood", "hooded hoodie head" (kind hat), "cyber visor" (kind face), "half face mask",
+  "techwear jacket" (kind shirt), and **"[R6] techwear" / "tactical"** for real 3D armour that fits our blocky bodies
+  (one item for the body, one for each arm). Plain 3D jackets ("layered clothing") do not fit: avoid them.
+- A cropped shirt shows skin at the waist: give the character a dark `--skin`.
+- The shop's colours are often too dark or too grey: multiply the item's picture by a colour (see `recolor`). Dark enough to be
+  mysterious, light enough that straps and folds still show at night. Test in the darkest set he visits.
+- Anything whose id starts with `glow` shines in sets that call `worldkit.glow_parts()`: visor, eye marks.
+- Eyes behind a mask must sit ABOVE the mask's edge, or every expression looks cut off. Angry = OUTER ends up, like \\ /.
 
 ## Hair that covers the eyes
 

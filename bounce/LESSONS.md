@@ -114,6 +114,14 @@ videos, these are the parts to carry into every video (whatever the genre: a bri
   (`knock_pose`, `knuckle`, the door helpers). Hand-build a pose (joint values) when no stock move reaches the
   target; three_knocks_v2 hand-built about 20 poses a minute, other videos 0-9.
 
+### The movement standard (2026-12-15)
+The user loved santa_and_mom for HOW it moves: smoothness, custom expressions, bending elbows. A first version of the check
+also demanded a number of actions a second; the user rejected it: "very specific to Santa... has to be completely
+generalized to any possible video, even one that doesn't require as much motion". So: never turn one video's pace into a rule.
+Tested by rebuilding 16 older videos with fluid motion: no crashes, about two thirds fewer sudden jumps in speed on the four
+measured. It found two faults one video had never shown (a shock while still sitting up froze the body too high; an elbow stayed
+bent into the next action). After changing `core/fluid.py`, test it on several different videos, not only the current one.
+
 ### The quality bar: what turned a "not up to par" draft into the approved one (2026-12-14, not_in_this_town)
 not_in_this_town draft 02 was rejected ("facial expressions aren't great, some shots are just empty"); draft 03,
 restaged the three_knocks_v2 way, was approved as "the quality that's expected on every single video going forward".
@@ -280,11 +288,13 @@ must start still, or be framed with a shot that tracks it. **So always read the 
 
 | to add | where |
 |---|---|
+| smoother, livelier movement | on by itself in new videos (STORY_PIPELINE "Fluid motion"); timing and life in `core/fluid.py`, bending limbs in `blender/fluid_limbs.py` |
 | a creature (cat, dog, bugs) | `render/creatures.py`: a `def`, the `STYLES` list, the `build()` branch. Use in a beat: `"turkeys": [{"id","style":"cat:sit","at":[x,y,yaw],"walk":[["w3",x,y]],"speed","show","hide","petted_by":["leo"]}]` |
 | an animal that acts (faces, head turns, meows) | the `kitty` creature (STORY_PIPELINE "Acting cats"); another animal: copy its rig pattern (pivots + face groups in `creatures.py`, keys in `plan_story._kitty_rig`, animation in `sets.update_rigs`) |
 | a monster or any creature with joints | name its pivots `rig_<joint>` in `creatures.py`; `sets._update_joint_rigs` poses them, friendly keys go in a `plan_story._<name>_rig` (copy `_grinner_rig`; STORY_PIPELINE "Monsters") |
 | a prop | `render/proplib.py` builder + its name in the `BUILDERS` list + a size in `core/propinfo.py` |
 | an animal (no rig needed) | `render/zoo.py`: a builder + its name in `STYLES` (creatures.build calls it). New files only: safe while another session edits creatures.py |
+| a themed prop family | its own `render/<name>lib.py` + `core/<name>info.py` (copy `xmaslib`), then add the name to the two `for _lib in (...)` loops at the end of `render/proplib.py` and in `core/propinfo.py` |
 | a food / small prop family | `render/foodlib.py` (`BUILDERS`) + `core/foodinfo.py` (`PROPS` sizes, `hand=True`); merged into proplib/propinfo on import |
 | an effect without touching sets.py | `render/fx_more.py`: `fx_<kind>(e, f0, fps, rng)` + its name in `FX` (merged into `POWER_FX`) |
 | a word that needs evidence | `core/picture_words.json` (`creature:cat`, `prop:teddy`, `verb:pet`, `held:x`) |
@@ -336,6 +346,20 @@ checker allow the touch).
   set the arm; a long tool dips to the floor if the arm swings below horizontal.
 - **Moving a count of beats** (splitting one into two) shifts every index: reference hand-picked shots by the
   beat's text (`idx("some words")`) not by number.
+
+- **A sleeper under covers** (angry_words, 2026-12-15): the `quilt` prop over a `lie`. family_upstairs bed: sleeper at
+  (15.5, -12.3, z 2.62), quilt at (15.5, -8.95, 2.15), face frame (15.5, -13.3, 2.0; 2.5 x 1.8 x 1.7), shot `el` 50.
+  0.3 higher and the legs poke through; 0.2 lower and the quilt hides the mouth.
+- **Touching a wall or door beside you:** face the camera and raise the near arm (`rarm.raise` 84 = out to +x, screen
+  left). Facing the wall shows hair, and a forward `rarm.swing` puts the fist over the face.
+- **Writing on something:** stand just past the LAST letter, so neither hand nor body hides the word.
+- **Cups:** a held `mug` tips when the arm hangs; `coffee_cup` stays upright in a hanging or walking arm (and tips when
+  the arm is raised forward).
+- **An unlit lamp is dim, not black:** fx `lights` keeps 5% glow (`"floor"`); `"fade_to": "#hex"` melts a glow star
+  into the ceiling colour.
+- **Dark rooms need a light on the faces:** a soft moon fill from the camera's end plus ambient ~0.78. The room still
+  reads as night; below ~0.6 a dark-haired face disappears in medium shots, so end sad beats on a close.
+- **Angry means brows AND eyelids down to the nose.** Use `rage` for shouting, `gritted` for "it's fine".
 
 ## 5. Gotchas
 
@@ -430,3 +454,9 @@ checker allow the touch).
   with words, check its LABELS z against the board box's centre.
 - Floating `signs` always face +y. In a shot from the -y side (the camera on a stage looking at the crowd, or at
   someone who faces -y) you see the sign's blank back as a coloured board: leave the sign out there.
+- **Seated people and poses:** leave `torso.pitch` out of any `pose` dict while someone sits. It straightens the hips
+  and they pop up to standing on the chair. Move arms and head only.
+- **Showing what is on a held tablet or phone:** put the camera where the eyes are, just in front of the face (seated:
+  about 0.75 in front of the body's y, z 5, fov 80), looking down at the screen. Over the shoulder, hair hides it.
+- **A very long move (screen pull-out, street walk-in) earns its length** only if something new appears every second:
+  new pictures on the screens, a person entering, the next object popping in. Otherwise cut.

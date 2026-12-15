@@ -159,6 +159,12 @@ try:                                                 # mirror-story props (sizes
 except ModuleNotFoundError as _e:
     if _e.name != "mirrorinfo":
         raise
+for _lib in ("homeinfo", "brickinfo", "xmasinfo"):               # family-home props; toy brick city (builders: render/homelib.py, bricklib.py)
+    try:
+        PROPS.update(__import__(_lib).PROPS)
+    except ModuleNotFoundError as _e:
+        if _e.name != _lib:
+            raise
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 
 # Furniture tops per set: name -> (x0, y0, x1, y1, z). A prop "on" one gets z = top and x/y clamped inside.
@@ -180,6 +186,7 @@ SEATS = {
     "hospital_room": {"bed": (-7.0, -4.6, 0.0, 2.1), "visitor_chair": (-2.2, -4.0, 100.0, 1.62)},
     "party_yard": {"party_crate": (-3.5, 1.5, 8.0, 1.8)},
     "lab": {"lab_chair": (0.0, -2.8, 0.0, 2.0)},
+    "xmas_living": {"couch1": (3.6, -8.7, 0.0, 1.95), "couch2": (0.0, -8.7, 0.0, 1.95), "couch3": (-3.6, -8.7, 0.0, 1.95)},
     "attic_bedroom": {"bed": (-5.0, 3.5, -90.0, 2.15), "bed_edge": (-3.2, 3.5, -90.0, 2.15)},
 }
 SWING_SEATS = ((-2.2, 0.0), (2.2, 0.0))       # seat offsets inside a swing_set prop; seat top 1.66

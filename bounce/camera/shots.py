@@ -770,6 +770,18 @@ def shake(cam, t0, t1, amp=None, vamp=None, seed=7):
     swing. Returns t1."""
     lo, hi = P["shake_x"] if amp is None else (amp * 0.1, amp)
     vamp = P["shake_y"] if vamp is None else vamp
+    if P.get("shake_smooth"):                  # "motion": "fluid": rings like a hit and dies away, no jumps
+        ax, ay = 0.62 * hi, 0.62 * max(vamp, 0.45 * hi)
+
+        def ring(tt):
+            u = tt - t0
+            if u < 0 or tt > t1 + 0.12:
+                return {}
+            w = min(1.0, u / 0.035) * math.exp(-2.6 * u / max(0.1, t1 - t0)) * min(1.0, (t1 + 0.12 - tt) / 0.12)
+            return dict(sx=ax * w * (math.sin(u * 47.0 + seed) + 0.4 * math.sin(u * 71.0)),
+                        sy=ay * w * (math.cos(u * 41.0 + seed) + 0.4 * math.sin(u * 63.0 + 1.0)))
+        rig(cam).off(ring)
+        return t1
     rnd = random.Random(seed)
     steps, n, sgn = [], 0, rnd.choice((-1, 1))
     total = _fr(t1, t0)

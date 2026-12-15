@@ -378,4 +378,35 @@ def fx_leaves(e, f0, fps, rng):
                 t, s, first = t_end, -Ls / 2, False
 
 
-FX = dict(coin_pop=fx_coin_pop, coin_rain=fx_coin_rain, glint=fx_glint, snow=fx_snow, rain=fx_rain, leaves=fx_leaves)
+def fx_lights(e, f0, fps, rng):
+    """A light switch: every set light (and its glowing bulb) whose name starts with "group" goes off or on at t and stays
+    that way. t, group (default "" = all set lights), on=False, dur=0.04 (s; longer = a fade). Build the set with the
+    light ON; "on": true starts it off before t. Name lights and emissive materials with the same prefix in the set
+    (family_upstairs: hall_lamp, door_gap, desk_lamp, kid_lamp, star_glow)."""
+    import bpy
+    g, on = e.get("group", ""), bool(e.get("on", False))
+    # an unlit bulb is dim, not black: "floor" = the share of its glow that stays; "fade_to": "#hex" = it melts into that colour
+    floor, to = float(e.get("floor", 0.05)), e.get("fade_to")
+    f1 = f0 + max(1, int(round(e.get("dur", 0.04) * fps)))
+
+    def key(sock, attr, base, low=0.0):
+        for f, v in ((f0, low if on else base), (f1, base if on else low)):
+            setattr(sock, attr, v)
+            sock.keyframe_insert(attr, frame=f)
+    for ob in list(bpy.data.objects):
+        if ob.type == "LIGHT" and not ob.name.startswith(("fx_", "fxl_")) and ob.name.startswith(g) and (g or ob.data.type != "SUN"):
+            key(ob.data, "energy", ob.data.energy)
+    if g:
+        for m in bpy.data.materials:
+            if m.name.startswith(g) and m.use_nodes:
+                for n in m.node_tree.nodes:
+                    if n.type == "EMISSION":
+                        st = n.inputs["Strength"]
+                        key(st, "default_value", st.default_value, 1.0 if to else st.default_value * floor)
+                        if to:
+                            import sets
+                            c = n.inputs["Color"]
+                            key(c, "default_value", tuple(c.default_value), tuple(sets.hexcol(to)[:3]) + (1.0,))
+
+
+FX = dict(lights=fx_lights, coin_pop=fx_coin_pop, coin_rain=fx_coin_rain, glint=fx_glint, snow=fx_snow, rain=fx_rain, leaves=fx_leaves)

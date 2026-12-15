@@ -206,6 +206,12 @@ This makes `audio/vo_raw.*` (if there is none yet), tightens pauses, speeds the 
   on the word to stress, `...` for a beat of silence. It is used only for ElevenLabs; captions and timings still come
   from script.txt. Check the words match (ignore cues, case, punctuation) before spending credits. Use stability 0.5
   ("Natural"); 0.0 ("Creative") improvises extra words. With acting the read gets ~10 % longer; `--pause 0.7` trims.
+- **More emotion (2026-12-15, fourth_wall draft 02):** write one clear FEELING per line and let it change from line to line
+  ([laughing] -> [mocking, amused] -> [in awe] -> [hurt, voice breaking] -> [menacing]), not "low" and "mysterious" everywhere.
+  Record 3-4 takes at stability 0.5 and 0.0 and measure them (`projects/my-videos/fourth_wall_rebuild/voice_takes/record.py`,
+  `measure.py`: wrong words, pitch movement, change between lines, long gaps). 0.0 gave the most feeling with no extra words on
+  one script and a spoken "ha ha ha" on another, so always check the words. Keep the speed-up small (`--target` near the
+  reference's own length; 1.03x here instead of 1.18x): squeezing flattens the acting.
 - **Hold at the end:** a pause after the LAST word (`--pauses "...,<last word number>:2.0"`; numbers count from 0, so
   the last word of a 439-word script is 438) always goes after the whole voice (fixed 2026-12: it used to land in the
   gap before the last few words, splitting the final sentence). It leaves 2 s of silence, and
@@ -256,6 +262,9 @@ Saved sets (render/setlib/, metadata next to each; the docstring at the top of e
 
 | set | use it for | look |
 |---|---|---|
+| `quiet_street` | a suburb street of porch houses: neighbours, porch talk, a fence row (fences at x 15 / 45), mailbox spots (8, 3) and (38, 3), and a whole town of roofs from the air. Look keys `"windows"`, `"sun_disc": true` (a big sun: with `"base": "dusk"` and a rising `rail` camera = a real sunrise) | day / dusk / city_night |
+| `family_upstairs` | upstairs of a family house: hall with a ceiling light, the kid's room, the older brother's blue room. `"room": "guest"` erases the kid (same room, bare and white), `"lamp"`, `"time"` night / dawn / day, `"gap"` = light under the shut door, `"focus"` hall / kid / blue = which room the camera is in | night / room |
+| `family_living` | living room with a sofa, TV, blue front door (`"door": "open"`) and a big empty rug for toys. A wide thing on the rug (the brick city): stand people in FRONT of it (y 7+), never behind | room |
 | `attic_bedroom` | kid's attic bedroom at night, window over the city, hero poster, desk with a phone | room_night |
 | `hospital_room` | hospital room + nursery corner (bed, bassinet, toys, bunting) | room |
 | `party_yard` | birthday party on a driveway: house front, garage, HAPPY BIRTHDAY banner (env BANNER_TEXT), cake table, crate seat | day |
@@ -779,7 +788,7 @@ faces lit in close-ups.
 
 ```
 python bounce/tools/story_render.py bounce/clips/<name> --res 540x960 --samples 8 --jobs 4         # preview
-python bounce/tools/story_render.py bounce/clips/<name> --res 1080x1920 --samples 16 --quality preview --jobs 4   # final (same as make_video.py final)
+python bounce/tools/story_render.py bounce/clips/<name> --res 1080x1920 --samples 8 --quality preview --jobs 4   # final (same as make_video.py final)
 python bounce/tools/story_render.py bounce/clips/<name> --only-post        # re-grade / re-caption / re-mix only
 ```
 
@@ -855,6 +864,16 @@ Built for the throwing_food rebuild; all general.
   animals ("walks up to the door"), flyovers and flying creatures. Cut away before a falling object hits the ground
   (the camera follows it into the ground). A throw = 3 cuts: thrower medium -> track the food -> the landing spot
   (frame box) with the animal arriving.
+- **Light switch** (`render/fx_more.py`, 2026-12-14): `{"kind": "lights", "at": "w9", "group": "hall_lamp", "on": false,
+  "dur": 0.04}` turns the set's lights AND glowing bulbs whose name starts with `group` off (or on) mid-shot; `dur` 0.4 =
+  a fade. Build the look with that light ON. Groups in `family_upstairs`: hall_lamp, door_gap, desk_lamp, floor_lamp,
+  kid_lamp, star_glow / glow_star (the ceiling stars). Pair it with props `light_switch` (hide) / `light_switch_off` (show).
+- **Family-home props** (`render/homelib.py`): `room_door`, `room_door_kid` ("text" = the sign), `light_switch(_off)`,
+  `mailbox_name`, `hairbrush` and `marker` (held), `step_stool` (stand on it: raised 1.3), `quilt` (over a sleeper, see LESSONS), `clock_1`..`clock_12` (wall clock at h:00), `plush_bunny`, `kid_drawing`,
+  `folded_towels`, `scrawl_A..Z` = hand-written letters: show them one by one on the words to write a name on anything.
+- **Toy bricks** (`render/bricklib.py`): `brick_city`, `brick_city_smashed`, `brick_pile`, `brick_tower_wobbly`, held
+  `brick_red/blue/yellow`. Sounds made for these: `switch`, `scribble`, `brick_click`, `bricks_fall`, `vanish`, `kid_sing`,
+  `kid_breath`.
 - **Coins** (`render/fx_more.py`, beat `"fx"`): `coin_pop` (`pos`, `n`, `label` "+1" rises and fades),
   `coin_rain` (`pos` = ground centre, `area` [w, d], `n`, `dur`, `height`), `glint` (a soft glow ball that swells:
   treasure, magic food). Sounds: `coin`, `poof`, `fall_whistle`, `roar`, `boom`, `wings` (made with make_sfx, git-ignored).
@@ -931,10 +950,101 @@ soup_bowl, present_blue/purple/yellow, banner (words), warning_sign, chalkboard 
 Sounds made for it: clapper, alarm_ring, freezer_open, freezer_shut, phone_buzz, splash, growl, crunch.
 Characters: jerome (lead, drawn faces), kid2, director, greensuit, plus this video's own copies with drawn faces
 nitt_mom, nitt_dad, nitt_grandma, nitt_painter, nitt_crew.
-A 30 fps reference: put `plan_story.FPS = 30` in the clip's story.py (clip only). Draw at the reference size with
-`bounce/tools/story_render.py bounce/clips/<name> --res 720x1280 --samples 16 --quality final --jobs 3`.
+New clips are 30 fps already. Draw drafts at the reference size with
+`bounce/tools/story_render.py bounce/clips/<name> --res 720x1280 --samples 8 --quality preview --jobs 3`.
 After a render, `tools/walk_check.py bounce/clips/<name> [--segs 3,7]` casts rays from every walking body and lists
 anyone passing through scenery (trees, benches, stair rails); seated or near-still bodies are skipped.
+
+### Watcher kit: screens that play films, worlds, exact camera moves (2026-12, fourth_wall)
+Someone who watches every world from a control room and speaks to the viewer. Worked example:
+`projects/my-videos/fourth_wall_rebuild/` (`make_feeds.py` -> `make_movies.py` -> `make_plan.py`).
+
+| set | use it for | facts that matter |
+|---|---|---|
+| `watch_room` | a neon control room with five big monitors, a console, a swivel chair | look keys `screens`, `chair_yaw`, `globes`, `chair`; sit with `{"do": "sit", "on": "here", "h": 2.3, "seated": true}` at `[0, 0, 180]` |
+| `world_void` | the dark between worlds: `"mode": "portal"` (a gateway someone walks into) or `"worlds"` (a cloud of planets and glass globes, `"burst": [t0, t1]` pops them in) | no actors needed in `worlds` |
+| `fair_ground` | a magical night fair: turning Ferris wheel and carousel, FREE ADMISSION arch, FREE PRIZES booth | look key `turn` = speed; lamp poles at x +-9 |
+| `dj_arena` | a neon DJ battle with a bobbing crowd of about 250 and sweeping lights | actors in x +-8, y 2..16; DJs need `raised` 1.2 |
+| `bone_door` | a skeleton hand opens a dark front door | look keys `open_from`, `open_to`, `open_t0`, `open_t1` |
+| `dusk_street` | a violet suburban street at dusk, very long, with a lit window nook to stand in | lanes at x 0, +-4.8, +-9.3; pavement x +-9..15 is `raised` 0.35; nook person at `[-22, 6, -90]` `raised` 0.3 |
+| `neon_bedroom` | a viewer at night in a gaming chair; look key `phone` = a big phone that plays pictures | sit `"on": "here", "h": 2.2` at `[0, -2, 0]` |
+
+Full layouts are in each set file's header.
+- **A screen that plays a film:** film it first as its own small clip, save the pictures as `clips/<name>/movies/<film>/0001.jpg`...
+  at the video's frame rate, then `"screens": {"main": [[0, "clip:movies/a/0001.jpg"], ["@w5", "clip:movies/b/0001.jpg"], ["@w9", "off"]]}`.
+  `"@w5+0.2"` in any look value = that word's time. Old videos' `segs/N/frames` make good "other towns".
+- **`bounce/kits/worldkit.py`**: screens, film-in-a-globe, portals, planets, soft glows, the eye mark, glowing avatar
+  parts (accessory ids that start with `glow`). Kits live outside `bounce/render`, so changing one only redraws videos
+  whose sets use it (the set file must contain the comment `bounce_kits`).
+- **Exact camera moves:** shot `{"at": 0, "rail": [[t, [x,y,z], [tx,ty,tz], fov], ...], "ease": "smooth|linear|out|spline"}`. `spline`
+  flows through 3+ keys. To pull OUT of a screen, start where the screen's 9:16 middle strip fills the picture (strip height 10,
+  fov 50: 10.7 studs away). `check` complains about long shots: fine when the move is the point.
+- **post_fx kinds:** `glitch` (broken signal), `screen_edge` (the picture is a monitor), `black`.
+- **Captions landing on faces?** Put `{"base": 0.72}` in `<clip>/caption_style.json` (0.61 = the house height) and run
+  `story_render.py ... --only-post`. Also `"last_hold": 0.3` = the final word goes away before a cut to black.
+- **Quick look:** `python bounce/tools/story_stills.py bounce/clips/<name> [--segs 1,4]` draws 4 small pictures a second on overview
+  sheets in `<clip>/stills/`. Do this before every first render: it finds bad framing in minutes.
+- Characters: `watcher` (glowing eyes, hood), `ringmaster`, `viewer`, `storykid`, all with 28 drawn faces.
+
+### Fluid motion: smooth, living characters (THE STANDARD for every new video since 2026-12-15)
+
+On by itself in every video started with `make_video.py new`: its `story.py` sets `plan_story.FPS, plan_story.MOTION = 30,
+"fluid"` (a hand-written story.py needs that line too). Plan `"motion": "classic"` turns it off. Videos from before keep their
+own story.py and bake exactly as they did. Code: `bounce/core/fluid.py` (timing, life, elbows, knees,
+blinks, mouths) and `blender/fluid_limbs.py` (bends the limbs while drawing).
+
+**Standard drawing (user's choice, 2026-12-15): 30 fps, 8 samples, preview lighting.** Measured on santa_and_mom: the fluid
+animation itself costs under 1%; 60 fps doubles the time, 16 samples and final lighting about 3x together. The whole 66 s video: 12 min 45 s
+start to finish at 1080x1920, about 7 min at 720x1280 (it was 65 min at 720x1280 / 60 fps / 16 / final, part of it queueing). Use 60 fps or
+`--light final` only when the user asks.
+
+For each video:
+
+1. plan.json top level: `"narrator": "<cast name>"`: that one moves a little more.
+2. blink and mouth pictures: `tools/draw_face.py` now draws them with every full set (and saves the options in
+   `faces/look.json`). `check` reports characters without them (FACES) and drawing is refused. For an older
+   set add them with `--blinks <the same options>`; if the options are lost, draw the lead a new full set on a COPY of the
+   character, so older videos keep their faces.
+
+What you get without asking: poses that travel and settle instead of snapping, a small wind-up before big moves, breathing
+and weight shifts, heads that pulse on the spoken words, knees that bend in walks, crouches and landings, blinks, `talk` /
+`joy` / `scream` mouths that move, a tremble on screams.
+
+What to write differently:
+- Poses can bend elbows: `"arms.bend": 70` (0 straight .. 100). Swing lifts the upper arm forward, twist turns the forearm
+  across the body, `raise` opens it outward. `hands_on_head`, `hips`, `shrug`, `facepalm`, `think`, `shush`, `arms_crossed`,
+  `hug_self` already use it. An arm that holds a prop stays straight, so framed props do not move.
+- The story sets how much people move. In lively scenes 2-3 small actions per shot (look, gesture, react) beat one long pose;
+  in calm, tense or sad ones one slow action and a held look is right, and breathing and blinks keep it alive. While someone
+  talks, alternate two gestures, tick a finger wag with 3-4 poses 0.2 s apart, wind up 0.24 s before a shout (`huss()` in santa's make_plan.py).
+- Walks and turns take longer than before (a turn ~0.35 s): start turns 0.15-0.25 s earlier, start runs closer. Run `check` again.
+- A still freeze is now a choice: use the `still` verb ("Santa froze").
+- Before drawing, run `python bounce/tools/jitter.py bounce/clips/<name>`: it lists every sudden change of speed in the camera, bodies
+  and limbs. It caught a shake that hopped every few frames and legs that popped at each running step; stills showed neither.
+- Judge MOVEMENT, not stills: look at a strip of every 6th frame of each beat (`python bounce/tools/motion_strip.py bounce/clips/<name> <beat> out.jpg`), and watch for one-frame
+  flashes at cuts (something crossing the lens).
+
+### Christmas kit (2026-12, santa_and_mom)
+Sets (read each file's docstring for coordinates): **snow_lane** (snowy village street at night: red hero house with a
+porch, an openable-looking upstairs window and a porch roof people can stand on (`"raised": 11.6`), a neighbour's blue
+house, a NIGHT SHIFT factory, strings of bulbs, road for vehicles; porch actors need `"raised": 0.3`), **xmas_living**
+(family living room: couch seats couch1..3, fireplace, tree, hall doorway at x 12; look keys `table`, `fire` false),
+**xmas_hall** (upstairs landing with a closed, lit door to listen at + a staircase at x 30..50: climb with `walk` along
+x plus `fly` `"ease": "linear", "quiet": true`; each step is 1.5 long and 0.6 high).
+Props (`render/xmaslib.py`, sizes `core/xmasinfo.py`): held: `santa_letter:TEXT`, `flower_bouquet`, `chocolate_heart`,
+`tiny_dress`, `nice_list:TEXT`, `gold_key`, `gift_red`, `candy_cane`, `cereal_spoon` (with `eat`), `sack_hand`
+(`"arm": "down"`). Placed: `gift_sack`, `gift_sack_open` (spilled), `mail_truck` (front +x), `wreath`, `mistletoe`
+(string top at z 4.6 x scale), `santa_hat`, `santa_beard`, `blue_slippers`, `love_heart`, `cross_mark` (a big X),
+`hall_sign` ("text"). `cereal_box` now takes "text" (its red band).
+- **Keep reds readable:** the living room rug is navy so red pyjamas and Santa suits stand out. Look that works:
+  `{"base": "room", "exposure": 0.18, "ambient": {"color": "#fff0e0", "strength": 0.5}}`; camera height 4.9 close, 5.8 medium,
+  7+ for groups (lower shows mostly ceiling). Held `gold_key` stands upright, ring at the hand.
+- **A clock that spins ("all night"):** `clock_dial` + `clock_hour` + `clock_minute` at one pos, yaw 90; the hands get a
+  `path` whose 6th value (pitch) runs to -2160 / -300.
+- **Something comes off a person (beard, wig, mask):** two avatars, with and without it, at the same spot. On one word
+  `hide` the first, `show` the second and the loose prop, whose `path` falls to the floor.
+- **Same person, two outfits (the reveal):** shoot both in the same pose, size and az on neighbouring shots (a match cut).
+- Sounds made: sleigh_bells, ho_ho, truck_stop, kiss, wrap_paper, clock_fast, woman_scream, dog_huff, step_snow.
 
 ## 6. Assets added for this pipeline
 

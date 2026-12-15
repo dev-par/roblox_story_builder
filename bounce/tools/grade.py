@@ -106,7 +106,45 @@ def fx_peephole(x, a=1.0):
     return np.clip(out * edge + rim * np.array([0.55, 0.5, 0.42], np.float32), 0, 1)
 
 
-POST_FX = {"cold": fx_cold, "warm": fx_warm, "peephole": fx_peephole}
+def fx_glitch(x, a=1.0):
+    """Broken-signal glitch (a video being interrupted): colour channels split sideways, random slices slip, a few
+    bright bars and scan lines. Changes every frame (seeded by the picture)."""
+    h, w = x.shape[:2]
+    rng = np.random.default_rng(int(float(x[::16, ::16].sum()) * 1000) % (2 ** 32))
+    out = x.copy()
+    for _ in range(int(3 + 7 * a)):
+        y0 = int(rng.integers(0, h - 8))
+        y1 = min(h, y0 + int(rng.integers(h // 90, max(h // 90 + 1, int(h * 0.09)))))
+        out[y0:y1] = np.roll(out[y0:y1], int(rng.integers(-1, 2) * rng.uniform(0.02, 0.13) * w * a), axis=1)
+    d = max(1, int(w * 0.014 * a * rng.uniform(0.6, 1.4)))
+    out[..., 0] = np.roll(out[..., 0], d, axis=1)
+    out[..., 2] = np.roll(out[..., 2], -d, axis=1)
+    for _ in range(int(2 * a)):
+        y0 = int(rng.integers(0, h - 6))
+        out[y0:y0 + max(2, h // 220)] = out[y0:y0 + max(2, h // 220)] * 0.4 + np.array([0.35, 0.95, 1.0], np.float32) * 0.6
+    out[::4] *= 1 - 0.22 * a
+    return np.clip(out * (1 + 0.15 * a), 0, 1)
+
+
+def fx_screen_edge(x, a=1.0):
+    """A thin glowing cyan border, as if this picture is one of the monitors (the "every town you visit" montage)."""
+    h, w = x.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / w
+    line = np.clip(1 - np.abs(d - 0.012) / 0.005, 0, 1)
+    glow = np.exp(-np.maximum(d - 0.012, 0) / 0.02) * 0.35
+    k = (np.clip(line + glow, 0, 1) * a)[..., None]
+    x = np.where((d < 0.008)[..., None], x * (1 - a) + 0.02 * a, x)
+    return np.clip(x * (1 - k) + np.array([0.45, 0.95, 1.0], np.float32) * k, 0, 1)
+
+
+def fx_black(x, a=1.0):
+    """Fade / cut to black (amount 1 = fully black)."""
+    return x * (1 - a)
+
+
+POST_FX = {"cold": fx_cold, "warm": fx_warm, "peephole": fx_peephole, "glitch": fx_glitch, "screen_edge": fx_screen_edge,
+           "black": fx_black}
 
 
 def apply_post_fx(pairs, fps, fx_list, jobs=None):

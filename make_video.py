@@ -15,8 +15,8 @@
     python make_video.py review <name> [--beats 3,7]            small overview pictures of out.mp4 to look at
                                                                 (whole video 1 frame/s, or those beats 4 frames/s)
     python make_video.py final <name>                           1080x1920 final -> bounce/clips/<name>/out.mp4
-                                                                (16 samples, quicker "preview" lighting: about the
-                                                                time a 720x1280 final-lighting render used to take)
+                                                                (8 samples, simpler "preview" lighting; videos made
+                                                                before 2026-12-15 keep their 16 samples)
     python make_video.py final <name> --light final             richer light (ray tracing, finer shadows): about
                                                                 twice as slow; for videos whose lighting needs it
     python make_video.py cast                                   list the characters you can use
@@ -47,8 +47,16 @@ STUB = '''import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 import plan_story  # noqa: E402
+plan_story.FPS, plan_story.MOTION = 30, "fluid"     # the standard since 2026-12-15 (older clips keep their own story.py)
 FPS, SEGMENTS, frames_of, build = plan_story.load(os.path.dirname(os.path.abspath(__file__)))
 '''
+
+
+def new_standard(d):
+    """Made with today's stub (30 fps, fluid motion, 8 samples)? Older clips keep their old settings, so a small fix
+    to one of them redraws only what changed."""
+    p = os.path.join(d, "story.py")
+    return os.path.exists(p) and "plan_story.MOTION" in open(p, encoding="utf8").read()
 
 
 def clip_dir(name):
@@ -212,6 +220,11 @@ def cmd_check(a):
         for m in msgs:
             print("    - " + m)
         bad += len(msgs)
+    import standard_check                   # moves and acts like santa_and_mom (the standard for every new video)
+    msgs, notes = standard_check.check(d, st)
+    for m in notes + msgs:
+        print(m)
+    bad += len(msgs)
     print("%d beats checked, %d problem(s)" % (len(st.SEGMENTS), bad))
 
 
@@ -258,7 +271,8 @@ def cmd_review(a):
 
 def _render(a, extra):
     d = clip_dir(a.name)
-    subprocess.run([sys.executable, os.path.join(B, "tools", "story_render.py"), d] + extra, check=True)
+    subprocess.run([sys.executable, os.path.join(B, "tools", "story_render.py"), d] + extra
+                   + (["--anyway"] if getattr(a, "anyway", False) else []), check=True)
 
 
 def cmd_demo(a):
@@ -277,7 +291,7 @@ def cmd_demo(a):
     cmd_check(a)
     print("3/3 drawing the video (about 1-5 minutes)...")
     if a.final:
-        _render(a, ["--res", "1080x1920", "--samples", "16", "--quality", "preview", "--jobs", a.jobs])
+        _render(a, ["--res", "1080x1920", "--samples", "8", "--quality", "preview", "--jobs", a.jobs])
     else:
         _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"] + (["--force"] if a.force else []))
     print()
@@ -317,8 +331,9 @@ def main():
     ap.add_argument("--all", action="store_true", help="check: also list the beats that are ok")
     ap.add_argument("--beats", default=None, help="review: only these beats, e.g. 3,7 (4 frames a second)")
     ap.add_argument("--force", action="store_true", help="preview/final: draw every segment again, even unchanged")
+    ap.add_argument("--anyway", action="store_true", help="preview/final: draw even if the video is below the standard")
     ap.add_argument("--res", default="1080x1920", help="final: picture size (1080x1920 gets YouTube's 1080p)")
-    ap.add_argument("--samples", default="16", help="final: render samples")
+    ap.add_argument("--samples", default=None, help="final: render samples (default 8; 16 for clips from before 2026-12-15)")
     ap.add_argument("--light", default="preview", choices=["preview", "final"],
                     help="final: lighting. preview (default, 2026-12-14: half the time, near-identical look) or final "
                          "(ray tracing + finer shadows, about twice as slow)")
@@ -345,6 +360,7 @@ def main():
         _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
     elif a.cmd == "final":
+        a.samples = a.samples or ("8" if new_standard(clip_dir(a.name)) else "16")
         _render(a, ["--res", a.res, "--samples", str(a.samples), "--quality", a.light, "--jobs", a.jobs]
                 + (["--force"] if a.force else []))
     elif a.cmd == "dub":

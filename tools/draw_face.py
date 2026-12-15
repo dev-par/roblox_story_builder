@@ -15,9 +15,12 @@ look so the cast doesn't share one face:
   --eye-size 1.0     bigger or smaller eyes;  --spacing 1.0  eyes further apart or closer
   --brows thin | thick | bushy | none,  --brow-color #hex
   --lashes           eyelashes;  --freckles (--freckle-color #hex);  --blush  rosy cheeks always;  --wrinkles  old age
+  --glasses          round glasses over the eyes on every expression (--glasses-color #hex)
+  --raise-by 70      move every feature up this many px (keeps the mouth above a beard)
   --line #hex        outline / mouth colour (default near-black)
 """
 import argparse
+import json
 import math
 import os
 import sys
@@ -47,6 +50,8 @@ E = {
     "scream":   dict(tilt=-12, lift=28, lid=0.0, low=0.0, pupil=0.6, mouth=("scream", 220, 230)),
     "angry":    dict(tilt=-24, lift=-14, lid=0.32, low=0.08, pupil=0.9, mouth=("frown", 170, 30)),
     "furious":  dict(tilt=-30, lift=-20, lid=0.38, low=0.12, pupil=0.75, mouth=("grit", 260, 80)),
+    "rage":     dict(tilt=-34, lift=-22, lid=0.26, low=0.06, pupil=0.6, mouth=("roar", 330, 230)),       # an angry scream
+    "gritted":  dict(tilt=-14, lift=-4, lid=0.16, low=0.22, pupil=0.6, mouth=("grit", 340, 96), sweat=True),  # "it's fine"
     "evil":     dict(tilt=-28, lift=-10, lid=0.42, low=0.15, pupil=0.7, mouth=("teeth", 330, 110)),
     "sus":      dict(tilt=-6, lift=0, lid=0.5, low=0.25, pupil=1.0, look=(36, 0), asym=1, mouth=("flat", 120, 0),
                      mouth_dx=40),
@@ -143,8 +148,9 @@ class Face:
             lid *= 0.55
         tilt = e.get("tilt", 0)
         if lid > 0:                                              # upper lid: cut a slanted band off the top
+                                                                 # (tilt < 0 = angry: the INNER end is lower)
             yl = cy - ry + 2 * ry * lid
-            k = (-tilt * 1.6 if tilt < 0 else tilt * 0.7) * (1 if side < 0 else -1)
+            k = (tilt * 1.6 if tilt < 0 else tilt * 0.7) * (1 if side < 0 else -1)
             g.polygon([(s(cx - rx - 20), 0), (s(cx + rx + 20), 0), (s(cx + rx + 20), s(yl - k)),
                        (s(cx - rx - 20), s(yl + k))], fill=(0, 0, 0, 0))
         if low > 0:
@@ -161,7 +167,7 @@ class Face:
                 if top - 2 <= y <= cy + ry - 2 * ry * low + 2:
                     d2.ellipse(self.box(x, y, 7, 7), fill=self.line)
             if lid > 0.02:
-                k = (-tilt * 1.6 if tilt < 0 else tilt * 0.7) * (1 if side < 0 else -1)
+                k = (tilt * 1.6 if tilt < 0 else tilt * 0.7) * (1 if side < 0 else -1)
                 half = rx * math.sqrt(max(0.0, 1 - ((top - cy) / ry) ** 2))
                 d2.line([(s(cx - half), s(top + k * half / (rx + 20))), (s(cx + half), s(top - k * half / (rx + 20)))],
                         fill=self.line, width=s(16))
@@ -234,6 +240,12 @@ class Face:
         elif kind == "wobble":
             pts = [(s(cx - w / 2 + w * u), s(cy + math.sin(u * math.pi * 3) * h)) for u in [i / 24 for i in range(25)]]
             d.line(pts, fill=line, width=lw, joint="curve")
+        elif kind == "roar":                                     # wide open, top and bottom teeth showing
+            bb = self.box(cx, cy + 12, w / 2, h / 2)
+            d.rounded_rectangle(bb, radius=s(70), fill=dark, outline=line, width=lw)
+            d.chord(self.box(cx, cy + h * 0.34, w * 0.28, h * 0.26), 180, 360, fill=tongue)
+            for (y0, y1) in ((cy + 12 - h / 2 + 12, cy + 12 - h / 2 + 62), (cy + 12 + h / 2 - 46, cy + 12 + h / 2 - 12)):
+                d.rounded_rectangle([s(cx - w / 2 + 42), s(y0), s(cx + w / 2 - 42), s(y1)], radius=s(14), fill=(255, 255, 255, 255))
         elif kind in ("open_smile", "teeth", "grit", "talk", "o", "scream", "open_frown"):
             if kind in ("open_smile", "teeth"):
                 bb = self.box(cx, cy - h * 0.15, w / 2, h)
@@ -292,8 +304,28 @@ class Face:
             d.polygon([(s(x), s(y - 60)), (s(x - 30), s(y)), (s(x + 30), s(y))], fill=(140, 200, 255, 255))
             d.ellipse(self.box(x, y + 5, 30, 30), fill=(140, 200, 255, 255))
 
+    def specs(self, eyes):
+        """round glasses: a rim round each eye (a faint white lens), a bridge and two short arms"""
+        col, r = hexc(self.o.glasses_color), 162 * self.o.eye_size
+        L = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+        d = ImageDraw.Draw(L)
+        (lx, y), (rx, _) = eyes
+        for cx in (lx, rx):
+            d.ellipse(self.box(cx, y, r, r), fill=(255, 255, 255, 34), outline=col, width=s(24))
+        d.arc(self.box((lx + rx) / 2, y - 8, max(30, (rx - lx) / 2 - r + 26), 34), 180, 360, fill=col, width=s(22))
+        d.line([(s(lx - r), s(y - 20)), (s(lx - r - 150), s(y - 44))], fill=col, width=s(22))
+        d.line([(s(rx + r), s(y - 20)), (s(rx + r + 150), s(y - 44))], fill=col, width=s(22))
+        self.img.alpha_composite(L)
+
     def draw(self, name):
+        name, _, blink = name.partition("~")             # "happy~half" / "happy~shut": the same face mid-blink
         e = E[name]
+        if blink:
+            if blink == "small":                         # the same face with its mouth half closed: talking, laughing
+                m = e["mouth"]
+                e = dict(e, mouth=(m[0], m[1] * 0.82, m[2] * 0.42))
+            else:
+                e = dict(e, eye="closed") if blink == "shut" else dict(e, lid=max(0.5, e.get("lid", 0)))
         self.img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
         d = ImageDraw.Draw(self.img)
         sp = 168 * self.o.spacing
@@ -306,6 +338,8 @@ class Face:
         for (cx, cy), side in zip(eyes, (-1, 1)):
             self.brow(d, cx, cy, side, e)
         self.mouth(d, e)
+        if self.o.glasses:
+            self.specs(eyes)
         o2 = self.o
         save = (o2.freckles, o2.blush, o2.wrinkles)
         o2.freckles = o2.blush = o2.wrinkles = False
@@ -328,13 +362,21 @@ def main():
     ap.add_argument("--freckle-color", default="#c8743c")
     ap.add_argument("--blush", action="store_true")
     ap.add_argument("--wrinkles", action="store_true")
+    ap.add_argument("--glasses", action="store_true", help="round glasses over the eyes")
+    ap.add_argument("--glasses-color", default="#1c1a1f")
+    ap.add_argument("--raise-by", type=int, default=0, help="move every feature up (px)")
     ap.add_argument("--line", default="#161214")
+    ap.add_argument("--blinks", action="store_true", help="only the blink frames (<name>~half, <name>~shut) and half-open mouths (<name>~small), "
+                                                             "for a set drawn before they came along (a full set includes them)")
     ap.add_argument("--only", help="comma list of expressions (default: all)")
     ap.add_argument("--out", help="folder (default: the character's faces folder)")
     ap.add_argument("--sheet", help="also save a sheet of the expressions on a skin-coloured square")
     ap.add_argument("--skin", default="#f2c9a0", help="sheet background (the character's skin)")
     o = ap.parse_args()
     names = o.only.split(",") if o.only else list(E)
+    extra = ["%s~%s" % (n, k) for n in names if "eye" not in E.get(n, {"eye": 1}) for k in ("half", "shut")] + \
+            [n + "~small" for n in ("talk", "joy", "scream", "terror", "grin") if n in names]
+    names = extra if o.blinks else names + extra         # blinks (open-eyed faces only) and half-open mouths come with every set
     out = o.out or os.path.join(ROOT, "assets", "avatars_classic", o.name, "faces")
     if not o.out and not os.path.isdir(os.path.dirname(out)):
         sys.exit("no character called %s (assets/avatars_classic/%s)" % (o.name, o.name))
@@ -343,9 +385,17 @@ def main():
     tiles = []
     for n in names:
         im = f.draw(n)
+        if o.raise_by:
+            up = Image.new("RGBA", im.size, (0, 0, 0, 0))
+            up.paste(im, (0, -o.raise_by))
+            im = up
         im.save(os.path.join(out, n + ".png"))
         tiles.append((n, im))
     print("%d faces -> %s" % (len(tiles), out))
+    if not o.out:                                        # the look, so anyone can add to the set later in the same style
+        json.dump({k: v for k, v in vars(o).items() if k not in ("out", "sheet", "only", "blinks", "name")},
+                  open(os.path.join(out, "look.json"), "w"), indent=1)
+    tiles = [t for t in tiles if "~" not in t[0]] or tiles
     if o.sheet:
         cols = 7
         rows = (len(tiles) + cols - 1) // cols

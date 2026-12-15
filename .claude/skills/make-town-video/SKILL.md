@@ -110,6 +110,10 @@ Then fill in every beat:
   `[x, y, yaw]`, yaw 0 faces the camera), `"do"` (actions on words: `"at": "w3"` = the 4th word of that beat).
 - **Beat 1 is the hook:** the rule happening with big motion from the first frame (run, fall, crash, crowd...).
 - Every object, place and action a line names must be on screen (props, `hold`, verbs). See STORY_PIPELINE.
+- **Movement standard (any mood or pace):** new videos get the smooth fluid animation by themselves. Give every character in
+  `cast` their own drawn expressions before staging (copy an older character first, so older videos keep their faces);
+  `check` reports FLUID / FACES and drawing is refused until they are fixed. How MUCH people move is the story's choice: busy
+  for comedy, still and breathing for tension or sadness. Act for this character and line, don't copy another video.
 - **Meet the quality bar** (CORE rule 30, LESSONS `### The quality bar`; the approved example is
   `projects/my-videos/not_in_this_town_rebuild/make_plan.py`): hand-pick about a shot a second, with close inserts
   on what each line names (`"shots"`; sizes `wide`, `medium`, `close`, `xclose`); give leads and every on-screen side
@@ -161,7 +165,7 @@ You can offer the preview to the user too: `bounce/clips/<name>/out.mp4` (small,
 
 ## 7. Final
 
-Tell the user: "Now drawing the full-quality video. This is the slow part: roughly 5-30 minutes depending on the
+Tell the user: "Now drawing the full-quality video. This is the slow part: roughly 13 minutes per minute of video, depending on the
 length and your computer. I'll tell you when it's done."
 
 ```

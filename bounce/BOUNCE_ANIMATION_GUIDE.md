@@ -1,5 +1,7 @@
 # The Bounce Animation Style — Complete Guide
 
+> Older snappy style, kept for engine work. New videos use fluid motion (STORY_PIPELINE `### Fluid motion`, `core/fluid.py`).
+
 How to animate Roblox R6 characters with the snappy, bouncy, "alive" feel of the top Roblox skit Shorts, and how
 our engine produces it automatically. Everything here was measured frame by frame from reference videos and then
 rebuilt, rendered, critiqued and re-tuned until our renders matched the reference timing to within about a frame.

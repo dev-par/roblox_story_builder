@@ -1,5 +1,7 @@
 # The bounce style — replication bible (v1, 2026-11-17)
 
+> Older snappy style, kept for engine work. New videos use fluid motion (STORY_PIPELINE `### Fluid motion`, `core/fluid.py`).
+
 Reverse-engineered from three Potemer Roblox Shorts (Shower Curtain, Family Groceries, Forsaken Slap — 85M
 views), 967 frames at 30 fps plus 60 fps checks. Sources: `analysis/motion_*.md`, `analysis/camera_look.md`,
 `analysis/curves.md`. Frame counts are **30 fps frames (fr)**; the engine works in seconds, so 1 fr = 1/30 s.

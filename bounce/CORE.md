@@ -85,10 +85,9 @@ Always read the contact sheets: the hook (`sheet_01`), the first appearance of e
 18. Loud = everything at once: shot `shake`, `soundwave` fx, a soft `flash`, a bigger sound. One alone reads "a bit loud".
 19. Test anything new (creature, prop, set) on its own first, one frame per option side by side. In test renders hold each variant 4 frames and look at the 3rd.
 20. `preview` redraws only the beats whose pictures changed since the last render (it prints "N drawn, M reused"), so
-    a fix round costs minutes. A first full 2.5 min preview is 8-30 min (heavy sets with many lights are slowest):
-    tell the user first, and never render in two sessions at once. Look with `make_video.py review <name> --beats 3,7`.
+    a fix round costs minutes. Tell the user before a long first render. Sessions queue for Blender by themselves. Look with `make_video.py review <name> --beats 3,7`.
 21. Contact sheets: read them before sending any draft. A blank or foggy shot is a camera inside a building: read `segs/N/bake.json` `frames[0]["cam"]`.
-22. Never start `final` (1080x1920, about 15-25 min for a 2.5 min video; plug in the laptop) until the user approved the preview.
+22. Never start `final` (1080x1920, about 13 min per minute of video; plug in the laptop) until the user approved the preview.
 23. Generate plan.json from a `make_plan.py` in your own videos folder (not by hand); edits become code edits. Don't use broad `sed` on it.
 24. Closed rooms, corridors and stairs: clamp shot `az` (bedroom +-10, hall/stairs +-4); `height` is absolute studs, so a steep staircase needs a camera number above the steps (LESSONS `### Gotchas: closed rooms, stairs and sleepers`). Hand-pick one wide + one medium per beat instead of random angles.
 25. `check` passing does not mean the line is acted out: it sees named things, not actions. Write a per-line shot list first (what moves, from where to where, which shot sees it start and end); anything that travels gets a `track` chase or a start/end cut pair; a throw is three cuts (wind-up, chase, landing). Test-render every chase: they crash into hills, poles and clouds (LESSONS `### Gotchas: acting out lines, throws and chase shots`).
@@ -162,7 +161,7 @@ P = bounce/STORY_PIPELINE.md, L = bounce/LESSONS.md. Heading text below is exact
 | clothing, textures, collisions, sound balance | `### v3 rules` | P |
 | turkeys/creatures, spot shots, box props, `loop` verb | `### Plan features added for cold_turkey` | P |
 | follower crowds | `### Follower crowds` | P |
-| dubs (translated versions) | `### Translated versions (dubs)` ; `## 7. Translated versions` | P |
+| dubs (translated versions) | `## 7. Translated versions` | P |
 | no phasing, line of sight, `sink`, `selfie`, `photo` | `### selfie_pound additions` | P |
 | hand props, belly, holes | `### Hand props and belly` | P |
 | bugs, flying, `hug`, `high_five`, `draw`, `scoop`, more props and sets | `### Cooties kit` | P |
@@ -175,9 +174,8 @@ P = bounce/STORY_PIPELINE.md, L = bounce/LESSONS.md. Heading text below is exact
 | check tags, delivery checklist | `## 5. Check before delivering` | P |
 | sfx, font, music assets | `## 6. Assets added` | P |
 | order of work, test-render, contact sheet commands, rebuilding a reference | `## 1. Order of work` | L |
-| speeds, facing, az, portrait frame, falling things, glow, pauses, night looks | `## 2. Numbers and rules of thumb` | L |
+| small props, falling things, glow, pauses, loud and far-away sounds, night looks | `## 2. Numbers and rules of thumb` | L |
 | what `check` cannot see | `## 3. What` | L |
-| signs, `raised`, facing pairs, +x is left | `### Gotchas: monsters, stages and signs` | L |
 | camera position bug, window sets, TV pictures, blackouts, stairs, dropping things, faces | `### Gotchas: cameras, pictures, darkness and faces` | L |
 | stairs/closed-room cameras, sleepers in beds | `### Gotchas: closed rooms, stairs and sleepers` | L |
 | acting out lines, throws, chase (`track`) shots, set depth | `### Gotchas: acting out lines, throws and chase shots` | L |

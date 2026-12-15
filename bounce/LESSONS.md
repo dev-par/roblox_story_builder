@@ -1,4 +1,4 @@
-# Lessons from real videos (read before staging a video)
+# Lessons from real videos (look up by section: CORE.md has the short version and an index)
 
 Everything here was learned the hard way making real videos. It is about the engine, not one story.
 
@@ -17,26 +17,17 @@ Everything here was learned the hard way making real videos. It is about the eng
    `script.txt` and `audio/vo_raw.mp3` in a folder of your own (it can sit next to the repo, outside it: the user's
    scripts and plans are their content, so `my-videos/` and `scripts/*.md` are git-ignored here) so the video can be
    rebuilt, because `bounce/clips/` is not tracked by git either.
-4. **Loop: check → preview → read the contact sheets → fix.** A full preview is about 4-5 minutes.
-5. **`preview` and `final` redraw only what changed.** Each segment remembers a fingerprint of its baked scene, the
-   render settings, the drawing code, its characters' files and any picture it shows (`segs/N/render_key.txt`);
-   an unchanged segment keeps its frames. So a fix round redraws only the beats you edited. A re-voice or a new
-   `--pauses` changes the word times of most beats, so most of them redraw once. `--force` redraws everything
-   (e.g. after changing a texture file the fingerprint doesn't cover: set models and textures in `assets/`).
-   **Re-render only what changed, by hand:** `python bounce/tools/story_render.py bounce/clips/<name> --segs 20 --samples 8`
-   (frames land in `bounce/clips/<name>/segs/N/frames/`, and it re-joins `out.mp4`). Use it to try a camera angle in
-   seconds instead of re-rendering everything. It only works while the **timings are unchanged** since the last full
-   render: after a re-voice or a new `--pauses`, every later beat shifts and the join fails ("segment 17 has 53
-   frames, expected 61"). Then run a full `preview` once, and use `--segs` again after that.
-   **Test-render only the beats you changed before every full render** (`--segs a,b,c`, a few minutes) and look at
-   their frames (`segs/N/frames/`): a full 540x960 render of a 2.5-minute video is about 30 minutes, and in one
-   video three quick test rounds caught a mirrored picture, a camera backed out through a window and cameras inside
-   far buildings, each of which would have cost a full render. If the timings or the beat count changed, the
-   segments still render and only the final join fails (missing `bake.json` / wrong frame count): that is fine for
-   a test, look at the frames. Tell the user before every long render how long it takes, so it doesn't look stuck,
-   and don't render in two sessions at once (they share the CPU and both slow down).
-6. **Never start `final` until the user approved the preview.** `final` is about an hour of heavy CPU (3 Blender
-   processes): keep the laptop plugged in.
+4. **Loop: check → preview → read the contact sheets → fix.**
+5. **`preview` and `final` redraw only what changed** (a fingerprint per segment, `segs/N/render_key.txt`). A re-voice or a
+   new `--pauses` shifts most beats, so most of them redraw once. `--force` redraws everything (e.g. after changing a
+   model or texture file in `assets/`, which the fingerprint doesn't cover).
+   **Test the beats you changed before every full render:** `python bounce/tools/story_render.py bounce/clips/<name> --segs
+   20,21 --samples 8`, then look at `segs/N/frames/`. Three quick rounds once caught a mirrored picture and two cameras
+   inside buildings. If the timings changed since the last full render, the segments still draw but the final join fails
+   ("segment 17 has 53 frames, expected 61"): fine for a test; run a full `preview` after. Several sessions can render at
+   once: one Blender runs at a time and the rest wait their turn (`tools/blender_queue`). Say how long a long render takes.
+6. **Never start `final` until the user approved the preview.** About 13 minutes per minute of video; keep the laptop
+   plugged in.
 7. **Test anything new on its own first** (a new creature or prop): copy `bounce/scenes/cattest.py`, render a still
    sheet, look at it, then stage it.
 8. **To choose between options, render one frame of each and put them side by side in one image** (OpenCV `hstack`),
@@ -54,13 +45,8 @@ Everything here was learned the hard way making real videos. It is about the eng
 
 ## 2. Numbers and rules of thumb
 
-- **Speeds:** a kid at `run` covers about **21 studs/s** (walking is far slower). A creature's `speed` (studs/s)
-  defaults to about 5.5: to *out-run* a runner it needs about 21+ and a head start, otherwise the runner passes it.
-- **Facing:** `yaw 0` faces the default camera (+y). Facing = (-sin yaw, cos yaw): yaw -90 faces +x, yaw 90 faces -x.
-- **Camera `az`:** on a *moving* subject with `follow: true`, az is measured from its heading (small = front view,
-  ±90 = side, 180 = from behind); the BACK check's angle then equals roughly |az|. Static shots use az from +y.
-- **The frame is portrait (9:16).** Two runners side by side don't fit. Use **depth**: the camera ahead of both,
-  the leader big in the foreground, the chaser small behind (a "taunting" chase).
+Speeds, facing, `az`, the portrait frame, `raised`, flyers and signs: CORE rules 3-12.
+- A smaller person (a little cousin) is `{"do": "shrink", "to": 0.72, "dur": 0.01, "quiet": true}`.
 - **Moving camera target:** a shot `on` dict with `"to": [x, y]` makes an invisible running stand-in (`"gait"` default
   run). Start it just *behind* the leader and give it the same speed.
 - **Small props vanish.** Hand props (homework, pizza, phone) need `scale` 1.6-1.9 to read when a cat carries them.
@@ -68,7 +54,6 @@ Everything here was learned the hard way making real videos. It is about the eng
 - **Things falling from the sky:** about 0.9 s of visible fall, landing exactly on their word. Use a **close, low-angle
   shot on the landing spot** so they enter from the top. A wide sky shot turns them into specks.
 - **Glow:** with bloom, strong `emit` washes out to flat yellow. `emit` 2-4 keeps the colour (10 gave a flat disc).
-- **Beats under ~0.9 s** are too short: merge them with a neighbour. No shot longer than 3 s.
 - **Give the big moment room.** A sound the story turns on (a call, a scream, a crash) gets about 1 s of silence in
   the narration right after its line (`--pauses "<word>:1.0"`), so it is heard and seen on its own. A happy ending
   holds 2-3 s after the last word (`--pauses "<last word>:3.0"`).
@@ -218,16 +203,6 @@ must start still, or be framed with a shot that tracks it. **So always read the 
 (`sheet_01`), the first appearance of every new thing, and the last beat. Zoom with
 `ffmpeg -ss <t> -i out.mp4 -frames:v 1 -vf crop=...`. You cannot hear audio: say so and ask the user to listen.
 
-### Gotchas: monsters, stages and signs (2026-12)
-- Floating `"signs"` start with `"show"`, not `"at"`: a sign with `"at"` is on screen from the first frame.
-- Someone standing on a stage, a bleacher row or a bench needs `"raised": {"name": height}` in the beat; without it
-  they stand inside the stage. A smaller person (a little cousin) is `{"do": "shrink", "to": 0.72, "dur": 0.01, "quiet": true}`.
-- Two people facing each other: the one on the +x side gets a POSITIVE yaw (yaw 60 faces toward -x and the camera).
-  Facing direction for yaw a is (-sin a, cos a); a shot with `az` equal to someone's yaw sees their face.
-- In a vertical frame, a wide flat thing (a sign, a paper) needs a frame box about as tall as the thing is wide, or
-  its sides get cut: frame the whole paper, not one strip of it.
-- With the camera at az 0 (on the +y side), +x is on the LEFT of the screen.
-
 ### Gotchas: cameras, pictures, darkness and faces (2026-12)
 - **Where did the camera go?** Each rendered segment's `segs/N/bake.json` has `frames[0]["cam"]` (`pos`, `target`,
   `fov`). A blank, foggy or wall-filled shot is usually a camera inside a building: read its `pos` and compare it
@@ -249,10 +224,6 @@ must start still, or be framed with a shot that tracks it. **So always read the 
   `"ambient": {"color": "#8a9cc8", "strength": 0.55}` to the look dict. "...and the room went dark" needs the dark
   look ON those words: split the line into two beats and give the second a darker look (`"lights": 0.1`,
   `"exposure": -0.6`, low ambient).
-- **`raised` is positive:** `{"kid": 50}` = standing 50 studs up (a tower platform). A negative number sinks them
-  underground and every shot of them is grey fog.
-- **Flyers hover over open ground.** A flyer placed over a set's building block shows half his body inside a wall
-  on most angles: read the set's no-go zones (its STORY_PIPELINE row) and put him over the street.
 - **Someone climbing stairs:** `run` along one flight while `fly` rises to the top step over the same time
   (`"ease": "linear", "quiet": true`), and shoot the whole flight from a fixed camera (a `frames` box round the flight).
   A `follow` camera on a climber slides into nearby buildings.
@@ -380,7 +351,6 @@ checker allow the touch).
 - **Someone flying or resized when the beat opens**: use `fly` / `shrink` with `"dur": 0.01, "at": 0` (plus
   `"quiet": true` on shrink). Those now apply from frame 1. Before, the camera framed frame 1 with the person still
   on the ground, and every shot of a flyer failed EDGE whatever its size.
-- **A flyer drifting out of a still camera** fails EDGE: add `"follow": true` and use `"size": "wide"`.
 - **Facing**: yaw 0 faces +y (toward the default camera). Two people fighting in the air look best turned ~40 deg
   toward the camera (`[-x, y, 40]` and `[+x, y, -40]`), not side-on.
 - **Lying close-ups**: a shot's `az` is relative to the body. For a face shot of someone lying with `"yaw": 90`,
@@ -398,8 +368,6 @@ checker allow the touch).
 - **Match a reference's camera, not just its set.** "wide" (0.25) looks tiny on a phone; most reference shots sit
   at medium (0.52) or a number between (0.35-0.45). A numeric `"height"` (studs) fixes the lens height when
   `chest` is too low and `high` too steep.
-- **Never use a broad `sed` on a generator file.** Use a small Python script that replaces an exact string and
-  prints what it could not apply, and keep edits inside one beat's block.
 - A tall black box near the camera in a park shot is a set bin: change the angle or move the action, don't assume.
 - Keep real brand names out of scripts (use a nickname). Keep third-party audio you don't have rights to out of the
   repo (`assets/sfx/huss_*.wav` is ignored).

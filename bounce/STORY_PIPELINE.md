@@ -15,7 +15,7 @@ plan.json); `python make_video.py demo` renders it. The steps are:
 
 | area | rule |
 |---|---|
-| animation | Potemer-style spring animation (STYLE.md, ENGINE.md, BOUNCE_ANIMATION_GUIDE.md). Never compromise it. |
+| animation | Smooth fluid motion: `### Fluid motion` below. (STYLE.md, ENGINE.md and BOUNCE_ANIMATION_GUIDE.md describe the older snappy style; only for engine work.) |
 | cuts | A cut or camera change at least every 3 s. Hard cuts. A whoosh only when the place changes. |
 | scenes | **Every line happens in the place the script names.** School → hallway with lockers and kids. Walking to school → sidewalk with the school behind and a bus passing. Cafeteria → counter, trays, lunch lady. "In the mirror" → bedroom with a real mirror. |
 | fullness | Backgrounds are never empty. Extras walk the lanes and stand in groups (moves/crowd.py), set dressing fills every angle. Skip extras only where it makes no sense (alone in a bedroom, at night). |
@@ -141,7 +141,7 @@ To add a character: `python new_character.py` (see CHARACTERS.md).
 
 ## 1. Script
 
-Use the `roblox-story-scripts` skill. In the script's beat table, name the **place** of every beat. The place
+Use the `town-story-scripts` skill. In the script's beat table, name the **place** of every beat. The place
 decides the set (section 3).
 
 ### Script from a reference video (rebuilds)
@@ -513,20 +513,6 @@ actor and the distance to the camera.
 - Keep n at 40 or fewer per beat (render time). A high wide shot sells "hundreds".
 - Pigeons: a turkey with `"style": "pigeon", "scale": 0.35`.
 
-### Translated versions (dubs)
-
-1. Make `bounce/clips/<name>_<lang>/beats_<lang>.json`: a list with the translation of every plan.json beat, in the
-   same order. Translate per beat. Keep it tight, because Spanish runs about 25 % longer when spoken.
-2. Record the translated narration (same narrator) to `audio/vo_raw.mp3`, or let `make_video.py dub` make it.
-3. Run `python bounce/tools/dub.py bounce/clips/<name> bounce/clips/<name>_<lang> --lang es --retime --target <s>`.
-   This tightens pauses, applies a mild speed-up, times every word with faster-whisper, and re-stages the plan on
-   the new words (every "wN" maps to the matching translated word).
-4. Run `python make_video.py check` and then `final` on the new clip. Captions come out in the new language
-   (Fredoka covers accents, and ¿ ¡ are stripped).
-
-Without `--retime`, dub.py keeps the original frames and squeezes the dub into the original cuts. Only use that when
-the translation runs within about 15 % of the original length.
-
 ### selfie_pound additions (2026-11-18)
 
 - **No phasing (rule):** nothing may pop in or out mid-shot. Extras, occluding props and moving creatures that
@@ -834,7 +820,7 @@ inside a wall or counter). Then:
 
 - Look at the contact sheets (`sheet_*.jpg`). Check that every shot shows the place the line names, that extras
   never block the hero, that no camera sits inside a wall or prop, and that the bus and other moving props read.
-- Check `sfx.json` and `amb.json` exist. Run `ffprobe` on `out.mp4` and confirm 1080x1920, 24 fps, the right
+- Check `sfx.json` and `amb.json` exist. Run `ffprobe` on `out.mp4` and confirm 1080x1920, 30 fps (older clips 24), the right
   duration and an audio stream.
 - You cannot hear the audio: say so, and list what was placed.
 

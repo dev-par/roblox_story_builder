@@ -179,6 +179,7 @@ P = bounce/STORY_PIPELINE.md, L = bounce/LESSONS.md. Heading text below is exact
 | camera position bug, window sets, TV pictures, blackouts, stairs, dropping things, faces | `### Gotchas: cameras, pictures, darkness and faces` | L |
 | stairs/closed-room cameras, sleepers in beds | `### Gotchas: closed rooms, stairs and sleepers` | L |
 | acting out lines, throws, chase (`track`) shots, set depth | `### Gotchas: acting out lines, throws and chase shots` | L |
+| endless zoom, a town inside a town, a video that loops with no seam | `### Endless town` | P |
 | film set, studio, dressing room, supermarket freezer, lake, nested sets, giant phone, film props (clapper, coffee cup...) | `### Film-set kit` | P |
 | Christmas street, living room, hall and stairs, gifts, mail truck, spinning clock, something falling off a face | `### Christmas kit` | P |
 | zoo animals, food props, `throw`, coin pop/rain, pull-ups, throw_field/bar_street/food_shop/garage, flyover lands | `### Throwing-food kit` | P |

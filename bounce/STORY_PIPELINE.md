@@ -912,6 +912,20 @@ separator must be `:` (with `;` there it silently turns into a turkey). Colours 
 
 Looks can be a dict that tweaks a named look: `{"base": "room_night", "sat": 0.8, "exposure": 0.2}`.
 
+### Endless town (2026-12, this_town)
+A seamless endless zoom: ring towns inside ring towns, one season each, with no cuts. It is its own scene, not plan.json, so `check`
+and the shot / face rules don't apply. How the loop works: header of `bounce/scenes/endless_town.py`. Approved example:
+`projects/my-videos/this_town_rebuild/STATE.md` (all commands). To reuse it: change `SEASONS` (palettes), `house` / `tree` /
+`season()` (what a town holds), `WALKERS`, `kid_coll` and `KID_AT` (the hidden kid); keep anything that moves a function of time
+since its level's start, and walk cycles dividing the loop. `--period` = pictures per town (90 = 3 s, easier on the eyes than 75).
+Sound, captions, mp4: `bounce/tools/endless_post.py` (`voice`, `video`; `check` proves frame N + 1 = frame 1 and no pops).
+**Snow globe version** (`bounce/scenes/endless_globe.py`, a globe in a globe; final: `projects/my-videos/this_town_globe/STATE.md`): the
+shape to prefer, calmer and only 14 s (4 globes of 3.5 s). What it taught:
+- Keep a loop short (12-15 s), so people watch it through and again. No spinning, no name plate on the globe.
+- Narration as one run-on take: `endless_post.py ramble`. Never put the big line right before the restart, it sounds like an ending:
+  turn the sound round with `start_at` so the restart falls between two ordinary lines.
+- Test the finished mp4 with `bounce/tools/seam_check.py`, not only the drawings. Music must loop in exactly the video's length.
+
 ### Film-set kit (2026-12, not_in_this_town)
 The meta "it's all a film set" story. Approved example: `projects/my-videos/not_in_this_town_rebuild/make_plan.py`.
 Every set below has its full layout (walls, zones, key coordinates) in the header of `render/setlib/<set>.py`:
